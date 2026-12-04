@@ -5,6 +5,7 @@ import 'package:livre_servico_app/screens/account_screen.dart';
 import 'package:livre_servico_app/screens/documents_screen.dart';
 import 'package:livre_servico_app/screens/feedback_screen.dart';
 import 'package:livre_servico_app/screens/historico_screen.dart';
+import 'package:livre_servico_app/screens/horarios_screen.dart';
 import 'package:livre_servico_app/screens/info_screen.dart';
 import 'package:livre_servico_app/screens/inventory_screen.dart';
 import 'package:livre_servico_app/screens/listas2_screen.dart';
@@ -35,15 +36,18 @@ void main() {
     ('Inventários', InventoryScreen),
     ('Tarefas', TasksScreen),
     ('Pedidos', PedidosScreen),
-    ('Informações', InfoScreen),
-    ('Documentos', DocumentsScreen),
     ('Histórico', HistoricoScreen),
-    ('Pessoas', PeopleScreen),
     ('Erros e sugestões', FeedbackScreen),
+    ('Loja → Pessoas', PeopleScreen),
+    ('Loja → Horários', HorariosScreen),
+    ('Loja → Informações', InfoScreen),
+    ('Loja → Documentos', DocumentsScreen),
   ]) {
     testWidgets('$label opens from Home', (tester) async {
       await pumpApp(tester, const LivreServicoApp());
-      await tapAndSettle(tester, find.text(label));
+      for (final step in label.split(' → ')) {
+        await tapAndSettle(tester, find.text(step));
+      }
       expect(find.byType(screen), findsOneWidget);
 
       final tabs = find.descendant(
@@ -55,6 +59,17 @@ void main() {
       }
     });
   }
+
+  testWidgets('Pessoas and Horários are in Loja, not on Home', (tester) async {
+    await pumpApp(tester, const LivreServicoApp());
+    expect(find.text('Pessoas'), findsNothing);
+    expect(find.text('Horários'), findsNothing);
+    await tapAndSettle(tester, find.text('Loja'));
+    expect(find.text('Pessoas'), findsOneWidget);
+    expect(find.text('Horários'), findsOneWidget);
+    // Signed out: no Membros, no Avisos.
+    expect(find.text('Membros'), findsNothing);
+  });
 
   testWidgets('Definições opens from Home', (tester) async {
     await pumpApp(tester, const LivreServicoApp());

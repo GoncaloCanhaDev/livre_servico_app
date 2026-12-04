@@ -38,7 +38,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'inicio',
     title: 'Início',
-    version: 6,
+    version: 7,
     steps: [
       TutorialStep(
         icon: Icons.waving_hand_outlined,
@@ -72,11 +72,12 @@ const tutorialSections = [
               'perfil, pedidos para entrar na loja; e os seus próximos dias no '
               'horário.',
           'O cartão Hoje, com o resumo do dia.',
-          'Os botões de cada área: Camiões, Listas 2.0, Inventários, Tarefas, '
-              'Pedidos, Informações, Documentos, Histórico, Pessoas, Horários e '
-              'Erros e '
-              'sugestões (para escrever ao administrador e ver o estado de '
-              'todos os que foram enviados).',
+          'Os botões do trabalho do dia: Camiões, Listas 2.0, Inventários, '
+              'Tarefas, Pedidos e Histórico; Loja, com Pessoas, Horários, '
+              'Informações, Documentos, Avisos, Membros e (para as chefias) '
+              'Estatísticas e Horas das tarefas; e Erros e sugestões (para '
+              'escrever ao administrador e ver o estado de todos os que foram '
+              'enviados).',
         ],
       ),
       TutorialStep(

@@ -191,7 +191,7 @@ multi-tenant product.
   `leftKey`; a custom count task's null `count`) shows "Número por preencher". A new fixed task
   goes in `fixedDailyTaskKeys` / `fixedWeeklyTaskKeys`, `fixedTaskLabels`, `defaultTaskWindow`,
   the `dailyDone`/`setDailyDone`/`dailyNames` switches and `dailyTaskFields` (below).
-- Estatísticas (since 0.97.0, `StatsScreen`, Home for `StoreAccess.canSeeStats`, level 3+,
+- Estatísticas (since 0.97.0, `StatsScreen`, in Loja for `StoreAccess.canSeeStats`, level 3+,
   app-side): pure `computeStats(StatsPeriod, StatsInput, now:)` in `lib/models/stats.dart` over
   every row (`loadStatsInput`, reloaded on writes to `statsCollections` and remote changes). A
   task is due on a day once its `TaskWindow` closed (or when marked), from the first day it was
@@ -361,7 +361,9 @@ multi-tenant product.
   demo; other screens are pushed via `Navigator`. `AppFrame` (`widgets/app_frame.dart`, put
   around the navigator by `MaterialApp.builder`) lays out a computer's window: in the app proper
   (`menu`, from 1100 px) a side menu with Início and every `Destination`
-  (`lib/screens/destinations.dart`, also Home's buttons; it opens them through
+  (`lib/screens/destinations.dart`, also Home's buttons: the day's work, then Loja,
+  `LojaScreen`, which holds `lojaDestinations` (Pessoas, Horários, Informações, Documentos,
+  Estatísticas) plus Avisos, Membros and Horas das tarefas; it opens them through
   `appNavigatorKey`, and `appMenuObserver` highlights the open one by route name) and the page
   in the rest of the width (`MediaQuery` size is that width, `hasSideMenu` is true); otherwise
   (Conta first, pages pushed from the presentation page) a centred 840 px column. Beside the

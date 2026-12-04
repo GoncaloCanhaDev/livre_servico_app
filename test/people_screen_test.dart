@@ -42,6 +42,7 @@ void main() {
 
   testWidgets('empty, it says how to add someone', (tester) async {
     await pumpApp(tester, const LivreServicoApp());
+    await tapAndSettle(tester, find.text('Loja'));
     await tapAndSettle(tester, find.text('Pessoas'));
     expect(find.textContaining('Sem pessoas.'), findsOneWidget);
   });
@@ -49,6 +50,7 @@ void main() {
   testWidgets('search by name or number, and open a person', (tester) async {
     await pumpApp(tester, const LivreServicoApp());
     await seed(tester);
+    await tapAndSettle(tester, find.text('Loja'));
     await tapAndSettle(tester, find.text('Pessoas'));
     expect(
       find.text('3 pessoas · 3 tempo inteiro · 0 tempo parcial'),
@@ -80,6 +82,7 @@ void main() {
   testWidgets('a long press removes someone', (tester) async {
     await pumpApp(tester, const LivreServicoApp());
     await seed(tester);
+    await tapAndSettle(tester, find.text('Loja'));
     await tapAndSettle(tester, find.text('Pessoas'));
     await search(tester, 'Bia');
     await tester.longPress(find.text('Bia Matos'));
@@ -107,6 +110,7 @@ void main() {
     );
     await pumpApp(tester, const LivreServicoApp());
     await seed(tester);
+    await tapAndSettle(tester, find.text('Loja'));
     await tapAndSettle(tester, find.text('Pessoas'));
     expect(find.byIcon(Icons.add), findsNothing);
     expect(find.byTooltip('Remover todas as pessoas'), findsNothing);

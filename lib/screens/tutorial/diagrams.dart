@@ -455,10 +455,8 @@ class _HomeDiagram extends StatelessWidget {
       (Icons.assignment, 'Inventários'),
       (Icons.task_alt, 'Tarefas'),
       (Icons.receipt_long, 'Pedidos'),
-      (Icons.info_outline, 'Informações'),
-      (Icons.description_outlined, 'Documentos'),
       (Icons.history, 'Histórico'),
-      (Icons.people, 'Pessoas'),
+      (Icons.storefront_outlined, 'Loja'),
       (Icons.feedback_outlined, 'Erros e sugestões'),
     ];
     return _Screen(

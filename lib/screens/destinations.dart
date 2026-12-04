@@ -10,6 +10,7 @@ import 'horarios_screen.dart';
 import 'info_screen.dart';
 import 'inventory_screen.dart';
 import 'listas2_screen.dart';
+import 'loja_screen.dart';
 import 'pedidos_screen.dart';
 import 'people_screen.dart';
 import 'replenishment_lists_screen.dart';
@@ -35,27 +36,39 @@ class Destination {
   );
 }
 
-/// Home's buttons, in order. Erros e sugestões is left out of the demo,
-/// which sends nothing online.
+/// Home's buttons, in order: the day's work, then Loja (which holds the
+/// store's people and reference pages, [lojaDestinations]). Erros e
+/// sugestões is left out of the demo, which sends nothing online.
 List<Destination> get homeDestinations => [
   Destination(Icons.local_shipping, 'Camiões', () => const TruckFormScreen()),
   Destination(Icons.checklist, 'Listas 2.0', () => const Listas2Screen()),
   Destination(Icons.assignment, 'Inventários', () => const InventoryScreen()),
   Destination(Icons.task_alt, 'Tarefas', () => const TasksScreen()),
   Destination(Icons.receipt_long, 'Pedidos', () => const PedidosScreen()),
+  Destination(Icons.history, 'Histórico', () => const HistoricoScreen()),
+  lojaDestination,
+  if (!DemoMode.active) feedbackDestination,
+];
+
+/// The store's management pages, opened from [LojaScreen].
+List<Destination> get lojaDestinations => [
+  Destination(Icons.people, 'Pessoas', () => const PeopleScreen()),
+  Destination(Icons.calendar_month, 'Horários', () => const HorariosScreen()),
   Destination(Icons.info_outline, 'Informações', () => const InfoScreen()),
   Destination(
     Icons.description_outlined,
     'Documentos',
     () => const DocumentsScreen(),
   ),
-  Destination(Icons.history, 'Histórico', () => const HistoricoScreen()),
   if (AccountService.instance.access.canSeeStats)
     Destination(Icons.insights, 'Estatísticas', () => const StatsScreen()),
-  Destination(Icons.people, 'Pessoas', () => const PeopleScreen()),
-  Destination(Icons.calendar_month, 'Horários', () => const HorariosScreen()),
-  if (!DemoMode.active) feedbackDestination,
 ];
+
+final lojaDestination = Destination(
+  Icons.storefront_outlined,
+  'Loja',
+  () => const LojaScreen(),
+);
 
 final feedbackDestination = Destination(
   Icons.feedback_outlined,

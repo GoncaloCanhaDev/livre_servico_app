@@ -7,6 +7,21 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.99.0] — 2026-12-04
+
+### Added
+
+- Loja (`LojaScreen`, `lojaDestination`): a Home button opening the store's management pages,
+  `lojaDestinations` (Pessoas, Horários, Informações, Documentos, Estatísticas for level 3+), plus
+  Avisos (linked to a person), Membros (with a store) and Horas das tarefas
+  (`canEditTaskWindows`), which also stay where they were.
+
+### Changed
+
+- Home keeps the day's work: Camiões, Listas 2.0, Inventários, Tarefas, Pedidos, Histórico, Loja,
+  Erros e sugestões. The computer's side menu lists Loja in place of its pages and stays on it
+  while one is open. The tutorial's Home step follows (section `inicio` version 7).
+
 ## [0.98.0] — 2026-11-21
 
 ### Added

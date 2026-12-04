@@ -228,7 +228,13 @@ class _SideMenu extends StatelessWidget {
                       _MenuItem(
                         icon: d.icon,
                         label: d.label,
-                        selected: current == d.label,
+                        // Loja stays lit while one of its pages is open.
+                        selected:
+                            current == d.label ||
+                            (d == lojaDestination &&
+                                lojaDestinations.any(
+                                  (l) => l.label == current,
+                                )),
                         onTap: () => _open(d),
                       ),
                     const Divider(indent: 16, endIndent: 16, height: 24),
