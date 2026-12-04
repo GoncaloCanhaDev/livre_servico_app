@@ -373,7 +373,7 @@ multi-tenant product.
   `appNavigatorKey`, and `appMenuObserver` highlights the open one by route name) and the page
   in the rest of the width (`MediaQuery` size is that width, `hasSideMenu` is true); otherwise
   (Conta first, pages pushed from the presentation page) a centred 840 px column. Beside the
-  menu, Home is a dashboard (the cards, then the Diárias and the Abertura open in panels).
+  menu, Home is a dashboard (the cards, then the Diárias and Listas 2.0, Automáticas and Visível as tabs, open in panels).
   `widgets/wide_layout.dart` has the pieces to use the width: `ResponsiveTabs` (tabs on a
   phone, side by side when `columnsFor` fits them: Tarefas, Listas, a person's page),
   `GridRows` (Pessoas, Inventários, Pedidos), `ReadableWidth` (forms and text keep 760 px).

@@ -170,12 +170,15 @@ class _SideMenu extends StatelessWidget {
                 children: [
                   const Row(
                     children: [
-                      Text(
-                        'Livre Serviço',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Text(
+                          'Livre Serviço',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       SizedBox(width: 8),

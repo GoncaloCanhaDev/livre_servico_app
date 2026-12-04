@@ -5,12 +5,14 @@ import '../services/account_service.dart';
 import '../services/browser_stub.dart'
     if (dart.library.js_interop) '../services/browser_web.dart';
 import '../services/demo_mode.dart';
+import '../theme.dart';
 import 'avisos_screen.dart';
 import 'auto_marks_screen.dart';
 import 'destinations.dart';
 import 'settings_screen.dart';
-import 'tabs/abertura_tab.dart';
+import 'tabs/automaticas2_tab.dart';
 import 'tabs/daily_tasks_tab.dart';
+import 'tabs/visivel2_tab.dart';
 import 'tutorial_screen.dart';
 import 'widgets/app_frame.dart';
 import 'widgets/admin_card.dart';
@@ -145,13 +147,13 @@ const _cards = [
 
 /// Home beside the computer's side menu (which has the buttons): the cards
 /// on the left, and the day's work open beside them to do right there: the
-/// Diárias and, with room, the Lista de Abertura.
+/// Diárias and, with room, Listas 2.0 (Automáticas and Visível).
 class _Dashboard extends StatelessWidget {
   const _Dashboard();
 
   @override
   Widget build(BuildContext context) {
-    final abertura = MediaQuery.sizeOf(context).width >= 1180;
+    final listas = MediaQuery.sizeOf(context).width >= 1180;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -174,16 +176,46 @@ class _Dashboard extends StatelessWidget {
               child: const DailyTasksTab(),
             ),
           ),
-          if (abertura) ...[
+          if (listas) ...[
             const SizedBox(width: 16),
             Expanded(
               child: _Panel(
-                title: 'Lista de Abertura',
-                open: legacyListsDestination,
-                child: const AberturaTab(),
+                title: 'Listas 2.0',
+                open: homeDestinations.firstWhere(
+                  (d) => d.label == 'Listas 2.0',
+                ),
+                child: const _Listas2Tabs(),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Listas 2.0's two lists, as tabs inside a dashboard panel.
+class _Listas2Tabs extends StatelessWidget {
+  const _Listas2Tabs();
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TabBar(
+            labelColor: context.colors.onSurface,
+            unselectedLabelColor: context.muted,
+            tabs: const [
+              Tab(text: 'Automáticas'),
+              Tab(text: 'Visível'),
+            ],
+          ),
+          const Expanded(
+            child: TabBarView(children: [Automaticas2Tab(), Visivel2Tab()]),
+          ),
         ],
       ),
     );

@@ -60,6 +60,21 @@ void main() {
     });
   }
 
+  testWidgets('on a computer, Home shows the Diárias and Listas 2.0', (
+    tester,
+  ) async {
+    await pumpApp(tester, const LivreServicoApp());
+    tester.view.physicalSize = const Size(1700, 1000);
+    tester.view.devicePixelRatio = 1;
+    await settle(tester);
+    expect(find.text('Tarefas diárias'), findsOneWidget);
+    expect(find.text('Abrir Listas 2.0'), findsOneWidget);
+    expect(find.text('Lista de Abertura'), findsNothing);
+    await tapAndSettle(tester, find.text('Visível').first);
+    await tapAndSettle(tester, find.text('Abrir Listas 2.0'));
+    expect(find.byType(Listas2Screen), findsOneWidget);
+  });
+
   testWidgets('Pessoas and Horários are in Loja, not on Home', (tester) async {
     await pumpApp(tester, const LivreServicoApp());
     expect(find.text('Pessoas'), findsNothing);

@@ -1,7 +1,7 @@
 name: livre_servico_app
 description: "Livre Serviço Companion - work tracking app."
 publish_to: 'none'
-version: 0.101.0+247
+version: 0.101.1+248
 
 environment:
   sdk: ^3.11.5

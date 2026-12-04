@@ -7,6 +7,13 @@ typedef ReleaseNote = ({String version, List<String> items});
 /// commit that bumps [appVersion] when it does.
 const releaseNotes = <ReleaseNote>[
   (
+    version: '0.101.1',
+    items: [
+      'No computador, a página inicial mostra as Listas 2.0 (Automáticas e '
+          'Visível) ao lado das Diárias, em vez da Lista de Abertura.',
+    ],
+  ),
+  (
     version: '0.101.0',
     items: [
       'Horas das tarefas: nova opção "Marcar como feitas por Alguém". '
