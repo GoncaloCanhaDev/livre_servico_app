@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/names.dart';
 import '../../models/opening_list.dart';
 import '../../models/person.dart';
 import '../../models/planning.dart';
@@ -16,17 +17,27 @@ import 'section_header.dart';
 export '../../models/names.dart';
 
 /// Prompts the user to pick one or more people. Returns the chosen people
-/// (never an empty list) or null if the picker is cancelled.
+/// (never an empty list) or null if the picker is cancelled. With
+/// [allowSomeone], "Alguém" heads the list for when nobody knows who did it:
+/// picked, it is the only one, an unsaved person named [someoneName].
 Future<List<Person>?> pickPeople(
   BuildContext context, {
   required String title,
   String? subtitle,
+  bool allowSomeone = true,
 }) {
   return showDialog<List<Person>>(
     context: context,
-    builder: (_) => _MultiPersonPickerDialog(title: title, subtitle: subtitle),
+    builder: (_) => _MultiPersonPickerDialog(
+      title: title,
+      subtitle: subtitle,
+      allowSomeone: allowSomeone,
+    ),
   );
 }
+
+/// The unsaved person standing for [someoneName].
+Person get someonePerson => Person()..fullName = someoneName;
 
 /// One or more people plus the (plain, time-stripped) calendar date the
 /// task they picked was actually completed on — defaults to today but can
@@ -48,6 +59,7 @@ Future<PeopleAndDay?> pickPeopleAndDay(
   DateTime? firstDay,
   bool Function(DateTime)? selectableDayPredicate,
   String dayHelpText = 'Quando foi concluída?',
+  bool allowSomeone = true,
 }) {
   final day = DateTime(initialDay.year, initialDay.month, initialDay.day);
   return showDialog<PeopleAndDay>(
@@ -59,6 +71,7 @@ Future<PeopleAndDay?> pickPeopleAndDay(
       firstDay: firstDay ?? day.subtract(const Duration(days: 90)),
       selectableDayPredicate: selectableDayPredicate,
       dayHelpText: dayHelpText,
+      allowSomeone: allowSomeone,
     ),
   );
 }
@@ -71,8 +84,10 @@ class _MultiPersonPickerDialog extends StatefulWidget {
     this.firstDay,
     this.selectableDayPredicate,
     this.dayHelpText = 'Quando foi concluída?',
+    this.allowSomeone = true,
   });
   final String title;
+  final bool allowSomeone;
   final String dayHelpText;
   final String? subtitle;
 
@@ -91,6 +106,9 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
   late Future<List<Person>> _future;
   late DateTime _selectedDay;
   final Set<int> _selectedIds = {};
+
+  /// "Alguém" is ticked (then nobody else is).
+  bool _someone = false;
   final _searchCtrl = TextEditingController();
 
   /// Sections opened/closed in this dialog, by title; the rest start closed
@@ -158,6 +176,7 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
   void _toggle(Person p, bool? checked) {
     setState(() {
       if (checked ?? false) {
+        _someone = false;
         _selectedIds.add(p.id);
       } else {
         _selectedIds.remove(p.id);
@@ -165,8 +184,33 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
     });
   }
 
+  int get _chosenCount => _someone ? 1 : _selectedIds.length;
+
+  /// "Alguém" shows unless a search doesn't match it.
+  bool get _showSomeone =>
+      widget.allowSomeone &&
+      (!_searching ||
+          foldText(someoneName).contains(foldText(_searchCtrl.text.trim())));
+
+  Widget _someoneTile() => CheckboxListTile(
+    secondary: CircleAvatar(
+      radius: 16,
+      backgroundColor: context.greyedFill,
+      child: Icon(Icons.help_outline, size: 18, color: context.muted),
+    ),
+    title: const Text(someoneName),
+    subtitle: const Text('Não se sabe quem foi.'),
+    value: _someone,
+    onChanged: (checked) => setState(() {
+      _someone = checked ?? false;
+      if (_someone) _selectedIds.clear();
+    }),
+  );
+
   void _confirm(List<Person> people) {
-    final chosen = people.where((p) => _selectedIds.contains(p.id)).toList();
+    final chosen = _someone
+        ? [someonePerson]
+        : people.where((p) => _selectedIds.contains(p.id)).toList();
     if (chosen.isEmpty) return;
     if (widget.initialDay != null) {
       Navigator.of(context).pop(PeopleAndDay(chosen, _selectedDay));
@@ -188,6 +232,7 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
       horario: HorarioService.instance.index,
     );
     if (sections.isEmpty) {
+      if (_showSomeone) return const SizedBox.shrink();
       return const Padding(
         padding: EdgeInsets.all(16),
         child: Text('Sem resultados.', textAlign: TextAlign.center),
@@ -326,7 +371,7 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
               );
             }
             final people = snap.data!;
-            if (people.isEmpty) {
+            if (people.isEmpty && !widget.allowSomeone) {
               return const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
@@ -385,19 +430,20 @@ class _MultiPersonPickerDialogState extends State<_MultiPersonPickerDialog> {
                     ),
                   ),
                 ),
-                Flexible(child: _sectionList(people)),
+                if (_showSomeone) _someoneTile(),
+                if (people.isNotEmpty) Flexible(child: _sectionList(people)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: FilledButton(
-                      onPressed: _selectedIds.isEmpty
+                      onPressed: _chosenCount == 0
                           ? null
                           : () => _confirm(people),
                       child: Text(
-                        _selectedIds.isEmpty
+                        _chosenCount == 0
                             ? 'Confirmar'
-                            : 'Confirmar (${_selectedIds.length})',
+                            : 'Confirmar ($_chosenCount)',
                       ),
                     ),
                   ),

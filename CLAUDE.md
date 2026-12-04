@@ -161,6 +161,10 @@ multi-tenant product.
   não feita) asks how many artigos were left (`validades*Left`); `carryValidades` adds them to
   the next window's count (`nextValidadesWindow`: Manhã → Noite, Noite → next day's Manhã),
   recorded as `validades*Carried`, unless that window was already marked.
+- The person picker (`widgets/person_picker.dart`) heads its list with "Alguém"
+  (`someoneName`), an unsaved Person for work done by someone unknown; it is saved as a name
+  like any other. `allowSomeone: false` where the person is the one acting (Quem confirma?,
+  Não feita).
 - Each manual task has two markers (`TaskMarkers` in `widgets/task_markers.dart`): ✓ Feita
   (the old done flags) and ✗ Não feita, a `NotDone` (`lib/models/not_done.dart`: who, reason,
   when) kept in `DailyTasks.notDone` / `WeeklyTasks.notDone` by task key (the keys of

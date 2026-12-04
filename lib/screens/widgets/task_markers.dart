@@ -164,6 +164,7 @@ Future<(PeopleAndDay, String)?> pickNotDone(
     initialDay: initialDay,
     selectableDayPredicate: selectableDayPredicate,
     dayHelpText: 'Que dia ficou por fazer?',
+    allowSomeone: false,
   );
   if (who == null || !context.mounted) return null;
   final reason = await showDialog<String>(

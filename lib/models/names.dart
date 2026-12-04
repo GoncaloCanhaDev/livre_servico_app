@@ -14,3 +14,7 @@ String joinNames(List<String> names) {
   if (names.length == 1) return names.first;
   return '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
 }
+
+/// The name credited when nobody knows who did something: offered by the
+/// person picker itself, never a person to add.
+const someoneName = 'Alguém';

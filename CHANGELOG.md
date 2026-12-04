@@ -7,6 +7,15 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.100.0] — 2026-12-04
+
+### Added
+
+- "Alguém" in the person picker (`someoneName` in `lib/models/names.dart`, `someonePerson`): for a
+  task, list or record done by someone unknown, without a Person to add. Picked, it's the only
+  one, and its name is saved like any other. Not offered to say who confirms an automatic mark or
+  who marks a task Não feita (`allowSomeone: false`).
+
 ## [0.99.0] — 2026-12-04
 
 ### Added

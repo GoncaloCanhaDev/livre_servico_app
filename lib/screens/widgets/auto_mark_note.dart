@@ -142,7 +142,11 @@ Future<List<String>?> confirmerNames(BuildContext context) async {
     }
   }
   if (!context.mounted) return null;
-  final people = await pickPeople(context, title: 'Quem confirma?');
+  final people = await pickPeople(
+    context,
+    title: 'Quem confirma?',
+    allowSomeone: false,
+  );
   return people?.map((p) => p.fullName).toList();
 }
 
