@@ -95,6 +95,7 @@ void main() {
           'listas',
           'inventarios',
           'horarios',
+          'pessoas',
           'documentos',
           'estatisticas',
         ],

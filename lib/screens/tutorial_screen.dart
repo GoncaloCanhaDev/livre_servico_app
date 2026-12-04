@@ -374,7 +374,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'pessoas',
     title: 'Pessoas',
-    version: 1,
+    version: 2,
     steps: [
       TutorialStep(
         icon: Icons.people,
@@ -389,8 +389,9 @@ const tutorialSections = [
               'porque está fora (folga, férias…).',
           'Toque numa pessoa para ver os detalhes, o horário, as folgas e o '
               'que fez no histórico.',
-          'As chefias adicionam pessoas com o +; tocar sem largar numa pessoa '
-              'mostra Editar e Remover.',
+          'As chefias adicionam pessoas com o +. Para editar ou remover, '
+              'abra a pessoa e use os botões no topo (ou toque sem largar '
+              'nela, na lista).',
         ],
         tip:
             'Cada um preenche o seu perfil (nome, foto, aniversário). As folgas, '

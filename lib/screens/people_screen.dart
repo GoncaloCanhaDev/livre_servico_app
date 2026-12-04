@@ -128,28 +128,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     }
   }
 
-  Future<void> _confirmDelete(Person p) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remover pessoa'),
-        content: Text('Queres remover "${p.fullName}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remover'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await PersonService.instance.delete(p.id);
-    }
-  }
+  Future<void> _confirmDelete(Person p) => confirmRemovePerson(context, p);
 
   Future<void> _confirmDeleteAll() async {
     final ok = await showDialog<bool>(

@@ -7,6 +7,14 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.100.1] — 2026-12-04
+
+### Changed
+
+- The person page has a Remover button in its app bar (`canDeletePerson`), besides the long press
+  in Pessoas; both ask through `confirmRemovePerson`. The tutorial's Pessoas step says so
+  (section `pessoas` version 2).
+
 ## [0.100.0] — 2026-12-04
 
 ### Added

@@ -99,6 +99,24 @@ void main() {
     expect(find.text('Bia Matos'), findsNothing);
   });
 
+  testWidgets('the person page removes someone', (tester) async {
+    await pumpApp(tester, const LivreServicoApp());
+    await seed(tester);
+    await tapAndSettle(tester, find.text('Loja'));
+    await tapAndSettle(tester, find.text('Pessoas'));
+    await search(tester, 'Bia');
+    await tapAndSettle(tester, find.text('Bia Matos'));
+    await tapAndSettle(tester, find.byTooltip('Remover'));
+    await tapAndSettle(tester, find.widgetWithText(TextButton, 'Remover'));
+
+    expect(find.byType(PersonDetailScreen), findsNothing);
+    final left = await dbCall(tester, PersonService.instance.all);
+    expect(
+      left.map((p) => p.fullName),
+      unorderedEquals(['Ana Silva', 'Rui Costa']),
+    );
+  });
+
   testWidgets('an operador can\'t add, edit or remove people', (tester) async {
     AccountService.instance.store = (
       id: 's1',
@@ -120,5 +138,9 @@ void main() {
     await settle(tester);
     expect(find.text('Remover'), findsNothing);
     expect(find.text('Editar'), findsNothing);
+
+    await tapAndSettle(tester, find.text('Rui Costa'));
+    expect(find.byType(PersonDetailScreen), findsOneWidget);
+    expect(find.byTooltip('Remover'), findsNothing);
   });
 }

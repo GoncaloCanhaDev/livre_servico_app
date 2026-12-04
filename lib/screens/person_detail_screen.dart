@@ -37,6 +37,30 @@ class PersonDetailScreen extends StatefulWidget {
   State<PersonDetailScreen> createState() => _PersonDetailScreenState();
 }
 
+/// Asks whether to remove [p] and removes them if so; true when removed.
+Future<bool> confirmRemovePerson(BuildContext context, Person p) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Remover pessoa'),
+      content: Text('Queres remover "${p.fullName}"?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Remover'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return false;
+  await PersonService.instance.delete(p.id);
+  return true;
+}
+
 class _PersonDetailScreenState extends State<PersonDetailScreen> {
   late Person _person;
   late Future<Map<DateTime, List<_ActivityItem>>> _future;
@@ -326,6 +350,17 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
             tooltip: 'Editar',
             icon: const Icon(Icons.edit),
             onPressed: _openEditForm,
+          ),
+        if (access.canDeletePerson(_person))
+          IconButton(
+            tooltip: 'Remover',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () async {
+              if (await confirmRemovePerson(context, _person) &&
+                  context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
           ),
       ],
       tabs: [
