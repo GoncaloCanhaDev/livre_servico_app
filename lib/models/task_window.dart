@@ -59,6 +59,12 @@ class TaskWindow with SyncFields {
 
 const _dayStart = 5 * 60;
 
+/// Not a task: the row under this key holds a store-wide choice in [auto]
+/// (synced like the windows, so every phone that marks agrees): when on,
+/// the app marks tasks as done by `someoneName` ("Alguém") instead of
+/// someone from the horário. Off with no row.
+const autoMarkSomeoneKey = '_auto_mark_someone';
+
 /// The Diárias, in the Tarefas order.
 const fixedDailyTaskKeys = [
   'kiwi_abertura',

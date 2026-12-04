@@ -128,6 +128,24 @@ class _TaskWindowsScreenState extends State<TaskWindowsScreen> {
                 'marcada à mão.',
                 style: TextStyle(color: context.muted),
               ),
+              Card(
+                margin: const EdgeInsets.only(top: 12),
+                child: SwitchListTile(
+                  key: const Key('autoMarkSomeone'),
+                  title: const Text(
+                    'Marcar como feitas por Alguém',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'A aplicação marca as tarefas como feitas por "Alguém", '
+                    'sem olhar ao horário, em vez de escolher quem estava a '
+                    'trabalhar.',
+                    style: TextStyle(color: context.muted),
+                  ),
+                  value: TaskWindowService.instance.autoMarkSomeone,
+                  onChanged: TaskWindowService.instance.setAutoMarkSomeone,
+                ),
+              ),
               _header('Diárias'),
               for (final key in fixedDailyTaskKeys)
                 _tile(key, fixedTaskLabels[key]!),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../models/auto_mark.dart';
 import '../models/custom_task.dart';
 import '../models/daily_tasks.dart';
+import '../models/names.dart';
 import '../models/opening_list.dart';
 import '../models/task_window.dart';
 import '../models/weekly_tasks.dart';
@@ -26,7 +27,8 @@ import 'weekly_tasks_service.dart';
 /// and nobody marked it: by one of the Livre Serviço people working during
 /// it ([autoMarkPeople]), in turn ([pickAutoMarkPerson]: whoever was
 /// credited with that task the fewest times in [rotationDays], then the
-/// longest ago), with an [AutoMark] so level 2 and up can confirm or
+/// longest ago), or by "Alguém" ([someoneName]) regardless of the horário
+/// while `TaskWindowService.autoMarkSomeone` is on, with an [AutoMark] so level 2 and up can confirm or
 /// correct it. Runs while the app is open (at start, on resume, every
 /// minute and after each sync); with a store connected, only once a sync of
 /// this session finished, so stale rows never overwrite marks from another
@@ -135,7 +137,9 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
     final credits = await _credits(today, customs);
     // The one person on shift whose turn it is; counted at once, so a
     // catch-up over several days keeps rotating.
+    final someone = windows.autoMarkSomeone;
     List<String> who(String key, ({DateTime start, DateTime end}) span) {
+      if (someone) return const [someoneName];
       final credited = credits.putIfAbsent(key, () => {});
       final name = pickAutoMarkPerson(
         autoMarkPeople(people, span, horario: horario),

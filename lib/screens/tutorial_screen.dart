@@ -101,7 +101,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'tarefas',
     title: 'Tarefas',
-    version: 6,
+    version: 7,
     steps: [
       TutorialStep(
         icon: Icons.task_alt,
@@ -153,12 +153,15 @@ const tutorialSections = [
               'número vazio. Na Lista Visível, o número são os itens picados '
               'e fica como um Visível no Histórico.',
           'Os chefes mudam as horas de cada tarefa, ou desligam a marcação '
-              'automática, em Definições → Horas das tarefas.',
+              'automática, em Definições → Horas das tarefas. Aí também '
+              'escolhem "Marcar como feitas por Alguém": a app deixa de olhar '
+              'ao horário e marca-as por "Alguém".',
         ],
         tip:
             'Marcar à mão continua a funcionar a qualquer hora, dentro ou '
             'fora da hora da tarefa, e ganha sempre. Se ninguém do Livre '
-            'Serviço estava a trabalhar, a tarefa não é marcada.',
+            'Serviço estava a trabalhar, a tarefa não é marcada (a não ser '
+            'com "Alguém").',
       ),
     ],
   ),

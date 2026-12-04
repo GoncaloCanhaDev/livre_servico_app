@@ -26,6 +26,13 @@ class TaskWindowService extends ChangeNotifier {
   TaskWindow windowFor(String key) =>
       _rows[key]?.copy() ?? defaultTaskWindow(key);
 
+  /// Whether the app marks tasks as done by "Alguém" rather than by
+  /// someone on the horário (see [autoMarkSomeoneKey]).
+  bool get autoMarkSomeone => _rows[autoMarkSomeoneKey]?.auto ?? false;
+
+  Future<void> setAutoMarkSomeone(bool on) =>
+      save(TaskWindow(taskKey: autoMarkSomeoneKey, auto: on));
+
   /// Whether [key] has a window saved (not the default).
   bool isCustom(String key) => _rows.containsKey(key);
 

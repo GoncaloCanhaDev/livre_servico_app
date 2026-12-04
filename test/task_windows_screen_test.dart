@@ -35,6 +35,15 @@ void main() {
   setUp(openAppDb);
   tearDown(closeAppDb);
 
+  testWidgets('the Alguém switch is off, and turns on', (tester) async {
+    await _open(tester);
+    final tile = find.byKey(const Key('autoMarkSomeone'));
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    await tapAndSettle(tester, tile);
+    expect(TaskWindowService.instance.autoMarkSomeone, isTrue);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+  });
+
   testWidgets('a task\'s hours are changed, then put back', (tester) async {
     await _open(tester);
     await tapAndSettle(tester, find.text('Kiwi Abertura'));

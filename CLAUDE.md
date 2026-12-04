@@ -185,7 +185,9 @@ multi-tenant product.
   people whose shift overlaps the window (`autoMarkPeople` in `lib/models/auto_mark.dart`, on
   the horário index), in turn (since 0.97.11, `pickAutoMarkPerson`: the fewest credits for
   that task over `rotationDays`, by hand or by the app, then credited longest ago), nobody →
-  stays pending. Semanais on their weekday (`taskDueWeekday`),
+  stays pending; with Horas das tarefas' "Marcar como feitas por Alguém" on
+  (`TaskWindowService.autoMarkSomeone`, a reserved `TaskWindow` row, `autoMarkSomeoneKey`, so it
+  syncs) every mark is `someoneName`, regardless of the horário. Semanais on their weekday (`taskDueWeekday`),
   custom weekly tasks when their week ends, one-off never. It keeps an `AutoMark` (when, who
   confirmed) in `DailyTasks.autoMarks` / `WeeklyTasks.autoMarks` by task key and
   `CustomTaskEntry.autoMark`. Level 2+ (`canConfirmTasks`) review it (`auto_mark_review.dart`:

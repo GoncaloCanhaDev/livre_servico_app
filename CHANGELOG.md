@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.101.0] — 2026-12-04
+
+### Added
+
+- Horas das tarefas → "Marcar como feitas por Alguém" (`TaskWindowService.autoMarkSomeone`, off by
+  default): `AutoMarkService` credits every task it marks to `someoneName`, regardless of the
+  horário, instead of picking someone on shift. Store-wide and synced: kept in the `auto` of a
+  reserved `TaskWindow` row (`autoMarkSomeoneKey`), so every phone that marks agrees. The
+  tutorial's Tarefas section says so (version 7).
+
 ## [0.100.1] — 2026-12-04
 
 ### Changed

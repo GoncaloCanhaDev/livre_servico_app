@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/models/custom_task.dart';
 import 'package:livre_servico_app/models/daily_tasks.dart';
+import 'package:livre_servico_app/models/names.dart';
 import 'package:livre_servico_app/models/not_done.dart';
 import 'package:livre_servico_app/models/person.dart';
 import 'package:livre_servico_app/models/task_window.dart';
@@ -110,6 +111,22 @@ void main() {
     await _run(DateTime(2026, 11, 18, 18, 30));
     final t = (await DailyTasksService.instance.find(_day))!;
     expect(t.kiwiFecho, isFalse);
+  });
+
+  test('with "Alguém" on, Alguém does it, even with nobody working', () async {
+    expect(TaskWindowService.instance.autoMarkSomeone, isFalse);
+    await TaskWindowService.instance.setAutoMarkSomeone(true);
+    await TaskWindowService.instance.save(
+      TaskWindow(taskKey: 'kiwi_fecho', opensAt: 17 * 60, closesAt: 18 * 60),
+    );
+    await _run(DateTime(2026, 11, 18, 18, 30));
+    final t = (await DailyTasksService.instance.find(_day))!;
+    expect(t.kiwiAberturaByNames, [someoneName]);
+    expect(t.kiwiFechoByNames, [someoneName]); // nobody on the horário
+    expect(t.autoMarks.keys, contains('kiwi_fecho'));
+
+    await TaskWindowService.instance.setAutoMarkSomeone(false);
+    expect(TaskWindowService.instance.autoMarkSomeone, isFalse);
   });
 
   test('catches up at most 7 days back', () async {
