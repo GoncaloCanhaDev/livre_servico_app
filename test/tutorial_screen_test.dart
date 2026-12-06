@@ -97,6 +97,7 @@ void main() {
           'horarios',
           'pessoas',
           'documentos',
+          'mapa',
           'historico',
           'estatisticas',
         ],

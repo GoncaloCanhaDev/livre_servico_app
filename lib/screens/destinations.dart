@@ -11,6 +11,7 @@ import 'horarios_screen.dart';
 import 'info_screen.dart';
 import 'inventory_screen.dart';
 import 'listas2_screen.dart';
+import 'mapa_screen.dart';
 import 'loja_screen.dart';
 import 'pedidos_screen.dart';
 import 'people_screen.dart';
@@ -60,6 +61,7 @@ List<Destination> get lojaDestinations => [
     'Dia da loja',
     () => const DiaLojaScreen(),
   ),
+  Destination(Icons.map_outlined, 'Mapa da loja', () => const MapaScreen()),
   Destination(Icons.info_outline, 'Informações', () => const InfoScreen()),
   Destination(
     Icons.description_outlined,

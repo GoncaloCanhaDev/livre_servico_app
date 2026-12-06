@@ -1,3 +1,4 @@
+import '../models/mapa.dart';
 import '../models/auto_mark.dart';
 import '../models/auto2_entry.dart';
 import '../models/aviso.dart';
@@ -452,6 +453,76 @@ Future<String> seedDemo({DateTime? now}) async {
         ..finishedAt = day(-7, 10),
     ),
   ];
+  MapaZona zona(
+    String name,
+    ZonaKind kind,
+    CellRect rect, {
+    List<Planograma> planogramas = const [],
+    List<String> expositores = const [],
+    int paletes = 0,
+    int meias = 0,
+  }) => stamped(
+    MapaZona()
+      ..name = name
+      ..kind = kind
+      ..rect = rect
+      ..planogramas = [...planogramas]
+      ..expositores = [...expositores]
+      ..paletes = paletes
+      ..meiasPaletes = meias
+      ..createdAt = day(-30),
+  );
+  Planograma feito(String name, String who, int daysAgo) => Planograma(
+    name: name,
+    done: true,
+    doneByNames: [who],
+    doneAt: day(-daysAgo, 10),
+  );
+  final zonas = [
+    zona(
+      'Corredor 1 · Mercearia',
+      ZonaKind.corredor,
+      (x: 4, y: 3, w: 2, h: 12),
+      planogramas: [
+        feito('Massas', 'Inês Rodrigues', 3),
+        Planograma(name: 'Arroz'),
+        Planograma(name: 'Azeites'),
+      ],
+      meias: 2,
+    ),
+    zona(
+      'Corredor 2 · Bebidas',
+      ZonaKind.corredor,
+      (x: 9, y: 3, w: 2, h: 12),
+      planogramas: [
+        feito('Águas', 'João Pereira', 2),
+        feito('Refrigerantes', 'João Pereira', 2),
+      ],
+      expositores: ['Expositor Coca-Cola'],
+      paletes: 3,
+    ),
+    zona(
+      'Corredor 3 · Limpeza',
+      ZonaKind.corredor,
+      (x: 14, y: 3, w: 2, h: 12),
+      planogramas: [Planograma(name: 'Detergentes roupa')],
+    ),
+    zona(
+      'Topo Promoções',
+      ZonaKind.topo,
+      (x: 4, y: 16, w: 12, h: 2),
+      expositores: ['Expositor Natal', 'Expositor Bolachas'],
+      paletes: 2,
+      meias: 1,
+    ),
+    zona(
+      'Ilha Bazar',
+      ZonaKind.ilha,
+      (x: 20, y: 6, w: 4, h: 4),
+      planogramas: [feito('Bazar Natal', 'Sofia Almeida', 1)],
+    ),
+    zona('Câmara Congelados', ZonaKind.camara, (x: 28, y: 2, w: 8, h: 4)),
+  ];
   InfoEntry info(
     String bucket,
     String title,
@@ -625,6 +696,7 @@ Future<String> seedDemo({DateTime? now}) async {
     await db.truckReceptions.putAll(trucks);
     await db.inventories.putAll(inventories);
     await db.pedidos.putAll(pedidos);
+    await db.mapaZonas.putAll(zonas);
     await db.infoEntries.putAll(infos);
     await db.avisos.putAll([received, sent]);
     await db.avisoVistos.putAll(vistos);

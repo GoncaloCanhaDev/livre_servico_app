@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.104.0] — 2026-12-06
+
+### Added
+
+- Loja → Mapa da loja (`MapaScreen`, `MapaZonaScreen`, `MapaService`, synced `MapaZona` rows):
+  the store's floor plan drawn on a grid by level 3+ (`StoreAccess.canEditMapa`: hold and drag
+  to draw, move or resize a zone; tap to rename or remove), each zone with its planogramas
+  (done by whom and when, or por fazer), expositores, paletes, meias paletes and notes,
+  coloured by state, with totals under the map and a list view. Demo zones, and a tutorial
+  section (`mapa`, version 1).
+
 ## [0.103.0] — 2026-12-06
 
 ### Added

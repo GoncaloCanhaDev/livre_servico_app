@@ -107,6 +107,10 @@ class StoreAccess {
   /// member reads them.
   bool get canManageDiaLoja => admin || level >= 3;
 
+  /// Whether this account draws the Mapa da loja (adds, moves, renames and
+  /// removes zones); everyone marks planogramas and counts paletes there.
+  bool get canEditMapa => admin || level >= 3;
+
   /// Whether this account shares the join code and adds, links and removes
   /// members.
   bool get canManageMembers => admin || level >= 4;

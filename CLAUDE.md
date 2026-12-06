@@ -298,6 +298,17 @@ multi-tenant product.
   PDF exists; reading the image was declined). Level 3+ adds and removes them
   (`StoreAccess.canManageDiaLoja`, app-side); every member reads them. No demo rows (they'd
   need a real report image).
+- Mapa da loja (since 0.104.0, `MapaScreen`, in Loja): the store drawn on a `mapaCols` ×
+  `mapaRows` grid, each zone a synced `MapaZona` (`lib/models/mapa.dart`: name, `ZonaKind` by
+  name, its cell rectangle, embedded `Planograma`s done or not with who and when, expositores,
+  paletes, meias paletes, notes; one row per zone, so two phones editing one zone keep the
+  last save). Colour by `zonaState` (orange with planogramas por fazer, green all done),
+  totals by `mapaSummary`; the rectangle helpers (`cellRectBetween`, `movedRect`,
+  `resizedRect`, `overlapsZone`) are pure and tested. "Editar planta" (level 3+,
+  `StoreAccess.canEditMapa`, app-side): long-press and drag on an empty spot draws a zone,
+  on a zone moves it, on its bottom-right cell resizes it; tap renames or removes. Everyone
+  opens a zone (`MapaZonaScreen`) to mark planogramas, add expositores and count paletes.
+  A list view shows the zones on a small phone.
 - Erros e sugestões (`lib/screens/feedback_screen.dart`, a Home button, `feedbackDestination`,
   not in the demo; its app bar opens the inbox for the admin): `FeedbackScreen` has two tabs,
   Escrever and Todos (`feedbackPublicList`: everyone signed in reads the public messages and
@@ -377,8 +388,8 @@ multi-tenant product.
   around the navigator by `MaterialApp.builder`) lays out a computer's window: in the app proper
   (`menu`, from 1100 px) a side menu with Início and every `Destination`
   (`lib/screens/destinations.dart`, also Home's buttons: the day's work, then Loja,
-  `LojaScreen`, which holds `lojaDestinations` (Pessoas, Horários, Dia da loja, Informações,
-  Documentos, Estatísticas) plus Avisos, Membros and Horas das tarefas; it opens them through
+  `LojaScreen`, which holds `lojaDestinations` (Pessoas, Horários, Dia da loja, Mapa da loja,
+  Informações, Documentos, Estatísticas) plus Avisos, Membros and Horas das tarefas; it opens them through
   `appNavigatorKey`, and `appMenuObserver` highlights the open one by route name) and the page
   in the rest of the width (`MediaQuery` size is that width, `hasSideMenu` is true); otherwise
   (Conta first, pages pushed from the presentation page) a centred 840 px column. Beside the

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/dia_loja.dart';
+import '../models/mapa.dart';
 import '../models/auto2_entry.dart';
 import '../models/auto_list.dart';
 import '../models/aviso.dart';
@@ -75,6 +76,7 @@ class LocalDb {
     VisualList.fromJson,
   );
   final diasLoja = LocalCollection<DiaLoja>._('DiaLoja', DiaLoja.fromJson);
+  final mapaZonas = LocalCollection<MapaZona>._('MapaZona', MapaZona.fromJson);
   final visivel2Entries = LocalCollection<Visivel2Entry>._(
     'Visivel2Entry',
     Visivel2Entry.fromJson,
@@ -159,6 +161,7 @@ class LocalDb {
     horarioAlteracoes,
     taskWindows,
     diasLoja,
+    mapaZonas,
   ];
 
   /// How many rows, in every collection, wait to be pushed.

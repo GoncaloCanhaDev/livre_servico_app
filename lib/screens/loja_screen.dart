@@ -15,6 +15,8 @@ class LojaScreen extends StatelessWidget {
   static const _subtitles = {
     'Pessoas': 'A equipa da loja, por secção e turno.',
     'Horários': 'Quem trabalha em cada dia, e a que horas.',
+    'Dia da loja': 'O relatório do dia, em imagem.',
+    'Mapa da loja': 'A planta, com planogramas, expositores e paletes.',
     'Informações': 'Dados da loja, protocolos, avarias e contactos.',
     'Documentos': 'Os PDFs de consulta.',
     'Estatísticas': 'Como correu a semana ou o mês.',

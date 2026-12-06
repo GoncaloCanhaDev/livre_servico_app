@@ -1582,6 +1582,52 @@ class _DiaLojaDiagram extends StatelessWidget {
   }
 }
 
+class _MapaDiagram extends StatelessWidget {
+  const _MapaDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget zone(String name, MaterialColor color, {int? marker}) => Expanded(
+      child: _Box(
+        marker: marker,
+        color: context.tint(color, 200),
+        child: Text(
+          name,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+    return _Screen(
+      title: 'Mapa da loja',
+      children: [
+        Row(
+          children: [
+            zone('Corredor 1\n2 por fazer', Colors.orange, marker: 2),
+            const SizedBox(width: 6),
+            zone('Corredor 2', Colors.green),
+            const SizedBox(width: 6),
+            zone('Topo', Colors.blueGrey),
+          ],
+        ),
+        _gap,
+        const _Box(
+          marker: 1,
+          child: _Line('Editar planta: manter e arrastar', icon: Icons.edit),
+        ),
+        _gap,
+        const _Box(
+          marker: 3,
+          child: _Line(
+            '2 por fazer · 3 paletes · 2 meias paletes',
+            icon: Icons.summarize_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _HistoricoDiagram extends StatelessWidget {
   const _HistoricoDiagram();
 

@@ -465,6 +465,35 @@ const tutorialSections = [
     ],
   ),
   TutorialSection(
+    id: 'mapa',
+    title: 'Mapa da loja',
+    version: 1,
+    steps: [
+      TutorialStep(
+        icon: Icons.map_outlined,
+        title: 'Mapa da loja',
+        intro:
+            'A planta da loja, em Loja → Mapa da loja, com os planogramas '
+            'feitos e por fazer, os expositores e as paletes de cada zona.',
+        diagram: _MapaDiagram(),
+        steps: [
+          'Os chefes desenham a planta em ✎ Editar planta: mantenham o dedo '
+              'num sítio vazio e arrastem para criar um corredor, topo, ilha '
+              'ou câmara. Mantenham numa zona para a mover, ou no canto para '
+              'mudar o tamanho.',
+          'Toque numa zona para a abrir: marque os planogramas feitos (com '
+              'quem os fez), junte expositores e conte as paletes e meias '
+              'paletes.',
+          'As cores dizem como está cada zona: laranja com planogramas por '
+              'fazer, verde com tudo feito. Por baixo ficam os totais.',
+        ],
+        tip:
+            'No telemóvel, afaste dois dedos para aumentar o mapa, ou toque '
+            'no botão de lista para ver as zonas uma por baixo da outra.',
+      ),
+    ],
+  ),
+  TutorialSection(
     id: 'historico',
     title: 'Histórico',
     version: 2,
