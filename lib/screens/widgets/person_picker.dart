@@ -502,22 +502,75 @@ class PersonInitialsBadge extends StatelessWidget {
   }
 }
 
-/// A row of [PersonInitialsBadge]s, one per name — for displaying everyone
-/// credited on the same completion. Renders nothing for an empty [names].
+/// Everyone credited on the same completion as overlapping
+/// [PersonInitialsBadge]s: at most [maxShown] of them, then "+N" for the
+/// rest, so the width stays small however many did the task (a long list
+/// used to squeeze the task's name off its card). Every name is in the
+/// tooltip. Renders nothing for an empty [names].
 class PersonInitialsRow extends StatelessWidget {
-  const PersonInitialsRow({super.key, required this.names, this.size = 32});
+  const PersonInitialsRow({
+    super.key,
+    required this.names,
+    this.size = 32,
+    this.maxShown = 3,
+  });
   final List<String> names;
   final double size;
+  final int maxShown;
+
+  /// How many badges show, counting the "+N" one.
+  static int badgeCount(int names, int maxShown) =>
+      names <= maxShown ? names : maxShown;
 
   @override
   Widget build(BuildContext context) {
     if (names.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        for (final name in names) PersonInitialsBadge(name: name, size: size),
-      ],
+    final count = badgeCount(names.length, maxShown);
+    final overflow = names.length > maxShown;
+    final step = size * 0.62;
+    final ring = Theme.of(context).cardTheme.color ?? context.colors.surface;
+    Widget ringed(Widget child) => Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ring, width: 1.5),
+      ),
+      child: child,
+    );
+    return Tooltip(
+      message: joinNames(names),
+      child: SizedBox(
+        width: size + step * (count - 1) + 3,
+        height: size + 3,
+        child: Stack(
+          children: [
+            for (var i = 0; i < count; i++)
+              Positioned(
+                left: step * i,
+                child: ringed(
+                  overflow && i == count - 1
+                      ? Container(
+                          width: size,
+                          height: size,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: context.colors.secondaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '+${names.length - count + 1}',
+                            style: TextStyle(
+                              color: context.colors.onSecondaryContainer,
+                              fontSize: size * 0.38,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        )
+                      : PersonInitialsBadge(name: names[i], size: size),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

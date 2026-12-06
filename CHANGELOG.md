@@ -7,6 +7,15 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.101.2] — 2026-12-06
+
+### Fixed
+
+- A task done by several people no longer breaks its card: `PersonInitialsRow` overlaps at most
+  three initials, then "+N", in a fixed width, with every name in its tooltip (it was a `Wrap`
+  with unbounded width, so four or more people squeezed the task's name off the card or
+  overflowed it).
+
 ## [0.101.1] — 2026-12-04
 
 ### Changed

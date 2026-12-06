@@ -178,10 +178,7 @@ class _HistoryInitials extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (names.isEmpty) return const SizedBox.shrink();
-    return Tooltip(
-      message: joinNames(names),
-      child: PersonInitialsRow(names: names, size: 28),
-    );
+    return PersonInitialsRow(names: names, size: 28);
   }
 }
 
