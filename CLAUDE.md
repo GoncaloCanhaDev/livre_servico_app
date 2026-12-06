@@ -198,7 +198,8 @@ multi-tenant product.
   goes in `fixedDailyTaskKeys` / `fixedWeeklyTaskKeys`, `fixedTaskLabels`, `defaultTaskWindow`,
   the `dailyDone`/`setDailyDone`/`dailyNames` switches and `dailyTaskFields` (below).
 - Estatísticas (since 0.97.0, `StatsScreen`, in Loja for `StoreAccess.canSeeStats`, level 3+,
-  app-side): pure `computeStats(StatsPeriod, StatsInput, now:)` in `lib/models/stats.dart` over
+  app-side): a service day, week or month (`StatsPeriodKind`: Dia, Semana, Mês); pure
+  `computeStats(StatsPeriod, StatsInput, now:)` in `lib/models/stats.dart` over
   every row (`loadStatsInput`, reloaded on writes to `statsCollections` and remote changes). A
   task is due on a day once its `TaskWindow` closed (or when marked), from the first day it was
   ever marked; outcomes are by hand, by the app (`autoMarks`), não feita or unmarked. People are

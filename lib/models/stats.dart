@@ -13,17 +13,24 @@ import 'truck_reception.dart';
 import 'visivel2_entry.dart';
 import 'weekly_tasks.dart';
 
-/// Estatísticas look at a service week (Monday to Sunday) or a month.
-enum StatsPeriodKind { week, month }
+/// Estatísticas look at a service day, a service week (Monday to Sunday)
+/// or a month.
+enum StatsPeriodKind { day, week, month }
 
 /// The service days [start] (05:00) up to [end] (05:00, not included).
 class StatsPeriod {
   StatsPeriod._(this.kind, this.start, this.end);
 
-  /// The week or the month holding the service day of [now].
+  /// The day, the week or the month holding the service day of [now].
   factory StatsPeriod.containing(StatsPeriodKind kind, DateTime now) {
     final day = currentServiceDay(now);
     switch (kind) {
+      case StatsPeriodKind.day:
+        return StatsPeriod._(
+          kind,
+          day,
+          DateTime(day.year, day.month, day.day + 1, 5),
+        );
       case StatsPeriodKind.week:
         final monday = currentServiceWeek(now);
         return StatsPeriod._(
@@ -67,10 +74,13 @@ class StatsPeriod {
       d,
   ];
 
-  /// "16 a 22 de novembro", "30 de dezembro a 5 de janeiro" or
-  /// "Novembro de 2026".
+  /// "Sábado, 6 de dezembro", "16 a 22 de novembro", "30 de dezembro a 5
+  /// de janeiro" or "Novembro de 2026".
   String get label {
     switch (kind) {
+      case StatsPeriodKind.day:
+        final d = DateFormat("EEEE, d 'de' MMMM", 'pt_PT').format(start);
+        return '${d[0].toUpperCase()}${d.substring(1)}';
       case StatsPeriodKind.month:
         final m = DateFormat("MMMM 'de' y", 'pt_PT').format(start);
         return '${m[0].toUpperCase()}${m.substring(1)}';

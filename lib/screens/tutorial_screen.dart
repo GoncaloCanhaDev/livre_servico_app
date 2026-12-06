@@ -519,7 +519,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'estatisticas',
     title: 'Estatísticas',
-    version: 1,
+    version: 2,
     steps: [
       TutorialStep(
         icon: Icons.insights,
@@ -529,7 +529,7 @@ const tutorialSections = [
             'já fica registado.',
         diagram: _StatsDiagram(),
         steps: [
-          'Escolha Semana ou Mês e mude de período com as setas.',
+          'Escolha Dia, Semana ou Mês e mude de período com as setas.',
           'Em Tarefas vê, para cada uma, quantas vezes foi feita das que '
               'devia: à mão, pela app, não feita ou sem registo.',
           'Mais abaixo: cada dia, as Validades, as Listas 2.0, os camiões, '

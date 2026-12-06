@@ -1712,6 +1712,8 @@ class _StatsDiagram extends StatelessWidget {
         const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            _Button('Dia'),
+            SizedBox(width: 4),
             _Button('Semana', filled: true),
             SizedBox(width: 4),
             _Button('Mês'),

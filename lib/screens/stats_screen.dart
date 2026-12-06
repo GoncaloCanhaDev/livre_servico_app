@@ -11,7 +11,7 @@ import '../services/whatsapp_service.dart';
 import '../theme.dart';
 import 'widgets/wide_layout.dart';
 
-/// Estatísticas (level 3 and up): how a week or a month went: the tasks
+/// Estatísticas (level 3 and up): how a day, a week or a month went: the tasks
 /// done, by hand or by the app, não feitas and left unmarked; each day;
 /// Validades; Listas 2.0; camiões, inventários and pedidos; and what each
 /// person did. Shared by WhatsApp as a summary.
@@ -98,6 +98,7 @@ class _StatsScreenState extends State<StatsScreen> {
             Center(
               child: SegmentedButton<StatsPeriodKind>(
                 segments: const [
+                  ButtonSegment(value: StatsPeriodKind.day, label: Text('Dia')),
                   ButtonSegment(
                     value: StatsPeriodKind.week,
                     label: Text('Semana'),

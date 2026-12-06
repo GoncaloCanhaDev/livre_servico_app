@@ -43,6 +43,39 @@ void main() {
       expect(p.holds(DateTime(2026, 11, 23, 5)), isFalse);
     });
 
+    test('a day is one service day, 05:00 to 05:00', () {
+      // Saturday 21 November 2026, 03:00: still Friday's service day.
+      final p = StatsPeriod.containing(
+        StatsPeriodKind.day,
+        DateTime(2026, 11, 21, 3),
+      );
+      expect(p.start, day(20));
+      expect(p.end, day(21));
+      expect(p.days, [day(20)]);
+      expect(p.label, 'Sexta-feira, 20 de novembro');
+      expect(p.previous.start, day(19));
+      expect(p.next.start, day(21));
+      expect(p.next.next.label, 'Domingo, 22 de novembro');
+      expect(p.holds(DateTime(2026, 11, 21, 4)), isTrue);
+      expect(p.holds(DateTime(2026, 11, 21, 5)), isFalse);
+    });
+
+    test('a day counts only its own Diárias', () {
+      DailyTasks on(int d) => DailyTasks()
+        ..serviceDay = day(d)
+        ..kiwiAbertura = true
+        ..kiwiAberturaByNames = ['Ana'];
+      final s = computeStats(
+        StatsPeriod.containing(StatsPeriodKind.day, day(17)),
+        StatsInput(daily: [on(16), on(17), on(18)]),
+        now: DateTime(2026, 11, 30, 12),
+      );
+      final kiwi = s.tasks.firstWhere((t) => t.label == 'Kiwi Abertura');
+      expect(kiwi.due, 1);
+      expect(kiwi.done, 1);
+      expect(s.people.single.tasks, 1);
+    });
+
     test('a week across two months names both', () {
       final p = StatsPeriod.containing(StatsPeriodKind.week, day(1, 12));
       expect(p.label, '30 de novembro a 6 de dezembro');
@@ -348,6 +381,17 @@ void main() {
       await tapAndSettle(tester, find.byTooltip('Anterior'));
       expect(find.text('Outubro de 2026'), findsOneWidget);
       expect(find.text('Nada registado neste período.'), findsOneWidget);
+
+      // Dia: the 20th has nothing; the 17th, three days back, has the Kiwi.
+      await tapAndSettle(tester, find.text('Dia'));
+      expect(find.text('Sexta-feira, 20 de novembro'), findsOneWidget);
+      expect(find.byTooltip('Seguinte'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tapAndSettle(tester, find.byTooltip('Anterior'));
+      }
+      expect(find.text('Terça-feira, 17 de novembro'), findsOneWidget);
+      expect(find.text('Kiwi Abertura'), findsOneWidget);
+      expect(find.text('Por dia'), findsNothing);
     });
   });
 }
