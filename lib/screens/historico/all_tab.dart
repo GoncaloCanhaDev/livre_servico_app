@@ -200,8 +200,10 @@ class _AllTabState extends State<_AllTab>
         t.listaVisivel || lists2.visiveis(t.serviceDay).isNotEmpty,
         t.listaAutomatica || lists2.autoCount(t.serviceDay) > 0,
         t.verificacaoValidades,
+        t.reuniaoTarde,
         t.validadesNoite,
         t.kiwiFecho,
+        t.reuniaoNoite,
       ];
       final total = flags.length;
       final doneCount = flags.where((v) => v).length;

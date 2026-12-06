@@ -104,6 +104,8 @@ const dailyTaskFields = {
     'validadesNoiteLeft',
     'validadesNoiteCarried',
   ],
+  'reuniao_tarde': ['reuniaoTarde', 'reuniaoTardeByNames'],
+  'reuniao_noite': ['reuniaoNoite', 'reuniaoNoiteByNames'],
   'kiwi_fecho': ['kiwiFecho', 'kiwiFechoBy', 'kiwiFechoByNames'],
 };
 

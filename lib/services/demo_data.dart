@@ -258,6 +258,16 @@ Future<String> seedDemo({DateTime? now}) async {
       ..validadesNoiteLeft = 3
       ..kiwiFecho = true
       ..kiwiFechoByNames = ['Ricardo Matos']
+      ..reuniaoTarde = true
+      ..reuniaoTardeByNames = [
+        'Sofia Almeida',
+        'Inês Rodrigues',
+        'João Pereira',
+        'Beatriz Costa',
+        'Carla Mendes',
+      ]
+      ..reuniaoNoite = true
+      ..reuniaoNoiteByNames = ['Ricardo Matos', 'Carla Mendes']
       ..listaAutomatica = true
       ..listaAutomaticaByNames = ['Sofia Almeida']
       // Marked by the app; its itens picados are still to be filled in.

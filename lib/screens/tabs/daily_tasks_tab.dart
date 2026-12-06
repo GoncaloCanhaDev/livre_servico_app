@@ -13,6 +13,7 @@ import '../../models/auto_mark.dart';
 import '../../models/daily_tasks.dart';
 import '../../models/not_done.dart';
 import '../../models/opening_list.dart';
+import '../../models/task_window.dart';
 import '../../models/validades.dart';
 import '../../models/visivel2_entry.dart';
 import '../../services/server_clock.dart';
@@ -504,6 +505,16 @@ class _DailyTasksTabState extends State<DailyTasksTab>
     );
   }
 
+  /// The Reunião at 14h (`reuniao_tarde`) or at 22h (`reuniao_noite`).
+  Widget _reuniao(DailyTasks tasks, String key) => _manual(
+    tasks,
+    label: fixedTaskLabels[key]!,
+    taskKey: key,
+    checked: dailyDone(tasks, key),
+    byNames: dailyNames(tasks, key),
+    apply: (t, who) => setDailyDone(t, key, who),
+  );
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -664,6 +675,7 @@ class _DailyTasksTabState extends State<DailyTasksTab>
             apply: (t, who) => setDailyDone(t, 'lista_automatica', who),
           ),
           _validadesTask(tasks, ValidadesTurno.manha),
+          _reuniao(tasks, 'reuniao_tarde'),
           _validadesTask(tasks, ValidadesTurno.noite),
           _manual(
             tasks,
@@ -676,6 +688,7 @@ class _DailyTasksTabState extends State<DailyTasksTab>
               t.kiwiFechoByNames = who;
             },
           ),
+          _reuniao(tasks, 'reuniao_noite'),
         ],
       ),
     );

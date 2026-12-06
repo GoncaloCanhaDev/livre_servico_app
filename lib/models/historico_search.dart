@@ -113,6 +113,8 @@ String dailyTasksSearchText(DailyTasks t) => _join([
   ...t.verificacaoValidadesByNames,
   t.verificacaoValidadesBy,
   ...t.validadesNoiteByNames,
+  ...t.reuniaoTardeByNames,
+  ...t.reuniaoNoiteByNames,
   ...t.kiwiFechoByNames,
   t.kiwiFechoBy,
   if (t.notDone.isNotEmpty) 'não feita',

@@ -48,8 +48,9 @@ void main() {
     expect(t.pendingCounts, isEmpty);
 
     await openDiarias(tester);
-    await scrollTo(tester, find.text('2 automáticas enviadas hoje'));
+    await scrollTo(tester, find.text('37 itens picados'));
     expect(find.text('37 itens picados'), findsOneWidget);
+    await scrollTo(tester, find.text('2 automáticas enviadas hoje'));
   });
 
   testWidgets('a Lista Visível marked without a number is filled in later', (
@@ -83,6 +84,9 @@ void main() {
     expect(t!.pendingCounts, isEmpty);
     // Filling the number doesn't confirm the automatic mark.
     expect(t.autoMarks.keys, {'lista_visivel', 'lista_automatica'});
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pump();
+    await scrollTo(tester, find.text('20 itens picados'));
     expect(find.text('20 itens picados'), findsOneWidget);
   });
 

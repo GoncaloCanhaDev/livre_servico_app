@@ -154,6 +154,24 @@ void main() {
       );
     });
 
+    test('a Reunião is due from its hour', () {
+      final t = DailyTasks()..serviceDay = DateTime(2026, 10, 8, 5);
+      final morning = _pending(t, DateTime(2026, 10, 8, 10));
+      expect(morning, isNot(contains('Reunião · 14h')));
+      expect(morning, isNot(contains('Reunião · 22h')));
+      final afternoon = _pending(t, DateTime(2026, 10, 8, 14));
+      expect(afternoon, contains('Reunião · 14h'));
+      expect(afternoon, isNot(contains('Reunião · 22h')));
+      expect(_pending(t, DateTime(2026, 10, 8, 22)), contains('Reunião · 22h'));
+      t.notDone = {
+        'reuniao_noite': NotDone(byNames: ['Ana'], reason: 'x'),
+      };
+      expect(
+        _pending(t, DateTime(2026, 10, 8, 23)),
+        isNot(contains('Reunião · 22h')),
+      );
+    });
+
     test('leaves out what is done and validades windows not open yet', () {
       final t = DailyTasks()
         ..serviceDay = DateTime(2026, 10, 8, 5)
@@ -164,11 +182,19 @@ void main() {
         ..listaAutomatica = true
         ..kiwiFecho = true;
       // Past 14h the Manhã can still be marked, so it is still to do.
-      expect(_pending(t, DateTime(2026, 10, 8, 15)), ['Validades · Manhã']);
+      expect(_pending(t, DateTime(2026, 10, 8, 15)), [
+        'Validades · Manhã',
+        'Reunião · 14h',
+      ]);
       t.verificacaoValidades = true;
+      t.reuniaoTarde = true;
       expect(_pending(t, DateTime(2026, 10, 8, 15)), isEmpty);
-      expect(_pending(t, DateTime(2026, 10, 9, 2)), ['Validades · Noite']);
+      expect(_pending(t, DateTime(2026, 10, 9, 2)), [
+        'Validades · Noite',
+        'Reunião · 22h',
+      ]);
       t.validadesNoite = true;
+      t.reuniaoNoite = true;
       expect(_pending(t, DateTime(2026, 10, 9, 2)), isEmpty);
     });
   });

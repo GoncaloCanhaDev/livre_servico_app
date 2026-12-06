@@ -101,7 +101,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'tarefas',
     title: 'Tarefas',
-    version: 7,
+    version: 8,
     steps: [
       TutorialStep(
         icon: Icons.task_alt,
@@ -132,7 +132,8 @@ const tutorialSections = [
             'Personalizadas, o + cria uma tarefa nova (diária, semanal ou '
             'pontual). A Lista Visível e a Lista Automática marcam-se '
             'sozinhas com um Visível ou uma Automática de Listas 2.0, ou à '
-            'mão, sem números.',
+            'mão, sem números. A Reunião das 14h e a das 22h são duas '
+            'Diárias: marque-as com quem esteve presente.',
       ),
       TutorialStep(
         icon: Icons.auto_mode,

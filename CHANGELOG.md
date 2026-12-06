@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.102.0] — 2026-12-06
+
+### Added
+
+- Reunião · 14h and Reunião · 22h are Diárias (`reuniao_tarde`, `reuniao_noite`; fields
+  `reuniaoTarde*` / `reuniaoNoite*` on `DailyTasks`), with windows 14:00–15:00 and 22:00–23:00
+  that a Chefe can change, marked by the app like the others from today
+  (`taskAutoMarkSince`). Home's "Hoje" card counts each only from its window's start. They show
+  in Histórico, a person's page, Estatísticas and the demo.
+
 ## [0.101.2] — 2026-12-06
 
 ### Fixed

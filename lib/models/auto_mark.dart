@@ -152,6 +152,8 @@ bool dailyDone(DailyTasks t, String key) => switch (key) {
   'lista_automatica' => t.listaAutomatica,
   'verificacao_validades' => t.verificacaoValidades,
   'validades_noite' => t.validadesNoite,
+  'reuniao_tarde' => t.reuniaoTarde,
+  'reuniao_noite' => t.reuniaoNoite,
   'kiwi_fecho' => t.kiwiFecho,
   _ => false,
 };
@@ -190,6 +192,12 @@ void setDailyDone(
     case 'validades_noite':
       t.validadesNoite = done;
       t.validadesNoiteByNames = names;
+    case 'reuniao_tarde':
+      t.reuniaoTarde = done;
+      t.reuniaoTardeByNames = names;
+    case 'reuniao_noite':
+      t.reuniaoNoite = done;
+      t.reuniaoNoiteByNames = names;
     case 'kiwi_fecho':
       t.kiwiFecho = done;
       t.kiwiFechoByNames = names;
@@ -218,6 +226,8 @@ List<String> dailyNames(DailyTasks t, String key) => switch (key) {
   'lista_visivel' => t.listaVisivelByNames,
   'lista_automatica' => t.listaAutomaticaByNames,
   'validades_noite' => t.validadesNoiteByNames,
+  'reuniao_tarde' => t.reuniaoTardeByNames,
+  'reuniao_noite' => t.reuniaoNoiteByNames,
   'kiwi_fecho' => resolveNames(t.kiwiFechoByNames, t.kiwiFechoBy),
   _ => const [],
 };

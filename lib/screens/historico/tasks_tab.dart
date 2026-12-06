@@ -171,6 +171,14 @@ class _TasksTabState extends State<_TasksTab>
                 ),
               ),
               _TaskEntry(
+                'Reunião · 14h',
+                notDone: t.notDone['reuniao_tarde'],
+                autoMark: t.autoMarks['reuniao_tarde'],
+                t.reuniaoTarde,
+                byNames: t.reuniaoTardeByNames,
+                backdated: t.backdatedTaskKeys.contains('reuniao_tarde'),
+              ),
+              _TaskEntry(
                 '${ValidadesTurno.noite.label} (${t.validadesNoiteCount})'
                 '${_leftText(t, ValidadesTurno.noite)}',
                 notDone: t.notDone['validades_noite'],
@@ -186,6 +194,14 @@ class _TasksTabState extends State<_TasksTab>
                 t.kiwiFecho,
                 byNames: resolveNames(t.kiwiFechoByNames, t.kiwiFechoBy),
                 backdated: t.backdatedTaskKeys.contains('kiwi_fecho'),
+              ),
+              _TaskEntry(
+                'Reunião · 22h',
+                notDone: t.notDone['reuniao_noite'],
+                autoMark: t.autoMarks['reuniao_noite'],
+                t.reuniaoNoite,
+                byNames: t.reuniaoNoiteByNames,
+                backdated: t.backdatedTaskKeys.contains('reuniao_noite'),
               ),
             ];
             final totalTasks = allTasks.length;

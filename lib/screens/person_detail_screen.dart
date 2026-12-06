@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../models/auto_mark.dart';
 import '../models/daily_tasks.dart';
 import '../models/opening_list.dart';
 import '../models/person.dart';
 import '../models/store_access.dart';
+import '../models/task_window.dart';
 import '../models/planning.dart';
 import '../models/teams.dart';
 import '../models/truck_reception.dart';
@@ -278,6 +280,11 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
     if (t.kiwiFecho &&
         resolveNames(t.kiwiFechoByNames, t.kiwiFechoBy).contains(name)) {
       out.add((label: 'Kiwi Fecho'));
+    }
+    for (final key in const ['reuniao_tarde', 'reuniao_noite']) {
+      if (dailyDone(t, key) && dailyNames(t, key).contains(name)) {
+        out.add((label: fixedTaskLabels[key]!));
+      }
     }
     return out;
   }

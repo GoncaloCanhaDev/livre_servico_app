@@ -74,8 +74,10 @@ const fixedDailyTaskKeys = [
   'lista_visivel',
   'lista_automatica',
   'verificacao_validades',
+  'reuniao_tarde',
   'validades_noite',
   'kiwi_fecho',
+  'reuniao_noite',
 ];
 
 const fixedWeeklyTaskKeys = [
@@ -100,8 +102,10 @@ const fixedTaskLabels = {
   'lista_visivel': 'Lista Visível',
   'lista_automatica': 'Lista Automática',
   'verificacao_validades': 'Validades · Manhã',
+  'reuniao_tarde': 'Reunião · 14h',
   'validades_noite': 'Validades · Noite',
   'kiwi_fecho': 'Kiwi Fecho',
+  'reuniao_noite': 'Reunião · 22h',
   'verificar_1a': 'Verificar 1ª Sheet',
   'verificar_4a': 'Verificar 4ª Sheet',
   'limpeza_maquina_voltas': 'Limpeza da Máquina Voltas',
@@ -130,6 +134,8 @@ TaskWindow defaultTaskWindow(String key) {
     'verificacao_validades' => (5 * 60, 14 * 60),
     'validades_noite' => (19 * 60, 5 * 60),
     'kiwi_fecho' => (19 * 60, 22 * 60),
+    'reuniao_tarde' => (14 * 60, 15 * 60),
+    'reuniao_noite' => (22 * 60, 23 * 60),
     _ => (_dayStart, _dayStart),
   };
   return TaskWindow(taskKey: key, opensAt: opens, closesAt: closes);
@@ -141,6 +147,8 @@ TaskWindow defaultTaskWindow(String key) {
 final taskAutoMarkSince = {
   'lista_visivel': DateTime(2026, 11, 22, 5),
   'lista_automatica': DateTime(2026, 11, 22, 5),
+  'reuniao_tarde': DateTime(2026, 12, 6, 5),
+  'reuniao_noite': DateTime(2026, 12, 6, 5),
 };
 
 /// Minutes since the service day started at 05:00 (0 to 1439); a close at

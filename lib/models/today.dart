@@ -1,5 +1,6 @@
 import 'daily_tasks.dart';
 import 'horario.dart';
+import 'opening_list.dart';
 import 'person.dart';
 import 'planning.dart';
 import 'task_window.dart';
@@ -124,6 +125,13 @@ List<String> pendingDailyTasks(
       validadesStateAt(turno, now, window: windowFor?.call(turno.taskKey)) !=
       ValidadesState.notYet;
   // Done, or marked Não feita (`DailyTasks.notDone`).
+  // A Reunião counts from when its window opens: nobody has to hold the
+  // 22h one in the morning.
+  bool reached(String key) {
+    final w = windowFor?.call(key) ?? defaultTaskWindow(key);
+    return !windowSpan(w, currentServiceDay(now)).start.isAfter(now);
+  }
+
   bool settled(bool? done, String key) =>
       (done ?? false) || (t?.notDone.containsKey(key) ?? false);
   return [
@@ -140,10 +148,14 @@ List<String> pendingDailyTasks(
     if (!settled(t?.verificacaoValidades, 'verificacao_validades') &&
         open(ValidadesTurno.manha))
       ValidadesTurno.manha.label,
+    if (!settled(t?.reuniaoTarde, 'reuniao_tarde') && reached('reuniao_tarde'))
+      'Reunião · 14h',
     if (!settled(t?.validadesNoite, 'validades_noite') &&
         open(ValidadesTurno.noite))
       ValidadesTurno.noite.label,
     if (!settled(t?.kiwiFecho, 'kiwi_fecho')) 'Kiwi Fecho',
+    if (!settled(t?.reuniaoNoite, 'reuniao_noite') && reached('reuniao_noite'))
+      'Reunião · 22h',
   ];
 }
 

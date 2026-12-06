@@ -44,6 +44,10 @@ class DailyTasks with SyncFields {
       ..listaVisivelByNames = stringsFromJson(j['listaVisivelByNames'])
       ..listaAutomatica = boolFromJson(j['listaAutomatica'])
       ..listaAutomaticaByNames = stringsFromJson(j['listaAutomaticaByNames'])
+      ..reuniaoTarde = boolFromJson(j['reuniaoTarde'])
+      ..reuniaoTardeByNames = stringsFromJson(j['reuniaoTardeByNames'])
+      ..reuniaoNoite = boolFromJson(j['reuniaoNoite'])
+      ..reuniaoNoiteByNames = stringsFromJson(j['reuniaoNoiteByNames'])
       ..kiwiFecho = boolFromJson(j['kiwiFecho'])
       ..kiwiFechoBy = stringOrNull(j['kiwiFechoBy'])
       ..kiwiFechoByNames = stringsFromJson(j['kiwiFechoByNames'])
@@ -112,6 +116,12 @@ class DailyTasks with SyncFields {
   bool listaAutomatica = false;
   List<String> listaAutomaticaByNames = [];
 
+  /// The Reunião at 14h and at 22h (since 0.102.0).
+  bool reuniaoTarde = false;
+  List<String> reuniaoTardeByNames = [];
+  bool reuniaoNoite = false;
+  List<String> reuniaoNoiteByNames = [];
+
   bool kiwiFecho = false;
 
   /// Legacy — kept for historical read fallback only, do not write.
@@ -169,6 +179,10 @@ class DailyTasks with SyncFields {
     'listaVisivelByNames': listaVisivelByNames,
     'listaAutomatica': listaAutomatica,
     'listaAutomaticaByNames': listaAutomaticaByNames,
+    'reuniaoTarde': reuniaoTarde,
+    'reuniaoTardeByNames': reuniaoTardeByNames,
+    'reuniaoNoite': reuniaoNoite,
+    'reuniaoNoiteByNames': reuniaoNoiteByNames,
     'kiwiFecho': kiwiFecho,
     'kiwiFechoBy': kiwiFechoBy,
     'kiwiFechoByNames': kiwiFechoByNames,
