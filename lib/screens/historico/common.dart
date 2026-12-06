@@ -58,11 +58,19 @@ Widget _emptyMsg(String msg) => Center(
 );
 
 /// The Histórico search text, read by every tab below it.
+/// Also the tabs shown, so a tab knows its position.
 class _HistoricoQuery extends InheritedNotifier<ValueNotifier<String>> {
   const _HistoricoQuery({
     required ValueNotifier<String> query,
+    required this.tabs,
     required super.child,
   }) : super(notifier: query);
+
+  final List<HistoricoTab> tabs;
+
+  static List<HistoricoTab> tabsOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_HistoricoQuery>()?.tabs ??
+      HistoricoTab.values;
 
   static String of(BuildContext context) =>
       context
@@ -89,15 +97,17 @@ Widget _emptyOr(String query, String msg) =>
 /// open tab; otherwise the change is remembered and the tab reloads when it
 /// is opened. Services call [_changed]; the tab implements [_reload].
 mixin _ReloadWhenOpen<T extends StatefulWidget> on State<T> {
-  /// This tab's position in the Histórico tabs.
-  int get tabIndex;
+  /// Which Histórico tab this is.
+  HistoricoTab get tab;
 
   void _reload();
 
   TabController? _tabs;
   bool _stale = false;
 
-  bool get _isOpen => _tabs == null || _tabs!.index == tabIndex;
+  bool get _isOpen =>
+      _tabs == null ||
+      _tabs!.index == _HistoricoQuery.tabsOf(context).indexOf(tab);
 
   void _changed() {
     if (_isOpen) {
@@ -159,16 +169,31 @@ class _Listas2ByDay {
   int autoCount(DateTime day) => _autoCounts[day] ?? 0;
 }
 
+/// A Tudo line's kind: its filter, colour, icon and the tab it opens.
 enum _ItemType {
-  truck,
-  opening,
-  auto,
-  auto2,
-  report,
-  visual,
-  visivel2,
-  tasks,
-  inventory,
+  tasks('Tarefas', Icons.task_alt, Colors.green, HistoricoTab.tarefas),
+  auto2('Automáticas', Icons.bolt, Colors.orange, HistoricoTab.automaticas),
+  visivel2('Visível', Icons.visibility, Colors.indigo, HistoricoTab.visivel),
+  truck('Camiões', Icons.local_shipping, Colors.teal, HistoricoTab.camioes),
+  inventory(
+    'Inventários',
+    Icons.assignment,
+    Colors.purple,
+    HistoricoTab.inventarios,
+  ),
+  pedido('Pedidos', Icons.receipt_long, Colors.blueGrey, HistoricoTab.pedidos),
+  opening('Listas 1.0', Icons.checklist, Colors.grey, HistoricoTab.listas1),
+  auto('Listas 1.0', Icons.bolt, Colors.grey, HistoricoTab.listas1),
+  report('Listas 1.0', Icons.bar_chart, Colors.grey, HistoricoTab.listas1),
+  visual('Listas 1.0', Icons.visibility, Colors.grey, HistoricoTab.listas1);
+
+  const _ItemType(this.filter, this.icon, this.color, this.tab);
+
+  /// The Tudo filter chip it falls under (the 1.0 lists share one).
+  final String filter;
+  final IconData icon;
+  final MaterialColor color;
+  final HistoricoTab tab;
 }
 
 class _HistoryInitials extends StatelessWidget {
@@ -217,21 +242,20 @@ class _DayItem {
     required this.time,
     required this.title,
     required this.subtitle,
-    this.icon = Icons.circle,
-    this.iconColor,
     this.names = const [],
     this.deleted = false,
+    this.warn = false,
   });
   final _ItemType type;
   final DateTime time;
   final String title;
   final String subtitle;
-  final IconData icon;
-
-  /// The theme's primary colour when null.
-  final Color? iconColor;
   final List<String> names;
   final bool deleted;
+
+  /// Shown in orange: a day with tasks left, a negative inventory, a late
+  /// pedido.
+  final bool warn;
 }
 
 class _HistoryDismissible extends StatelessWidget {

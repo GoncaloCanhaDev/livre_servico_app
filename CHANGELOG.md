@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.102.1] — 2026-12-06
+
+### Changed
+
+- Histórico has fewer tabs (`HistoricoTab`): Tudo, Tarefas, Automáticas, Visível, Camiões,
+  Inventários, Pedidos, and one Listas 1.0 tab (chips for Abertura, Automáticas, Relatório,
+  Visual), shown only when the store has 1.0 lists. Tudo is a card per day (Hoje, Ontem, the
+  date; how many records) with a line per record by time, a coloured circle per kind, filter
+  chips by kind, Pedidos included; tapping a line opens its tab. Tarefas shows the newest day
+  open, with a progress bar per day.
+
 ## [0.102.0] — 2026-12-06
 
 ### Added

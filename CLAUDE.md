@@ -349,10 +349,12 @@ multi-tenant product.
   2.0": Automáticas, `Automaticas2Tab`, and Visível, `Visivel2Tab`) and the daily/weekly/custom tasks
   (`TasksScreen`). `lib/screens/widgets/*.dart` holds small shared widgets. The largest
   screens are split with `part` files, so their private widgets stay private:
-  `historico_screen.dart` (one part per tab in `lib/screens/historico/`; each tab filters its
-  rows by the search box through `_searched` and a `*SearchText` function from
-  `lib/models/historico_search.dart`, and listens to its services through `_ReloadWhenOpen`,
-  passing `_changed`, so only the open tab reloads),
+  `historico_screen.dart` (one part per tab in `lib/screens/historico/`, the tabs being
+  `HistoricoTab`: the four Listas 1.0 share `_Listas1Tab`, shown only when the store has any;
+  Tudo is a card per day with filter chips by `_ItemType`, each line opening its tab; each
+  tab filters its rows by the search box through `_searched` and a `*SearchText` function
+  from `lib/models/historico_search.dart`, and listens to its services through
+  `_ReloadWhenOpen`, passing `_changed`, so only the open tab reloads),
   `truck_form_screen.dart` (`lib/screens/truck_form/`), `daily_tasks_tab.dart`
   (`lib/screens/tabs/daily_tasks/`: the row widgets and the Validades dialog), `person_form_screen.dart`
   (`lib/screens/person_form/`: the fields as small widgets taking values and callbacks, and

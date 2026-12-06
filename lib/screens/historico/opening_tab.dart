@@ -9,7 +9,7 @@ class _OpeningTab extends StatefulWidget {
 class _OpeningTabState extends State<_OpeningTab>
     with AutomaticKeepAliveClientMixin, _ReloadWhenOpen {
   @override
-  int get tabIndex => 2;
+  HistoricoTab get tab => HistoricoTab.listas1;
 
   @override
   bool get wantKeepAlive => true;

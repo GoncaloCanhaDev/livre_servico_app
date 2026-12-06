@@ -10,7 +10,7 @@ class _Visivel2Tab extends StatefulWidget {
 class _Visivel2TabState extends State<_Visivel2Tab>
     with AutomaticKeepAliveClientMixin, _ReloadWhenOpen {
   @override
-  int get tabIndex => 7;
+  HistoricoTab get tab => HistoricoTab.visivel;
 
   @override
   bool get wantKeepAlive => true;

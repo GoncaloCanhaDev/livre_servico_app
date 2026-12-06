@@ -9,7 +9,7 @@ class _TasksTab extends StatefulWidget {
 class _TasksTabState extends State<_TasksTab>
     with AutomaticKeepAliveClientMixin, _ReloadWhenOpen {
   @override
-  int get tabIndex => 8;
+  HistoricoTab get tab => HistoricoTab.tarefas;
 
   @override
   bool get wantKeepAlive => true;
@@ -233,19 +233,45 @@ class _TasksTabState extends State<_TasksTab>
                 },
                 child: Card(
                   margin: const EdgeInsets.only(bottom: 12),
+                  clipBehavior: Clip.antiAlias,
                   child: ExpansionTile(
+                    initiallyExpanded: i == 0,
+                    shape: const Border(),
                     title: Text(
-                      dayFmt.format(t.serviceDay),
+                      _dayTitle(t.serviceDay, DateTime.now()),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(
-                      '$doneCount/$totalTasks tarefas concluídas'
-                      '${notDoneCount == 0 ? '' : ' · $notDoneCount não feita${notDoneCount == 1 ? '' : 's'}'}',
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$doneCount/$totalTasks feitas'
+                          '${notDoneCount == 0 ? '' : ' · $notDoneCount não feita${notDoneCount == 1 ? '' : 's'}'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: notDoneCount > 0
+                                ? context.warningText
+                                : context.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: doneCount / totalTasks,
+                            minHeight: 6,
+                            backgroundColor: context.hairline,
+                            color: doneCount == totalTasks
+                                ? context.colors.primary
+                                : Colors.green.shade400,
+                          ),
+                        ),
+                      ],
                     ),
                     trailing: Icon(
                       doneCount == totalTasks
                           ? Icons.check_circle
-                          : Icons.pending,
+                          : Icons.expand_more,
                       color: doneCount == totalTasks
                           ? context.colors.primary
                           : context.faint,

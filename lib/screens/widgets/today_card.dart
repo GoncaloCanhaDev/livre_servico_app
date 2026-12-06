@@ -258,7 +258,9 @@ class _TodayCardState extends State<TodayCard> {
                   ? '1 camião hoje'
                   : '${d.trucks} camiões hoje',
               text: d.pallets == 1 ? '1 palete' : '${d.pallets} paletes',
-              onTap: () => _open(const HistoricoScreen(initialTab: 1)),
+              onTap: () => _open(
+                const HistoricoScreen(initialTab: HistoricoTab.camioes),
+              ),
             ),
           const SizedBox(height: 4),
         ],

@@ -4,6 +4,24 @@ part of '../historico_screen.dart';
 String _dayItemText(_DayItem i) =>
     [dateWords(i.time), i.title, i.subtitle, ...i.names].join(' ');
 
+/// "Hoje", "Ontem" or the day's date (the year only when not this one).
+String _dayTitle(DateTime day, DateTime now) {
+  final today = currentServiceDay(now);
+  if (day.isAtSameMomentAs(today)) return 'Hoje';
+  if (day.isAtSameMomentAs(currentServiceDay(today.subtract(_aDay)))) {
+    return 'Ontem';
+  }
+  final fmt = day.year == today.year
+      ? DateFormat("EEEE, d 'de' MMMM", 'pt_PT')
+      : DateFormat("EEEE, d 'de' MMMM y", 'pt_PT');
+  final s = fmt.format(day);
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+/// From a service day's 05:00, back into the day before (whatever the
+/// clocks did).
+const _aDay = Duration(hours: 20);
+
 class _AllTab extends StatefulWidget {
   const _AllTab();
   @override
@@ -13,38 +31,42 @@ class _AllTab extends StatefulWidget {
 class _AllTabState extends State<_AllTab>
     with AutomaticKeepAliveClientMixin, _ReloadWhenOpen {
   @override
-  int get tabIndex => 0;
+  HistoricoTab get tab => HistoricoTab.tudo;
 
   @override
   bool get wantKeepAlive => true;
   late Future<Map<DateTime, List<_DayItem>>> _future;
 
+  /// The filter chip chosen ([_ItemType.filter]); null shows everything.
+  String? _filter;
+
+  List<Listenable> get _sources => [
+    TruckService.instance,
+    OpeningListService.instance,
+    AutoListService.instance,
+    Auto2Service.instance,
+    Visivel2Service.instance,
+    ReportListService.instance,
+    VisualListService.instance,
+    DailyTasksService.instance,
+    InventoryService.instance,
+    PedidoService.instance,
+  ];
+
   @override
   void initState() {
     super.initState();
     _future = _load();
-    TruckService.instance.addListener(_changed);
-    OpeningListService.instance.addListener(_changed);
-    AutoListService.instance.addListener(_changed);
-    Auto2Service.instance.addListener(_changed);
-    Visivel2Service.instance.addListener(_changed);
-    ReportListService.instance.addListener(_changed);
-    VisualListService.instance.addListener(_changed);
-    DailyTasksService.instance.addListener(_changed);
-    InventoryService.instance.addListener(_changed);
+    for (final s in _sources) {
+      s.addListener(_changed);
+    }
   }
 
   @override
   void dispose() {
-    TruckService.instance.removeListener(_changed);
-    OpeningListService.instance.removeListener(_changed);
-    AutoListService.instance.removeListener(_changed);
-    Auto2Service.instance.removeListener(_changed);
-    Visivel2Service.instance.removeListener(_changed);
-    ReportListService.instance.removeListener(_changed);
-    VisualListService.instance.removeListener(_changed);
-    DailyTasksService.instance.removeListener(_changed);
-    InventoryService.instance.removeListener(_changed);
+    for (final s in _sources) {
+      s.removeListener(_changed);
+    }
     super.dispose();
   }
 
@@ -69,12 +91,12 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.truck,
           time: t.arrivalTime,
-          title: '🚛 ${truckTitle(t)}',
+          title: truckTitle(t),
           subtitle:
               '${parts.isNotEmpty ? '${parts.join(' · ')} · ' : ''}${t.totalPallets} paletes',
-          icon: Icons.local_shipping,
           names: resolveNames(t.createdByNames, t.createdByInitials),
           deleted: t.syncDeletedAt != null,
+          warn: t.issues != null,
         ),
       );
     }
@@ -89,10 +111,9 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.opening,
           time: o.finalizedAt ?? o.serviceDay,
-          title: '📋 Lista de Abertura',
+          title: 'Lista de Abertura',
           subtitle:
               'Cong: ${o.congelados} · OPLS: ${o.opls} · NP: ${o.naoPereciveis} · Total: ${o.total}',
-          icon: Icons.check_circle,
           names: resolveNames(o.createdByNames, o.createdByInitials),
           deleted: o.syncDeletedAt != null,
         ),
@@ -106,10 +127,9 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.auto,
           time: a.createdAt,
-          title: '⚡ Lista Automática',
+          title: 'Lista Automática (1.0)',
           subtitle:
               'Cong: ${a.congelados} · OPLS: ${a.opls} · NP: ${a.naoPereciveis} · Total: ${a.total}',
-          icon: Icons.bolt,
           names: resolveNames(a.createdByNames, a.createdByInitials),
           deleted: a.syncDeletedAt != null,
         ),
@@ -123,9 +143,8 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.auto2,
           time: a.createdAt,
-          title: '📦 Automáticas · ${a.label}',
+          title: 'Automáticas · ${a.label}',
           subtitle: a.summary,
-          icon: Icons.bolt,
           names: a.byNames,
           deleted: a.syncDeletedAt != null,
         ),
@@ -142,10 +161,9 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.report,
           time: r.finalizedAt ?? r.serviceDay,
-          title: '📊 Relatório',
+          title: 'Relatório',
           subtitle:
               'DSV: ${r.diasSemVendas} · Reg: ${r.regularizacoes} · Mas: ${r.massiva} · Rep: ${r.repetidos} · Total: ${r.total}',
-          icon: Icons.check_circle,
           names: resolveNames(r.createdByNames, r.createdByInitials),
           deleted: r.syncDeletedAt != null,
         ),
@@ -159,9 +177,8 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.visual,
           time: v.createdAt,
-          title: '👁 Lista Visual',
+          title: 'Lista Visual',
           subtitle: '${v.itensPicados} itens picados',
-          icon: Icons.visibility,
           names: resolveNames(v.createdByNames, v.createdByInitials),
           deleted: v.syncDeletedAt != null,
         ),
@@ -177,9 +194,8 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.visivel2,
           time: v.createdAt,
-          title: '👁 Visível',
+          title: 'Visível',
           subtitle: '${v.itens} itens picados',
-          icon: Icons.visibility,
           names: v.byNames,
           deleted: v.syncDeletedAt != null,
         ),
@@ -211,13 +227,12 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.tasks,
           time: t.lastUpdatedAt ?? t.serviceDay,
-          title: '✅ Tarefas Diárias',
+          title: 'Tarefas Diárias',
           subtitle:
-              '$doneCount/$total concluídas'
+              '$doneCount/$total feitas'
               '${t.notDone.isEmpty ? '' : ' · ${t.notDone.length} não feita${t.notDone.length == 1 ? '' : 's'}'}',
-          icon: Icons.task_alt,
-          iconColor: doneCount == total ? null : Colors.grey,
           deleted: t.syncDeletedAt != null,
+          warn: t.notDone.isNotEmpty,
         ),
       );
     }
@@ -229,110 +244,265 @@ class _AllTabState extends State<_AllTab>
         _DayItem(
           type: _ItemType.inventory,
           time: inv.createdAt,
-          title: '📦 Inventário: ${inv.name}',
+          title: 'Inventário · ${inv.name}',
           subtitle: '${formatCents(inv.valueCents)} €',
-          icon: Icons.assignment,
-          iconColor: inv.valueCents >= 0 ? null : Colors.redAccent,
           names: resolveNames(inv.createdByNames, inv.createdByInitials),
           deleted: inv.syncDeletedAt != null,
+          warn: inv.valueCents < 0,
         ),
       );
     }
 
-    return groupByServiceDay(items, (item) => item.time);
+    // Pedidos
+    final pedidos = await PedidoService.instance.history(includeDeleted: true);
+    for (final p in pedidos) {
+      items.add(
+        _DayItem(
+          type: _ItemType.pedido,
+          time: p.createdAt,
+          title: p.numero == null ? 'Pedido' : 'Pedido ${p.numero}',
+          subtitle: [
+            ?p.supplier,
+            p.isFinalized
+                ? 'Concluído'
+                : p.isOverdue
+                ? 'Atrasado'
+                : 'A decorrer',
+          ].join(' · '),
+          deleted: p.syncDeletedAt != null,
+          warn: p.isOverdue,
+        ),
+      );
+    }
+
+    final byDay = groupByServiceDay(items, (item) => item.time);
+    for (final list in byDay.values) {
+      list.sort((a, b) => b.time.compareTo(a.time));
+    }
+    return byDay;
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final query = _HistoricoQuery.of(context);
-    final dayFmt = DateFormat("EEEE, d 'de' MMMM y", 'pt_PT');
     return FutureBuilder<Map<DateTime, List<_DayItem>>>(
       future: _future,
       builder: (_, snap) {
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
+        final filters = <String>{
+          for (final t in _ItemType.values)
+            if (snap.data!.values.any((l) => l.any((i) => i.type == t)))
+              t.filter,
+        };
+        final filter = filters.contains(_filter) ? _filter : null;
         final grouped = {
           for (final e in snap.data!.entries)
-            if (_searched(query, e.value, _dayItemText) case final items
-                when items.isNotEmpty)
+            if (_searched(query, [
+                  for (final i in e.value)
+                    if (filter == null || i.type.filter == filter) i,
+                ], _dayItemText)
+                case final items when items.isNotEmpty)
               e.key: items,
         };
-        if (grouped.isEmpty) return _emptyOr(query, 'Sem histórico.');
-        final days = grouped.keys.toList();
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: days.length,
-          itemBuilder: (_, i) {
-            final day = days[i];
-            final items = grouped[day]!;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        final days = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
+        final now = DateTime.now();
+        return Column(
+          children: [
+            if (filters.length > 1)
+              _FilterChips(
+                filters: filters.toList(),
+                selected: filter,
+                onSelected: (f) => setState(() => _filter = f),
+              ),
+            Expanded(
+              child: days.isEmpty
+                  ? (query.trim().isEmpty && filter == null
+                        ? _emptyMsg('Sem histórico.')
+                        : _emptyMsg('Sem resultados.'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                      itemCount: days.length,
+                      itemBuilder: (_, i) => _DayCard(
+                        title: _dayTitle(days[i], now),
+                        items: grouped[days[i]]!,
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({
+    required this.filters,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> filters;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, String? value) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected == value,
+        onSelected: (_) => onSelected(value),
+      ),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Row(
+        children: [chip('Todos', null), for (final f in filters) chip(f, f)],
+      ),
+    );
+  }
+}
+
+/// One day of Tudo: its title and how many records, then a line per
+/// record, newest first.
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.title, required this.items});
+
+  final String title;
+  final List<_DayItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = items.length;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
               children: [
-                if (i > 0) const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                Expanded(
                   child: Text(
-                    dayFmt.format(day),
-                    style: TextStyle(
+                    title,
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: context.colors.secondary,
                     ),
                   ),
                 ),
-                ...items.map((item) {
-                  final timeFmt = DateFormat('HH:mm');
-                  final card = Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: Icon(
-                        item.icon,
-                        color: item.iconColor ?? context.colors.primary,
-                        size: 24,
-                      ),
-                      title: Text(
-                        item.title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          decoration: item.deleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                      subtitle: Text(
-                        item.subtitle,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (item.names.isNotEmpty) ...[
-                            _HistoryInitials(names: item.names),
-                            const SizedBox(width: 6),
-                          ],
-                          Text(
-                            timeFmt.format(item.time),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.faint,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                  return item.deleted
-                      ? IgnorePointer(child: Opacity(opacity: 0.4, child: card))
-                      : card;
-                }),
+                Text(
+                  n == 1 ? '1 registo' : '$n registos',
+                  style: TextStyle(fontSize: 12, color: context.muted),
+                ),
               ],
-            );
-          },
-        );
+            ),
+          ),
+          Divider(height: 1, color: context.hairline),
+          for (final (i, item) in items.indexed)
+            _TimelineRow(item: item, last: i == items.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// A Tudo line: the time, a circle in its kind's colour, what and who.
+/// Tapping it opens its tab.
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({required this.item, required this.last});
+
+  final _DayItem item;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = item.type;
+    final fg = context.isDark ? type.color.shade200 : type.color.shade800;
+    final row = InkWell(
+      onTap: () {
+        final index = _HistoricoQuery.tabsOf(context).indexOf(type.tab);
+        if (index >= 0) DefaultTabController.maybeOf(context)?.animateTo(index);
       },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: Text(
+                DateFormat('HH:mm').format(item.time),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: context.tint(type.color, 100),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(type.icon, size: 18, color: fg),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      decoration: item.deleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: item.warn ? context.warningText : context.muted,
+                      fontWeight: item.warn ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (item.names.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              _HistoryInitials(names: item.names),
+            ],
+          ],
+        ),
+      ),
+    );
+    final shown = item.deleted
+        ? IgnorePointer(child: Opacity(opacity: 0.4, child: row))
+        : row;
+    if (last) return shown;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        shown,
+        Divider(height: 1, indent: 102, color: context.hairline),
+      ],
     );
   }
 }

@@ -17,6 +17,7 @@ import '../models/visivel2_entry.dart';
 import '../models/visual_list.dart';
 import '../services/auto2_service.dart';
 import '../services/auto_list_service.dart';
+import '../services/local_db.dart';
 import '../services/daily_tasks_service.dart';
 import '../services/inventory_service.dart';
 import '../services/opening_list_service.dart';
@@ -43,11 +44,28 @@ part 'historico/visivel2_tab.dart';
 part 'historico/tasks_tab.dart';
 part 'historico/inventory_tab.dart';
 part 'historico/pedidos_tab.dart';
+part 'historico/listas1_tab.dart';
+
+/// The Histórico's tabs. The four Listas 1.0 share one tab, shown only
+/// when this store has any of them.
+enum HistoricoTab {
+  tudo('Tudo'),
+  tarefas('Tarefas'),
+  automaticas('Automáticas'),
+  visivel('Visível'),
+  camioes('Camiões'),
+  inventarios('Inventários'),
+  pedidos('Pedidos'),
+  listas1('Listas 1.0');
+
+  const HistoricoTab(this.label);
+  final String label;
+}
 
 class HistoricoScreen extends StatefulWidget {
-  const HistoricoScreen({super.key, this.initialTab = 0});
+  const HistoricoScreen({super.key, this.initialTab = HistoricoTab.tudo});
 
-  final int initialTab;
+  final HistoricoTab initialTab;
 
   @override
   State<HistoricoScreen> createState() => _HistoricoScreenState();
@@ -58,6 +76,21 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
   final _query = ValueNotifier('');
   final _searchCtrl = TextEditingController();
   bool _searching = false;
+
+  /// The tabs shown, in order (Listas 1.0 only with 1.0 rows).
+  late final List<HistoricoTab> _tabs = [
+    for (final t in HistoricoTab.values)
+      if (t != HistoricoTab.listas1 || _hasListas1) t,
+  ];
+
+  static bool get _hasListas1 {
+    final db = LocalDb.instance;
+    return db.openingLists.count +
+            db.autoLists.count +
+            db.reportLists.count +
+            db.visualLists.count >
+        0;
+  }
 
   @override
   void dispose() {
@@ -72,55 +105,27 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
     _query.value = '';
   }
 
-  static const _tabNames = [
-    'Tudo',
-    'Camiões',
-    'Abertura',
-    'Automáticas',
-    'Automáticas 2.0',
-    'Relatório',
-    'Visual',
-    'Visível 2.0',
-    'Tarefas',
-    'Inventários',
-    'Pedidos',
-  ];
-
-  Future<void> _clearTab(int index) async {
-    switch (index) {
-      case 0:
+  Future<void> _clearTab(HistoricoTab tab) async {
+    switch (tab) {
+      case HistoricoTab.tudo:
         await _clearEverything();
-        break;
-      case 1:
+      case HistoricoTab.camioes:
         await TruckService.instance.deleteAll();
-        break;
-      case 2:
-        await OpeningListService.instance.deleteAll();
-        break;
-      case 3:
-        await AutoListService.instance.deleteAll();
-        break;
-      case 4:
+      case HistoricoTab.automaticas:
         await Auto2Service.instance.deleteAll();
-        break;
-      case 5:
-        await ReportListService.instance.deleteAll();
-        break;
-      case 6:
-        await VisualListService.instance.deleteAll();
-        break;
-      case 7:
+      case HistoricoTab.visivel:
         await Visivel2Service.instance.deleteAll();
-        break;
-      case 8:
+      case HistoricoTab.tarefas:
         await DailyTasksService.instance.deleteAll();
-        break;
-      case 9:
+      case HistoricoTab.inventarios:
         await InventoryService.instance.deleteAll();
-        break;
-      case 10:
+      case HistoricoTab.pedidos:
         await PedidoService.instance.deleteAll();
-        break;
+      case HistoricoTab.listas1:
+        await OpeningListService.instance.deleteAll();
+        await AutoListService.instance.deleteAll();
+        await ReportListService.instance.deleteAll();
+        await VisualListService.instance.deleteAll();
     }
   }
 
@@ -137,12 +142,23 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
     await PedidoService.instance.deleteAll();
   }
 
+  Widget _body(HistoricoTab tab) => switch (tab) {
+    HistoricoTab.tudo => const _AllTab(),
+    HistoricoTab.tarefas => const _TasksTab(),
+    HistoricoTab.automaticas => const _Auto2Tab(),
+    HistoricoTab.visivel => const _Visivel2Tab(),
+    HistoricoTab.camioes => const _TrucksTab(),
+    HistoricoTab.inventarios => const _InventoryTab(),
+    HistoricoTab.pedidos => const _PedidosTab(),
+    HistoricoTab.listas1 => const _Listas1Tab(),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final tabs = _tabNames.map((n) => Tab(text: n)).toList();
+    final tabs = [for (final t in _tabs) Tab(text: t.label)];
     return DefaultTabController(
       length: tabs.length,
-      initialIndex: widget.initialTab.clamp(0, tabs.length - 1),
+      initialIndex: _tabs.indexOf(widget.initialTab).clamp(0, tabs.length - 1),
       child: Builder(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
@@ -178,12 +194,12 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                 onSelected: (v) async {
                   final controller = DefaultTabController.of(ctx);
                   if (v == 'tab') {
-                    final name = _tabNames[controller.index];
+                    final tab = _tabs[controller.index];
                     if (await _confirmHardDelete(
                       ctx,
-                      'Apagar histórico de $name?',
+                      'Apagar histórico de ${tab.label}?',
                     )) {
-                      await _clearTab(controller.index);
+                      await _clearTab(tab);
                     }
                   } else if (v == 'all') {
                     if (await _confirmHardDelete(
@@ -216,21 +232,8 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
             child: SafeArea(
               child: _HistoricoQuery(
                 query: _query,
-                child: const TabBarView(
-                  children: [
-                    _AllTab(),
-                    _TrucksTab(),
-                    _OpeningTab(),
-                    _AutoTab(),
-                    _Auto2Tab(),
-                    _ReportTab(),
-                    _VisualTab(),
-                    _Visivel2Tab(),
-                    _TasksTab(),
-                    _InventoryTab(),
-                    _PedidosTab(),
-                  ],
-                ),
+                tabs: _tabs,
+                child: TabBarView(children: [for (final t in _tabs) _body(t)]),
               ),
             ),
           ),

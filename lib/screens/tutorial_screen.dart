@@ -453,7 +453,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'historico',
     title: 'Histórico',
-    version: 1,
+    version: 2,
     steps: [
       TutorialStep(
         icon: Icons.history,
@@ -461,11 +461,14 @@ const tutorialSections = [
         intro: 'Tudo o que foi registado, de todos os dias.',
         diagram: _HistoricoDiagram(),
         steps: [
-          'Escolha o separador: Tudo, ou só Camiões, Abertura, Automáticas, '
-              'Relatório, Visual, Tarefas, Inventários ou Pedidos.',
+          'Escolha o separador: Tudo, ou só Tarefas, Automáticas, Visível, '
+              'Camiões, Inventários ou Pedidos. As Listas 1.0 têm um '
+              'separador só delas, quando existem.',
           'Escreva na pesquisa um nome, um departamento ou um número para '
-              'filtrar.',
-          'Toque num registo para ver os detalhes.',
+              'filtrar. Em Tudo, os botões por cima escolhem um tipo de '
+              'registo.',
+          'Em Tudo, cada dia é um cartão com os registos por hora: toque '
+              'num para abrir o seu separador.',
         ],
       ),
     ],

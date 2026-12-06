@@ -9,7 +9,7 @@ class _InventoryTab extends StatefulWidget {
 class _InventoryTabState extends State<_InventoryTab>
     with AutomaticKeepAliveClientMixin, _ReloadWhenOpen {
   @override
-  int get tabIndex => 9;
+  HistoricoTab get tab => HistoricoTab.inventarios;
 
   late Future<List<Inventory>> _future;
 

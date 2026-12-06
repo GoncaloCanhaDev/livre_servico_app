@@ -1559,10 +1559,10 @@ class _HistoricoDiagram extends StatelessWidget {
             Expanded(
               child: _Tabs([
                 'Tudo',
-                'Camiões',
-                'Abertura',
+                'Tarefas',
                 'Automáticas',
-                'Relatório',
+                'Visível',
+                'Camiões',
                 '…',
               ]),
             ),
@@ -1582,18 +1582,26 @@ class _HistoricoDiagram extends StatelessWidget {
         const _Box(
           marker: 3,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Line(
-                'Camião · Perecíveis · 07:30',
+                'Hoje',
+                trailing: Text('3 registos', style: TextStyle(fontSize: 11)),
+              ),
+              _Line(
+                '09:10  Visível · 37 itens picados',
+                icon: Icons.visibility,
+              ),
+              _Line(
+                '07:30  Camião Perecíveis · 10 paletes',
                 icon: Icons.local_shipping_outlined,
               ),
-              _Line('     Mercearia 6 · Bebidas 4 · por Rui Silva'),
+              _Line(
+                '06:40  Tarefas Diárias · 4/11 feitas',
+                icon: Icons.task_alt,
+              ),
             ],
           ),
-        ),
-        _gap,
-        const _Box(
-          child: _Line('Lista de Abertura · Total 20', icon: Icons.checklist),
         ),
       ],
     );
