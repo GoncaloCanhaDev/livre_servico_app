@@ -427,7 +427,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'documentos',
     title: 'Documentos',
-    version: 2,
+    version: 3,
     steps: [
       TutorialStep(
         icon: Icons.description_outlined,
@@ -447,6 +447,20 @@ const tutorialSections = [
             'as páginas; o telemóvel lembra-se da posição. Os documentos são '
             'mantidos pelo administrador da aplicação: aparecem depois de '
             'entrar numa loja.',
+      ),
+      TutorialStep(
+        icon: Icons.table_chart_outlined,
+        title: 'Dia da loja',
+        intro:
+            'O relatório do dia (vendas e quebra por secção), guardado como '
+            'imagem para todos o lerem. Está em Loja → Dia da loja.',
+        diagram: _DiaLojaDiagram(),
+        steps: [
+          'Os chefes tocam em Adicionar, tiram uma foto ou escolhem as '
+              'imagens e dizem de que dia é o relatório.',
+          'Toque num dia para abrir a imagem: afaste dois dedos para '
+              'aumentar e deslize se houver mais do que uma.',
+        ],
       ),
     ],
   ),

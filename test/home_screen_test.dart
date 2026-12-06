@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/main.dart';
+import 'package:livre_servico_app/screens/dia_loja_screen.dart';
 import 'package:livre_servico_app/screens/account_screen.dart';
 import 'package:livre_servico_app/screens/documents_screen.dart';
 import 'package:livre_servico_app/screens/feedback_screen.dart';
@@ -42,6 +43,7 @@ void main() {
     ('Loja → Horários', HorariosScreen),
     ('Loja → Informações', InfoScreen),
     ('Loja → Documentos', DocumentsScreen),
+    ('Loja → Dia da loja', DiaLojaScreen),
   ]) {
     testWidgets('$label opens from Home', (tester) async {
       await pumpApp(tester, const LivreServicoApp());

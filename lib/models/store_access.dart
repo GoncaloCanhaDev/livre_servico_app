@@ -103,6 +103,10 @@ class StoreAccess {
   /// what): level 3 and up, like the rest of a Chefe's tools.
   bool get canSeeStats => admin || level >= 3;
 
+  /// Whether this account adds and removes a Dia da loja report; every
+  /// member reads them.
+  bool get canManageDiaLoja => admin || level >= 3;
+
   /// Whether this account shares the join code and adds, links and removes
   /// members.
   bool get canManageMembers => admin || level >= 4;

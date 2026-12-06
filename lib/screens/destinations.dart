@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'avisos_screen.dart';
 import '../services/account_service.dart';
 import '../services/demo_mode.dart';
+import 'dia_loja_screen.dart';
 import 'documents_screen.dart';
 import 'feedback_screen.dart';
 import 'historico_screen.dart';
@@ -54,6 +55,11 @@ List<Destination> get homeDestinations => [
 List<Destination> get lojaDestinations => [
   Destination(Icons.people, 'Pessoas', () => const PeopleScreen()),
   Destination(Icons.calendar_month, 'Horários', () => const HorariosScreen()),
+  Destination(
+    Icons.table_chart_outlined,
+    'Dia da loja',
+    () => const DiaLojaScreen(),
+  ),
   Destination(Icons.info_outline, 'Informações', () => const InfoScreen()),
   Destination(
     Icons.description_outlined,

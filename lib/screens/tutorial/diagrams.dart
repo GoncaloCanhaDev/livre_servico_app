@@ -1546,6 +1546,42 @@ class _DocumentsDiagram extends StatelessWidget {
   }
 }
 
+class _DiaLojaDiagram extends StatelessWidget {
+  const _DiaLojaDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget day(String title, String info, {int? marker}) => _Box(
+      marker: marker,
+      child: _Line(
+        title,
+        icon: Icons.table_chart_outlined,
+        trailing: Text(
+          info,
+          style: TextStyle(fontSize: 10, color: context.muted),
+        ),
+      ),
+    );
+    return _Screen(
+      title: 'Dia da loja',
+      children: [
+        day('Hoje · por Ana Costa', 'Abrir', marker: 2),
+        _gap,
+        day('Ontem · por Rui Silva', 'Abrir · 2 imagens'),
+        _gap,
+        const _Box(
+          marker: 1,
+          child: _Line(
+            'Adicionar',
+            bold: true,
+            icon: Icons.add_photo_alternate_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _HistoricoDiagram extends StatelessWidget {
   const _HistoricoDiagram();
 

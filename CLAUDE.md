@@ -291,6 +291,13 @@ multi-tenant product.
   turns every page a quarter, kept per file on the device (`SettingsService.documentTurns`). The list is cached in
   the `documents_cache` pref, each opened PDF in `LocalDb`'s `local_files` table (dropped when
   no longer listed). The demo and tests use `MemoryDocumentRemote` with PDFs from `simplePdf`.
+- Dia da loja (since 0.103.0, `DiaLojaScreen`, in Loja): the store's daily report (the sales
+  and quebra table sent round as an image) kept as pictures, one `DiaLoja` row per upload
+  (`lib/models/dia_loja.dart`: the report's `day`, `photoPaths` through `PhotoStore`, who,
+  when), newest first, opened in `PhotoViewerScreen`. The app doesn't read the numbers (no
+  PDF exists; reading the image was declined). Level 3+ adds and removes them
+  (`StoreAccess.canManageDiaLoja`, app-side); every member reads them. No demo rows (they'd
+  need a real report image).
 - Erros e sugestões (`lib/screens/feedback_screen.dart`, a Home button, `feedbackDestination`,
   not in the demo; its app bar opens the inbox for the admin): `FeedbackScreen` has two tabs,
   Escrever and Todos (`feedbackPublicList`: everyone signed in reads the public messages and
@@ -370,8 +377,8 @@ multi-tenant product.
   around the navigator by `MaterialApp.builder`) lays out a computer's window: in the app proper
   (`menu`, from 1100 px) a side menu with Início and every `Destination`
   (`lib/screens/destinations.dart`, also Home's buttons: the day's work, then Loja,
-  `LojaScreen`, which holds `lojaDestinations` (Pessoas, Horários, Informações, Documentos,
-  Estatísticas) plus Avisos, Membros and Horas das tarefas; it opens them through
+  `LojaScreen`, which holds `lojaDestinations` (Pessoas, Horários, Dia da loja, Informações,
+  Documentos, Estatísticas) plus Avisos, Membros and Horas das tarefas; it opens them through
   `appNavigatorKey`, and `appMenuObserver` highlights the open one by route name) and the page
   in the rest of the width (`MediaQuery` size is that width, `hasSideMenu` is true); otherwise
   (Conta first, pages pushed from the presentation page) a centred 840 px column. Beside the

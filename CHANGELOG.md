@@ -7,6 +7,15 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.103.0] — 2026-12-06
+
+### Added
+
+- Loja → Dia da loja (`DiaLojaScreen`, `DiaLojaService`, synced `DiaLoja` rows): the store's
+  daily sales and quebra report kept as images for everyone to read, newest first, zoomable;
+  level 3+ adds them (camera or gallery, several images at once, for a chosen day) and removes
+  them (`StoreAccess.canManageDiaLoja`). Tutorial: a step in Documentos (version 3).
+
 ## [0.102.1] — 2026-12-06
 
 ### Changed
