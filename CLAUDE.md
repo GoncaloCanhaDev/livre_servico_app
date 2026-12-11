@@ -192,7 +192,10 @@ multi-tenant product.
   confirmed) in `DailyTasks.autoMarks` / `WeeklyTasks.autoMarks` by task key and
   `CustomTaskEntry.autoMark`. Level 2+ (`canConfirmTasks`) review it (`auto_mark_review.dart`:
   Confirmar, Alterar quem fez, which makes it manual, or Não foi feita), in Tarefas or in
-  `AutoMarksScreen` (Home's `AutoMarksCard`, the week's unconfirmed `unconfirmedMarks`). A done
+  `AutoMarksScreen` (Home's `AutoMarksCard`, the week's unconfirmed `unconfirmedMarks`); there
+  the admin's "Dispensar todas" (`StoreAccess.canDismissAutoMarks`, `AutoMarkService.dismissAll`)
+  sets `AutoMark.dismissedAt` on all of them, saved as corrections: still automatic and done,
+  "Automática · dispensada" (`statusText`), no longer asking (`settled`). A done
   task's number can wait: its key in `pendingCounts` (a Validades window's artigos left as
   `leftKey`; a custom count task's null `count`) shows "Número por preencher". A new fixed task
   goes in `fixedDailyTaskKeys` / `fixedWeeklyTaskKeys`, `fixedTaskLabels`, `defaultTaskWindow`,

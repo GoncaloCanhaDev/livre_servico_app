@@ -86,6 +86,31 @@ void main() {
     expect(find.text('Alterações de Preço'), findsOneWidget);
   });
 
+  testWidgets('the admin dismisses every mark at once', (tester) async {
+    // Signed out counts as the admin.
+    await pumpApp(tester, _app(const AutoMarksScreen()));
+    await _seed(tester);
+    await settle(tester);
+
+    await tapAndSettle(tester, find.text('Dispensar todas'));
+    await tapAndSettle(tester, find.text('Dispensar'));
+
+    expect(find.text('Nada por confirmar.'), findsOneWidget);
+    expect(find.text('Dispensar todas'), findsNothing);
+    final t = await dbCall(
+      tester,
+      () => DailyTasksService.instance.find(currentServiceDay()),
+    );
+    final mark = t!.autoMarks['kiwi_abertura']!;
+    expect(mark.dismissedAt, isNotNull);
+    expect(mark.confirmed, isFalse);
+    expect(mark.statusText, 'Automática · dispensada');
+    // Still done by the same person, and a correction for the merge.
+    expect(t.kiwiAberturaByNames, ['Ana Dia']);
+    expect(t.taskStamps['kiwi_abertura']!.editedAt, isNotNull);
+    expect(t.taskStamps['alteracoes_preco']!.editedAt, isNotNull);
+  });
+
   testWidgets('Horas das tarefas turns a task to manual', (tester) async {
     await pumpApp(tester, _app(const TaskWindowsScreen()));
     expect(find.text('05:00–09:00'), findsOneWidget);

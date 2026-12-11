@@ -88,6 +88,10 @@ class StoreAccess {
   /// itself (`AutoMark`): level 2 and up.
   bool get canConfirmTasks => admin || level >= 2;
 
+  /// Whether this account dismisses every automatic mark waiting for a
+  /// confirmation at once ("Dispensar todas"): the admin only.
+  bool get canDismissAutoMarks => admin;
+
   /// Whether this phone marks tasks by itself (`AutoMarkService`): only
   /// where the whole schedule of Livre Serviço is seen (shifts, folgas and
   /// ausências are personal), so it credits the right people: the admin

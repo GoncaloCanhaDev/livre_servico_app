@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.106.0] — 2026-12-11
+
+### Added
+
+- Tarefas por confirmar has "Dispensar todas" for the admin: after asking, every automatic
+  mark waiting for a confirmation gets `AutoMark.dismissedAt` and leaves the list (and Home's
+  card). The tasks stay done by whoever the app picked and still count as by the app in
+  Estatísticas; Tarefas and Histórico say "Automática · dispensada". Each is saved as a
+  correction (`editedAt`), so it wins over an older copy from another device.
+
 ## [0.105.1] — 2026-12-11
 
 ### Fixed

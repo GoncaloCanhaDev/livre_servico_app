@@ -63,12 +63,63 @@ class _AutoMarksScreenState extends State<AutoMarksScreen> {
     }
   }
 
+  /// The admin's "Dispensar todas": after asking, every mark leaves the
+  /// list, still automatic and done by the same people.
+  Future<void> _dismissAll(int count) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Dispensar todas?'),
+        content: Text(
+          '${count == 1 ? 'A tarefa continua feita' : 'As $count tarefas '
+                    'continuam feitas'} por quem a aplicação escolheu e '
+          'deixa${count == 1 ? '' : 'm'} de pedir confirmação. No '
+          'histórico fica${count == 1 ? '' : 'm'} como "Automática · '
+          'dispensada".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Dispensar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final n = await AutoMarkService.instance.dismissAll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          n == 1 ? '1 tarefa dispensada.' : '$n tarefas dispensadas.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final marks = _marks;
     final dayFmt = DateFormat("EEEE, d 'de' MMMM", 'pt_PT');
     return Scaffold(
-      appBar: AppBar(title: const Text('Tarefas por confirmar')),
+      appBar: AppBar(
+        title: const Text('Tarefas por confirmar'),
+        actions: [
+          if (AccountService.instance.access.canDismissAutoMarks &&
+              marks != null &&
+              marks.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => _dismissAll(marks.length),
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.done_all),
+              label: const Text('Dispensar todas'),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: marks == null
             ? const Center(child: CircularProgressIndicator())

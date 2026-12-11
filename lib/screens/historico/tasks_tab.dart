@@ -376,12 +376,10 @@ Widget _taskTile(
           )
         : autoMark != null
         ? Text(
-            autoMark.confirmed
-                ? 'Automática · confirmada por ${joinNames(autoMark.confirmedByNames)}'
-                : 'Automática · por confirmar',
+            autoMark.statusText,
             style: TextStyle(
               fontSize: 11,
-              color: autoMark.confirmed ? context.faint : context.warningText,
+              color: autoMark.settled ? context.faint : context.warningText,
             ),
           )
         : null,

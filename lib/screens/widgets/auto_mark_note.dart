@@ -8,7 +8,7 @@ import '../../theme.dart';
 import 'person_picker.dart';
 
 /// Under a task the app marked by itself: "Automática · por confirmar" in
-/// orange, or "Automática · confirmada por X"; with [onReview] (level 2 and
+/// orange, or "Automática · confirmada por X" ("· dispensada"); with [onReview] (level 2 and
 /// up), a "Rever" button.
 class AutoMarkNote extends StatelessWidget {
   const AutoMarkNote(this.mark, {super.key, this.onReview});
@@ -18,7 +18,7 @@ class AutoMarkNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final confirmed = mark.confirmed;
+    final confirmed = mark.settled;
     final color = confirmed ? context.muted : context.warningText;
     // Wraps: under a count task there is little width beside the field.
     return Wrap(
@@ -27,9 +27,7 @@ class AutoMarkNote extends StatelessWidget {
         Icon(Icons.auto_mode, size: 14, color: color),
         const SizedBox(width: 4),
         Text(
-          confirmed
-              ? 'Automática · confirmada por ${joinNames(mark.confirmedByNames)}'
-              : 'Automática · por confirmar',
+          mark.statusText,
           style: TextStyle(
             fontSize: 12,
             color: color,

@@ -13,30 +13,45 @@ import 'weekly_tasks.dart';
 /// `AutoMarkService`): when, and who confirmed it was really done. Kept on
 /// the Diárias and Semanais rows by task key (`autoMarks`) and on a
 /// `CustomTaskEntry` (`autoMark`). Changing who did it makes the mark a
-/// manual one (the [AutoMark] goes).
+/// manual one (the [AutoMark] goes). The admin may dismiss marks nobody
+/// confirmed ([dismissedAt]): they stay automatic, but stop asking.
 class AutoMark {
   AutoMark({
     required this.at,
     this.confirmedByNames = const [],
     this.confirmedAt,
+    this.dismissedAt,
   });
 
   factory AutoMark.fromJson(Map<String, dynamic> j) => AutoMark(
     at: dateFromJsonOr(j['at'], noDate),
     confirmedByNames: stringsFromJson(j['confirmedByNames']),
     confirmedAt: dateFromJson(j['confirmedAt']),
+    dismissedAt: dateFromJson(j['dismissedAt']),
   );
 
   DateTime at;
   List<String> confirmedByNames;
   DateTime? confirmedAt;
+  DateTime? dismissedAt;
 
   bool get confirmed => confirmedAt != null;
+
+  /// Confirmed or dismissed: nothing more to review.
+  bool get settled => confirmed || dismissedAt != null;
+
+  /// "Automática · confirmada por X", "· dispensada" or "· por confirmar".
+  String get statusText => confirmed
+      ? 'Automática · confirmada por ${joinNames(confirmedByNames)}'
+      : dismissedAt != null
+      ? 'Automática · dispensada'
+      : 'Automática · por confirmar';
 
   Map<String, dynamic> toJson() => {
     'at': dateToJson(at),
     'confirmedByNames': confirmedByNames,
     'confirmedAt': dateToJson(confirmedAt),
+    'dismissedAt': dateToJson(dismissedAt),
   };
 }
 

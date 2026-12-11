@@ -7,6 +7,7 @@ import '../models/custom_task.dart';
 import '../models/daily_tasks.dart';
 import '../models/names.dart';
 import '../models/opening_list.dart';
+import '../models/task_merge.dart';
 import '../models/task_window.dart';
 import '../models/weekly_tasks.dart';
 import 'account_service.dart';
@@ -326,7 +327,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
       (t) => !t.serviceDay.isBefore(from) && t.autoMarks.isNotEmpty,
     )) {
       for (final MapEntry(:key, :value) in t.autoMarks.entries) {
-        if (value.confirmed) continue;
+        if (value.settled) continue;
         found.add(
           UnconfirmedMark(
             day: t.serviceDay,
@@ -342,7 +343,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
       (t) => !t.serviceWeek.isBefore(weekFrom) && t.autoMarks.isNotEmpty,
     )) {
       for (final MapEntry(:key, :value) in t.autoMarks.entries) {
-        if (value.confirmed) continue;
+        if (value.settled) continue;
         found.add(
           UnconfirmedMark(
             day: t.serviceWeek.add(
@@ -363,7 +364,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
     for (final e in await db.customTaskEntries.where(
       (e) =>
           e.autoMark != null &&
-          !e.autoMark!.confirmed &&
+          !e.autoMark!.settled &&
           !e.periodKey.isBefore(weekFrom),
     )) {
       final title = titles[e.taskUuid];
@@ -385,6 +386,57 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
   /// How many [unconfirmedMarks] there are.
   Future<int> unconfirmed({DateTime? now}) async =>
       (await unconfirmedMarks(now: now)).length;
+
+  /// Dismisses every one of [unconfirmedMarks] (the admin's "Dispensar
+  /// todas"): each stays automatic, done by whoever it names, but no longer
+  /// asks for a confirmation. Saved as a correction of each task, so it
+  /// wins over an older copy from another device. Returns how many.
+  Future<int> dismissAll({DateTime? now}) async {
+    final marks = await unconfirmedMarks(now: now);
+    final at = ServerClock.now();
+    AutoMark dismissed(AutoMark m) => AutoMark(
+      at: m.at,
+      confirmedByNames: m.confirmedByNames,
+      confirmedAt: m.confirmedAt,
+      dismissedAt: at,
+    );
+    // Marks on one row share its object: each row is saved once.
+    final daily = <DailyTasks, List<String>>{};
+    final weekly = <WeeklyTasks, List<String>>{};
+    final entries = <CustomTaskEntry>[];
+    for (final m in marks) {
+      if (m.daily case final t?) (daily[t] ??= []).add(m.key);
+      if (m.weekly case final t?) (weekly[t] ??= []).add(m.key);
+      if (m.entry case final e?) entries.add(e);
+    }
+    await LocalDb.instance.transaction(() async {
+      for (final MapEntry(key: t, value: keys) in daily.entries) {
+        t.autoMarks = {
+          ...t.autoMarks,
+          for (final k in keys) k: dismissed(t.autoMarks[k]!),
+        };
+        for (final k in keys.skip(1)) {
+          t.taskStamps = stampEdit(t.taskStamps, k, at);
+        }
+        await DailyTasksService.instance.save(t, edited: keys.first);
+      }
+      for (final MapEntry(key: t, value: keys) in weekly.entries) {
+        t.autoMarks = {
+          ...t.autoMarks,
+          for (final k in keys) k: dismissed(t.autoMarks[k]!),
+        };
+        for (final k in keys.skip(1)) {
+          t.taskStamps = stampEdit(t.taskStamps, k, at);
+        }
+        await WeeklyTasksService.instance.save(t, edited: keys.first);
+      }
+      for (final e in entries) {
+        e.autoMark = dismissed(e.autoMark!);
+        await CustomTaskService.instance.saveEntry(e);
+      }
+    });
+    return marks.length;
+  }
 
   /// Stops the runs (tests).
   @visibleForTesting
