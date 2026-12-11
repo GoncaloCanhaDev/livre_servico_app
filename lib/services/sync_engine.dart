@@ -76,8 +76,8 @@ abstract interface class SyncRemote {
 typedef SyncReport = ({int pushed, int pulled});
 
 /// Brings [db] and a store's online rows ([remote]) up to date with each
-/// other: pushes the rows saved here since the last sync, then pulls what
-/// the server got since the last pull. Last write wins, by each row's
+/// other: pulls what the server got since the last pull, then pushes the
+/// rows saved here since the last sync. Last write wins, by each row's
 /// `syncUpdatedAt`.
 class SyncEngine {
   SyncEngine({
@@ -135,14 +135,23 @@ class SyncEngine {
     final cursor = cursorOf(prefs, storeId);
     final changed = <String>{};
     var pushed = 0;
+    // Pull first: a row saved here meanwhile (the day's tasks, made empty
+    // when a screen opened before this sync) merges with the server's copy
+    // before it goes up. Pushed first, it is newer and replaces that copy
+    // whole (last write wins), losing what other devices marked, until
+    // they sync again.
+    final pulled = await _pull(cursor, changed);
     if (canPush) {
+      // What the pull merged goes up in this push.
+      for (final c in db.collections) {
+        c.takeMergedPending();
+      }
       for (final c in db.collections) {
         pushed += await _push(c, all: cursor == null, changed: changed);
       }
     }
-    final pulled = await _pull(cursor, changed);
-    // Rows merged on the way (a day's tasks marked on two phones) go back
-    // up at once, so the other phone gets the combined copy.
+    // Rows merged on the way (a push that lost to a copy saved meanwhile)
+    // go back up at once, so the other phone gets the combined copy.
     if (canPush) {
       for (final c in db.collections) {
         if (c.takeMergedPending()) {

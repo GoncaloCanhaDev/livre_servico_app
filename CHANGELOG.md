@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.105.1] — 2026-12-11
+
+### Fixed
+
+- Sync pulls before it pushes. A device opening the day before its first sync (the desktop
+  website, say) made an empty row for it that was newer than the server's. Pushed first, it
+  replaced the day the other phones had marked and confirmed (last write wins), and the
+  automatic marks came back unconfirmed until those phones synced again. Pulled first, the
+  empty row merges with the server's copy before it goes up.
+
 ## [0.105.0] — 2026-12-06
 
 ### Added

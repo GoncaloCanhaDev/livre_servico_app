@@ -403,6 +403,61 @@ void main() {
     },
   );
 
+  test(
+    'a day opened on another device before its first sync keeps the '
+    'confirmations made elsewhere',
+    () async {
+      final day = DateTime(2026, 12, 11, 5);
+      // The phone marks Quadro by itself, syncs, then it is confirmed.
+      final onA = DailyTasks()..serviceDay = day;
+      SyncMeta.stamp(onA);
+      autoMarkDaily(onA, 'preenchimento_quadro', [
+        'Rui',
+      ], DateTime(2026, 12, 11, 14, 1));
+      onA
+        ..taskStamps = {
+          'preenchimento_quadro': TaskStamp(
+            markedAt: DateTime(2026, 12, 11, 14, 1),
+          ),
+        }
+        ..syncUpdatedAt = DateTime(2026, 12, 11, 14, 1);
+      await a.db.dailyTasks.put(onA);
+      await a.sync();
+      onA
+        ..autoMarks = {
+          'preenchimento_quadro': AutoMark(
+            at: DateTime(2026, 12, 11, 14, 1),
+            confirmedByNames: ['Ana'],
+            confirmedAt: DateTime(2026, 12, 11, 15),
+          ),
+        }
+        ..taskStamps = stampEdit(
+          onA.taskStamps,
+          'preenchimento_quadro',
+          DateTime(2026, 12, 11, 15),
+        )
+        ..syncUpdatedAt = DateTime(2026, 12, 11, 15)
+        ..synced = false;
+      await a.db.dailyTasks.put(onA);
+      await a.sync();
+
+      // The desktop opens later: the day's row is made empty here before
+      // its first sync, so it is newer than the phone's.
+      final onB = DailyTasks()..serviceDay = day;
+      SyncMeta.stamp(onB);
+      onB.syncUpdatedAt = DateTime(2026, 12, 11, 16);
+      await b.db.dailyTasks.put(onB);
+      await b.sync();
+
+      // Without the phone syncing again.
+      final t = (await b.db.dailyTasks.all()).single;
+      expect(t.preenchimentoQuadroByNames, ['Rui']);
+      expect(t.autoMarks['preenchimento_quadro']?.confirmed, isTrue);
+      final server = DailyTasks.fromJson(remote.of('DailyTasks').single.data);
+      expect(server.autoMarks['preenchimento_quadro']?.confirmed, isTrue);
+    },
+  );
+
   test('a row saved again during its push stays pending', () async {
     final ana = person('Ana');
     await a.db.persons.put(ana);
