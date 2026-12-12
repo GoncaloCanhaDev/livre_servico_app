@@ -79,6 +79,10 @@ class Auto2Entry with SyncFields {
   int acertosQuebraCents = 0;
   int acertosBeneficioCents = 0;
 
+  /// The acertos' result: [acertosBeneficioCents] less
+  /// [acertosQuebraCents], below 0 when more was lost than found.
+  int get acertosTotalCents => acertosBeneficioCents - acertosQuebraCents;
+
   /// Those dealt with: [value] less [porTratar].
   int get tratados => value - porTratar;
 
@@ -111,6 +115,8 @@ class Auto2Entry with SyncFields {
     'houveAcertos': houveAcertos,
     'acertosQuebraCents': acertosQuebraCents,
     'acertosBeneficioCents': acertosBeneficioCents,
+    // Saved for whoever reads the row online; read back from the two above.
+    'acertosTotalCents': acertosTotalCents,
     'byNames': byNames,
     'backdated': backdated,
   };
@@ -132,11 +138,20 @@ String auto2Summary(
     'acertos: ${auto2AcertosText(quebraCents, beneficioCents)}',
 ].join(' · ');
 
-/// "quebra 2,50 € · benefício 1,00 €", leaving out a 0.
+/// "quebra 2,50 € · benefício 1,00 € · total −1,50 €", leaving out a 0
+/// quebra or benefício; the total is benefício less quebra.
 String auto2AcertosText(int quebraCents, int beneficioCents) => [
   if (quebraCents > 0) 'quebra ${formatCents(quebraCents)} €',
   if (beneficioCents > 0) 'benefício ${formatCents(beneficioCents)} €',
+  'total ${formatSignedCents(beneficioCents - quebraCents)} €',
 ].join(' · ');
+
+/// "+1,50", "−2,50" (a minus sign) or "0,00".
+String formatSignedCents(int cents) => switch (cents) {
+  > 0 => '+${formatCents(cents)}',
+  < 0 => '−${formatCents(-cents)}',
+  _ => formatCents(0),
+};
 
 /// The WhatsApp message for one send ([dayNote] names an earlier day).
 String auto2Message({

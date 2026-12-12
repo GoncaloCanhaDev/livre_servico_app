@@ -204,6 +204,9 @@ class StoreStats {
   int get auto2BeneficioCents =>
       auto2Items.fold(0, (s, i) => s + i.beneficioCents);
 
+  /// Benefício less quebra.
+  int get auto2AcertosTotalCents => auto2BeneficioCents - auto2QuebraCents;
+
   int visivelCount = 0;
   int visivelItens = 0;
 
@@ -601,7 +604,8 @@ String statsText(StoreStats s) {
       '(${s.auto2Value} artigos, ${s.auto2PorTratar} por tratar, '
       '${s.auto2SemStock} sem stock; acertos: quebra '
       '${formatCents(s.auto2QuebraCents)} €, benefício '
-      '${formatCents(s.auto2BeneficioCents)} €) · '
+      '${formatCents(s.auto2BeneficioCents)} €, total '
+      '${formatSignedCents(s.auto2AcertosTotalCents)} €) · '
       '${s.visivelCount} Visível '
       '(${s.visivelItens} itens)',
     );

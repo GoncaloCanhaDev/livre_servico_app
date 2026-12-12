@@ -305,6 +305,27 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
                       hint: 'Stock que sobrava',
                       onChanged: changed,
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Total (benefício − quebra)',
+                              style: TextStyle(fontSize: 15),
+                            ),
+                          ),
+                          Text(
+                            '${formatSignedCents(_cents(item, _Count.beneficio) - _cents(item, _Count.quebra))} €',
+                            key: const ValueKey('auto2:acertosTotal'),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                   if (problem != null)
                     Padding(

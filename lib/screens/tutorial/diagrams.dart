@@ -881,6 +881,7 @@ class _Listas2Diagram extends StatelessWidget {
               _Line('Houve acertos de stock?', trailing: _Field('Sim')),
               _Line('Quebra (€)', trailing: _Field('2,50')),
               _Line('Benefício (€)', trailing: _Field('')),
+              _Line('Total (benefício − quebra)', trailing: _Field('−2,50')),
               SizedBox(height: 4),
               _Button('Enviar Mercearia', icon: Icons.send, filled: true),
             ],

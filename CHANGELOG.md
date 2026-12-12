@@ -7,6 +7,14 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.112.2] — 2026-12-12
+
+### Added
+- The Automáticas' acertos de stock show their total, benefício less quebra
+  (`Auto2Entry.acertosTotalCents`, also written to the row's JSON; `formatSignedCents`, "+1,50"
+  / "−2,50"): in the sheet as it is typed, the WhatsApp message, Histórico, the search text
+  and Estatísticas (`auto2AcertosTotalCents`). The 0.112.0 release note says so.
+
 ## [0.112.1] — 2026-12-12
 
 ### Changed

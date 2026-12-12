@@ -19,6 +19,15 @@ void main() {
       (back.houveAcertos, back.acertosQuebraCents, back.acertosBeneficioCents),
       (true, 250, 100),
     );
+    expect(back.acertosTotalCents, -150);
+    expect(
+      entry(
+        houve: true,
+        quebra: 250,
+        beneficio: 100,
+      ).toJson()['acertosTotalCents'],
+      -150,
+    );
     expect(
       Auto2Entry.fromJson(entry(houve: false).toJson()).houveAcertos,
       false,
@@ -37,11 +46,11 @@ void main() {
   test('the summary and message say the acertos de stock in euros', () {
     expect(
       entry(houve: true, quebra: 250).summary,
-      '8 · acertos: quebra 2,50 €',
+      '8 · acertos: quebra 2,50 € · total −2,50 €',
     );
     expect(
       entry(houve: true, quebra: 250, beneficio: 100).summary,
-      '8 · acertos: quebra 2,50 € · benefício 1,00 €',
+      '8 · acertos: quebra 2,50 € · benefício 1,00 € · total −1,50 €',
     );
     expect(entry(houve: false).summary, '8');
     expect(entry().summary, '8');
@@ -58,8 +67,9 @@ void main() {
         );
     expect(
       message(true, beneficio: 1050),
-      contains('Acertos de stock: benefício 10,50 €'),
+      contains('Acertos de stock: benefício 10,50 € · total +10,50 €'),
     );
+    expect(formatSignedCents(0), '0,00');
     expect(message(false), contains('Acertos de stock: não houve'));
     expect(message(null), isNot(contains('Acertos')));
   });

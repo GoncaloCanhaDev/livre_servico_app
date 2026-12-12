@@ -204,6 +204,13 @@ void main() {
     expect(canSend(), isFalse, reason: '0 € is no value');
     await type(tester, 'quebra', '2,50');
     expect(canSend(), isTrue);
+    String total() => tester
+        .widget<Text>(find.byKey(const ValueKey('auto2:acertosTotal')))
+        .data!;
+    expect(total(), '−2,50 €');
+    await type(tester, 'beneficio', '4');
+    expect(total(), '+1,50 €', reason: 'benefício less quebra');
+    await type(tester, 'beneficio', '');
 
     await answer(tester, 'Não');
     expect(field('quebra'), findsNothing);
@@ -219,14 +226,25 @@ void main() {
     );
     expect(
       message,
-      contains('Acertos de stock: quebra 2,50 € · benefício 1,25 €'),
+      contains(
+        'Acertos de stock: quebra 2,50 € · benefício 1,25 € · '
+        'total −1,25 €',
+      ),
     );
     final row = (await history(tester)).single;
     expect(
-      (row.houveAcertos, row.acertosQuebraCents, row.acertosBeneficioCents),
-      (true, 250, 125),
+      (
+        row.houveAcertos,
+        row.acertosQuebraCents,
+        row.acertosBeneficioCents,
+        row.acertosTotalCents,
+      ),
+      (true, 250, 125, -125),
     );
-    expect(row.summary, '8 · acertos: quebra 2,50 € · benefício 1,25 €');
+    expect(
+      row.summary,
+      '8 · acertos: quebra 2,50 € · benefício 1,25 € · total −1,25 €',
+    );
 
     // The answer clears with the rest.
     await pick(tester, Auto2Item.bazar);
@@ -297,7 +315,9 @@ void main() {
     expect(
       find.descendant(
         of: tile(Auto2Item.bebidas),
-        matching: find.text('1 sem stock · acertos: quebra 3,40 €'),
+        matching: find.text(
+          '1 sem stock · acertos: quebra 3,40 € · total −3,40 €',
+        ),
       ),
       findsOneWidget,
     );

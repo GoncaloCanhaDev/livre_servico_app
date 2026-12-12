@@ -316,6 +316,7 @@ void main() {
       expect(s.auto2Value, 40);
       expect(s.auto2QuebraCents, 250);
       expect(s.auto2BeneficioCents, 100);
+      expect(s.auto2AcertosTotalCents, -150);
       expect(s.auto2Items.single.label, 'Bebidas');
       expect(s.visivelItens, 7);
       expect(s.trucks, 1);
@@ -333,7 +334,10 @@ void main() {
       expect(text, contains('2 Automáticas (40 artigos'));
       expect(
         text,
-        contains('2 sem stock; acertos: quebra 2,50 €, benefício 1,00 €)'),
+        contains(
+          '2 sem stock; acertos: quebra 2,50 €, benefício 1,00 €, '
+          'total −1,50 €)',
+        ),
       );
       expect(text, contains('Validades · Noite'));
     });

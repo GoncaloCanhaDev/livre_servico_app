@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/names.dart';
+import '../models/auto2_entry.dart';
 import '../models/stats.dart';
 import '../models/visual_list.dart';
 import '../services/local_db.dart';
@@ -509,7 +510,8 @@ class _ListasCard extends StatelessWidget {
             '${s.auto2Sends} Automáticas · ${s.auto2Value} artigos, '
             '${s.auto2PorTratar} por tratar, ${s.auto2SemStock} sem stock; '
             'acertos: quebra ${formatCents(s.auto2QuebraCents)} €, '
-            'benefício ${formatCents(s.auto2BeneficioCents)} €',
+            'benefício ${formatCents(s.auto2BeneficioCents)} €, '
+            'total ${formatSignedCents(s.auto2AcertosTotalCents)} €',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
