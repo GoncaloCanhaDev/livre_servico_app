@@ -481,13 +481,17 @@ Future<String> seedDemo({DateTime? now}) async {
     doneByNames: [who],
     doneAt: day(-daysAgo, 10),
   );
-  MapaItem gondola(int x, String name, List<Planograma> planogramas) => item(
-    MapaItemKind.gondola,
-    (x: x, y: 10, w: 2, h: 24),
-    name: name,
-    turns: 1,
-    planogramas: planogramas,
-  );
+  // Two one-sided gôndolas back to back: the named one faces left.
+  List<MapaItem> gondolas(int x, String name, List<Planograma> planogramas) => [
+    item(
+      MapaItemKind.gondola,
+      (x: x, y: 10, w: 1, h: 24),
+      name: name,
+      turns: 1,
+      planogramas: planogramas,
+    ),
+    item(MapaItemKind.gondola, (x: x + 1, y: 10, w: 1, h: 24), turns: 3),
+  ];
   final mapaItems = [
     item(
       MapaItemKind.mural,
@@ -501,23 +505,23 @@ Future<String> seedDemo({DateTime? now}) async {
       w: 20,
       h: 2,
     ), name: 'Mural Charcutaria'),
-    gondola(8, 'Corredor 1 · Mercearia', [
+    ...gondolas(8, 'Corredor 1 · Mercearia', [
       feito('Massas', 'Inês Rodrigues', 3),
       Planograma(name: 'Arroz'),
       Planograma(name: 'Azeites'),
     ]),
-    gondola(14, 'Corredor 2 · Bebidas', [
+    ...gondolas(14, 'Corredor 2 · Bebidas', [
       feito('Águas', 'João Pereira', 2),
       feito('Refrigerantes', 'João Pereira', 2),
     ]),
-    gondola(20, 'Corredor 3 · Limpeza', [
+    ...gondolas(20, 'Corredor 3 · Limpeza', [
       Planograma(name: 'Detergentes roupa'),
     ]),
-    gondola(26, 'Corredor 4 · Higiene', const []),
-    gondola(32, 'Corredor 5 · Pequeno-almoço', [
+    ...gondolas(26, 'Corredor 4 · Higiene', const []),
+    ...gondolas(32, 'Corredor 5 · Pequeno-almoço', [
       feito('Cereais', 'Inês Rodrigues', 6),
     ]),
-    gondola(38, 'Corredor 6 · Bazar', const []),
+    ...gondolas(38, 'Corredor 6 · Bazar', const []),
     item(
       MapaItemKind.topo,
       (x: 8, y: 34, w: 2, h: 1),

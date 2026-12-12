@@ -88,6 +88,9 @@ class _MapaScreenState extends State<MapaScreen> {
   (int, int)? _wallFrom;
   WallLine? _wallPreview;
   CellRect? _ghost;
+
+  /// Where the mouse is over the plan, for the ghost of the item to place.
+  Offset? _hoverAt;
   (int, int)? _dragFrom;
 
   @override
@@ -208,12 +211,38 @@ class _MapaScreenState extends State<MapaScreen> {
 
   static const _slop = 8.0;
 
+  bool get _placingMode => _editing && _tool == _Tool.colocar;
+
+  /// Puts the ghost of the item to place centred on [local].
+  void _ghostAt(Offset local) {
+    final c = _toCells(local);
+    final (w, h) = _placingSize;
+    _ghost = rectCentredOn(c.dx, c.dy, w, h);
+  }
+
+  void _onHover(PointerHoverEvent e) {
+    _hoverAt = e.localPosition;
+    if (_placingMode) setState(() => _ghostAt(e.localPosition));
+  }
+
+  void _onExit(PointerExitEvent e) {
+    _hoverAt = null;
+    if (_placingMode && _pointers.isEmpty) setState(() => _ghost = null);
+  }
+
+  /// After the item to place changes or turns, its ghost under the mouse.
+  void _refreshGhost() {
+    if (_placingMode && _hoverAt != null) _ghostAt(_hoverAt!);
+  }
+
   void _onDown(PointerDownEvent e) {
     _pointers[e.pointer] = e.localPosition;
     if (_pointers.length == 1) {
       _downAt = _lastAt = e.localPosition;
       _moved = false;
       _gesture = null;
+      // A finger has no hover: the ghost shows where it touches.
+      if (_placingMode) setState(() => _ghostAt(e.localPosition));
     } else if (_pointers.length == 2) {
       // A second finger: whatever the first was doing, now it's a pinch.
       _cancelDrag();
@@ -274,6 +303,13 @@ class _MapaScreenState extends State<MapaScreen> {
       _endDrag();
     }
     _gesture = null;
+    if (e.kind == PointerDeviceKind.mouse) {
+      // The mouse is still there: so is the ghost.
+      _hoverAt = e.localPosition;
+      if (_placingMode) setState(() => _ghostAt(e.localPosition));
+    } else if (_placingMode) {
+      setState(() => _ghost = null);
+    }
   }
 
   void _onSignal(PointerSignalEvent e) {
@@ -567,6 +603,7 @@ class _MapaScreenState extends State<MapaScreen> {
               tooltip: _editing ? 'Concluir' : 'Editar planta',
               onPressed: () => setState(() {
                 _editing = !_editing;
+                _ghost = null;
                 _selected = null;
                 _cancelDrag();
               }),
@@ -587,6 +624,8 @@ class _MapaScreenState extends State<MapaScreen> {
                       onTool: (t) => setState(() {
                         _tool = t;
                         if (t != _Tool.mover) _selected = null;
+                        _ghost = null;
+                        _refreshGhost();
                       }),
                       onUndo: _undoLast,
                     ),
@@ -610,10 +649,12 @@ class _MapaScreenState extends State<MapaScreen> {
                       onPick: (k) => setState(() {
                         _placing = k;
                         _placingTurns = 0;
+                        _refreshGhost();
                       }),
-                      onTurn: () => setState(
-                        () => _placingTurns = (_placingTurns + 1) % 4,
-                      ),
+                      onTurn: () => setState(() {
+                        _placingTurns = (_placingTurns + 1) % 4;
+                        _refreshGhost();
+                      }),
                     )
                   else if (_editing && _tool == _Tool.mover)
                     _SelectionBar(
@@ -646,42 +687,47 @@ class _MapaScreenState extends State<MapaScreen> {
         }
         final moving = _gesture == _Gesture.move || _gesture == _Gesture.resize;
         final sel = _selectedItem;
-        final ghostKind = _gesture == _Gesture.place
+        final ghostKind = _placingMode
             ? _placing
             : moving
             ? sel?.kind
             : null;
         final ghost = _ghost;
         return ClipRect(
-          child: Listener(
-            key: _canvasKey,
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: _onDown,
-            onPointerMove: _onMove,
-            onPointerUp: _onUp,
-            onPointerCancel: _onUp,
-            onPointerSignal: _onSignal,
-            child: CustomPaint(
-              key: const Key('mapaCanvas'),
-              size: size,
-              painter: _PlanPainter(
-                items: items,
-                walls: _walls,
-                colors: colors,
-                zoom: _zoom,
-                pan: _pan,
-                labelOf: _labelOf,
-                selected: _editing && _tool == _Tool.mover ? _selected : null,
-                hidden: moving ? _selected : null,
-                ghost: ghost,
-                ghostKind: ghostKind,
-                ghostTurns: _gesture == _Gesture.place
-                    ? _placingTurns
-                    : sel?.turns ?? 0,
-                ghostOk:
-                    ghost == null ||
-                    !overlapsItem(ghost, items, except: moving ? sel : null),
-                wallPreview: _wallPreview,
+          child: MouseRegion(
+            onExit: _onExit,
+            cursor: _placingMode
+                ? SystemMouseCursors.precise
+                : SystemMouseCursors.basic,
+            child: Listener(
+              key: _canvasKey,
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _onDown,
+              onPointerMove: _onMove,
+              onPointerUp: _onUp,
+              onPointerCancel: _onUp,
+              onPointerSignal: _onSignal,
+              onPointerHover: _onHover,
+              child: CustomPaint(
+                key: const Key('mapaCanvas'),
+                size: size,
+                painter: _PlanPainter(
+                  items: items,
+                  walls: _walls,
+                  colors: colors,
+                  zoom: _zoom,
+                  pan: _pan,
+                  labelOf: _labelOf,
+                  selected: _editing && _tool == _Tool.mover ? _selected : null,
+                  hidden: moving ? _selected : null,
+                  ghost: ghost,
+                  ghostKind: ghostKind,
+                  ghostTurns: _placingMode ? _placingTurns : sel?.turns ?? 0,
+                  ghostOk:
+                      ghost == null ||
+                      !overlapsItem(ghost, items, except: moving ? sel : null),
+                  wallPreview: _wallPreview,
+                ),
               ),
             ),
           ),

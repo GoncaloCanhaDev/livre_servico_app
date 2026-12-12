@@ -72,14 +72,21 @@ void _drawSymbol(
   final fillPaint = Paint()..color = fill;
   switch (kind) {
     case MapaItemKind.gondola:
+      // One-sided: the back is the thick edge, one module a metre. Two
+      // placed back to back make a double-sided aisle.
       canvas.drawRect(r, fillPaint);
       canvas.drawRect(r, line);
-      // Back to back shelves, one module a metre.
-      canvas.drawLine(r.centerLeft, r.centerRight, thin);
       final module = _cell * 2;
       for (var x = r.left + module; x < r.right - 1; x += module) {
         canvas.drawLine(Offset(x, r.top), Offset(x, r.bottom), thin);
       }
+      canvas.drawLine(
+        r.topLeft,
+        r.topRight,
+        Paint()
+          ..color = ink
+          ..strokeWidth = stroke * 2.2,
+      );
     case MapaItemKind.topo:
       canvas.drawRect(r, fillPaint);
       canvas.drawRect(r, line);
@@ -247,7 +254,7 @@ class _PlanPainter extends CustomPainter {
   void _drawLabel(Canvas canvas, Rect r, String text, Color color) {
     final long = math.max(r.width, r.height);
     final short = math.min(r.width, r.height);
-    final size = math.min(9.0, short * 0.45).clamp(3.0, 9.0);
+    final size = (short * 0.6).clamp(5.0, 9.0);
     // Too small to read at this zoom.
     if (size * zoom < 7) return;
     final tp = TextPainter(

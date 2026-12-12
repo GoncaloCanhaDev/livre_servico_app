@@ -13,7 +13,7 @@ const mapaCellMeters = 0.5;
 /// What an item of the plan is (by name in the JSON: never rename one),
 /// with its size when placed, in cells ([w] along the front, [d] deep).
 enum MapaItemKind {
-  gondola('Gôndola', 4, 2),
+  gondola('Gôndola', 4, 1),
   topo('Topo', 2, 1),
   ilha('Ilha', 4, 4),
   arca('Arca', 4, 2),

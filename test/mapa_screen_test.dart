@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/main.dart';
@@ -56,28 +57,28 @@ void main() {
 
     // Colocar: a gôndola (the first in the palette), by tapping.
     await tapAndSettle(tester, find.text('Colocar'));
-    await tester.tapAt(at(6, 5));
+    await tester.tapAt(at(6, 5.3));
     await settle(tester);
     var item = (await items(tester)).single;
     expect(item.kind, MapaItemKind.gondola);
-    expect(item.rect, (x: 4, y: 4, w: 4, h: 2));
+    expect(item.rect, (x: 4, y: 5, w: 4, h: 1));
 
     // Not over another one.
-    await tester.tapAt(at(7, 5));
+    await tester.tapAt(at(7, 5.3));
     await settle(tester);
     expect(find.text('Fica por cima de outro item.'), findsOneWidget);
     expect(await items(tester), hasLength(1));
 
     // Mover: pick it, drag it, turn it, name it.
     await tapAndSettle(tester, find.text('Mover'));
-    await tester.tapAt(at(5.5, 4.5));
+    await tester.tapAt(at(5.5, 5.5));
     await settle(tester);
-    await drag(tester, at(5.5, 4.5), at(7.5, 6.5));
+    await drag(tester, at(5.5, 5.5), at(7.5, 7.5));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 6, y: 6, w: 4, h: 2));
+    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
     await tapAndSettle(tester, find.byTooltip('Rodar'));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 7, y: 5, w: 2, h: 4));
+    expect(item.rect, (x: 7, y: 6, w: 1, h: 4));
     expect(item.turns, 1);
     await tapAndSettle(tester, find.byTooltip('Mudar o nome'));
     await tester.enterText(find.byType(TextField), 'Corredor 5');
@@ -89,11 +90,11 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Desfazer'));
     item = (await items(tester)).single;
     expect(item.name, '');
-    expect(item.rect, (x: 6, y: 6, w: 4, h: 2));
+    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
 
     // Out of the editing, tapping the item opens it.
     await tapAndSettle(tester, find.byTooltip('Concluir'));
-    await tester.tapAt(at(7, 7));
+    await tester.tapAt(at(7.5, 7.5));
     await settle(tester);
     expect(find.byType(MapaItemScreen), findsOneWidget);
     await tapAndSettle(tester, find.text('Adicionar').first);
@@ -107,6 +108,31 @@ void main() {
     expect(item.paletes, 1);
     expect(item.planogramas.single.doneByNames, ['Alguém']);
     expect(itemState(item), ItemState.feito);
+  });
+
+  testWidgets('with a mouse, the item to place follows it; a click drops it', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tapAndSettle(tester, find.text('Arca'));
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: at(1, 1));
+    await mouse.moveTo(at(10, 10.3));
+    await tester.pump();
+    // Turned while the ghost waits under the mouse.
+    await tapAndSettle(tester, find.text('Rodar'));
+    await mouse.down(at(10, 10.3));
+    await mouse.up();
+    await settle(tester);
+
+    final arca = (await items(tester)).single;
+    expect(arca.kind, MapaItemKind.arca);
+    expect(arca.turns, 1);
+    expect(arca.rect, (x: 9, y: 8, w: 2, h: 4));
   });
 
   testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (

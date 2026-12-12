@@ -7,6 +7,18 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.107.1] — 2026-12-12
+
+### Changed
+
+- Mapa da loja: a gôndola is one-sided, 4 × 1 cells (2 m × 50 cm) when placed, its back
+  drawn thick and its front open, so `turns` says which way it faces; two back to back
+  make a double-sided aisle (the demo's corredores are pairs). Labels on narrow items stay
+  readable.
+- Colocar: with a mouse, the ghost of the chosen item follows the pointer (`onPointerHover`,
+  hidden when it leaves the plan), turns with Rodar and drops with a click; with a finger it
+  shows as soon as the finger touches.
+
 ## [0.107.0] — 2026-12-12
 
 ### Changed
