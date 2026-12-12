@@ -33,6 +33,7 @@ enum MapaItemKind {
   ilha('Ilha', 6, 4, (w: 2.9, d: 1.6), fixed: true),
   // A long, narrow ilha, about 4 × 1 m; resized to the store's own.
   ilhaLonga('Ilha longa', 8, 2, (w: 4.0, d: 1.0)),
+  ilhaPequena('Ilha pequena', 4, 4, (w: 2.0, d: 2.0), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
   mural('Mural refrigerado', 4, 1, (w: 2.0, d: 0.5)),
   // A mural refrigerado the size of a topo, at the end of an aisle.
@@ -62,8 +63,8 @@ enum MapaItemKind {
   /// cells.
   final ({double w, double d}) real;
 
-  /// Made in one size (paletes, the ilha, the meia gôndola, the
-  /// expositor): never resized.
+  /// Made in one size (paletes, the ilha and the ilha pequena, the meia
+  /// gôndola, the expositor): never resized.
   final bool fixed;
 
   bool get resizable => !fixed;
@@ -83,7 +84,7 @@ enum MapaItemKind {
 
   /// Whether it faces one way (a gôndola's front, a mural's or an arca's
   /// side for the customers, a door's opening), shown by an arrow while
-  /// placing; a palete, an ilha (long or not), a coluna or an expositor is
+  /// placing; a palete, an ilha (any of them), a coluna or an expositor is
   /// the same all round.
   bool get hasFront => !const {
     coluna,
@@ -91,6 +92,7 @@ enum MapaItemKind {
     meiaPalete,
     ilha,
     ilhaLonga,
+    ilhaPequena,
     expositor,
   }.contains(this);
 

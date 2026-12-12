@@ -113,7 +113,9 @@ void _drawSymbol(
       canvas.drawRect(r, line);
       final f = r.deflate(math.min(w, d) * 0.18);
       canvas.drawLine(f.bottomLeft, f.bottomRight, thin);
-    case MapaItemKind.ilha || MapaItemKind.ilhaLonga:
+    case MapaItemKind.ilha ||
+        MapaItemKind.ilhaLonga ||
+        MapaItemKind.ilhaPequena:
       final rr = RRect.fromRectAndRadius(r, Radius.circular(d * 0.2));
       canvas.drawRRect(rr, fillPaint);
       canvas.drawRRect(rr, line);

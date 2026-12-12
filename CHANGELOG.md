@@ -7,6 +7,13 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.120.0] — 2026-12-12
+
+### Added
+- Mapa da loja: an Ilha pequena (`MapaItemKind.ilhaPequena`), 2 × 2 m (4 × 4 cells), made
+  in one size, drawn like the ilha and the same all round. The release note and the
+  tutorial (section version 7) say so.
+
 ## [0.119.0] — 2026-12-12
 
 ### Added
