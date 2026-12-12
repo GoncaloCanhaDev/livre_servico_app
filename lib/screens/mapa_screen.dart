@@ -111,6 +111,10 @@ class _MapaScreenState extends State<MapaScreen> {
   WallLine? _wallPreview;
   CellRect? _ghost;
 
+  /// The nudge of the item to place ([MapaItem.nudgeX]), snapped to a
+  /// gôndola.
+  (double, double) _ghostNudge = (0, 0);
+
   /// Where the mouse is over the plan, for the ghost of the item to place.
   Offset? _hoverAt;
 
@@ -255,8 +259,31 @@ class _MapaScreenState extends State<MapaScreen> {
   /// Puts the ghost of the item to place centred on [local].
   void _ghostAt(Offset local) {
     final c = _toCells(local);
+    _setGhost(c);
+  }
+
+  void _setGhost(Offset c) {
+    final (rect, nudge) = _placingAt(c);
+    _ghost = rect;
+    _ghostNudge = nudge;
+  }
+
+  /// Where the item to place lands around [c] (in cells): centred on it,
+  /// or a palete against a gôndola's front ([snapToGondola]), with the
+  /// nudge that puts its drawing there.
+  (CellRect, (double, double)) _placingAt(Offset c) {
+    if (!_placingFitsGrid || !_placing.offGrid) {
+      final snap = snapToGondola(
+        _placing,
+        _placingTurns,
+        c.dx,
+        c.dy,
+        _itemsNow,
+      );
+      if (snap != null) return (snap.rect, (snap.nudgeX, snap.nudgeY));
+    }
     final (w, h) = _placingSize;
-    _ghost = rectCentredOn(c.dx, c.dy, w, h);
+    return (rectCentredOn(c.dx, c.dy, w, h), (0, 0));
   }
 
   void _onHover(PointerHoverEvent e) {
@@ -495,8 +522,7 @@ class _MapaScreenState extends State<MapaScreen> {
         case _Gesture.wall:
           _wallPreview = snapWall(_wallFrom!, c.dx, c.dy);
         case _Gesture.place:
-          final (w, h) = _placingSize;
-          _ghost = rectCentredOn(c.dx, c.dy, w, h);
+          _setGhost(c);
         case _Gesture.move:
           _moveGhostAt(at);
         case _Gesture.box:
@@ -594,6 +620,7 @@ class _MapaScreenState extends State<MapaScreen> {
   Future<void> _endDrag() async {
     final gesture = _gesture, wall = _wallPreview, ghost = _ghost;
     final turns = _moveTurns, box = _box, groupMove = _groupMove;
+    final nudge = _ghostNudge;
     final groupFits = gesture == _Gesture.group && _groupFits;
     final sel = _selectedItem;
     _cancelDrag();
@@ -601,7 +628,7 @@ class _MapaScreenState extends State<MapaScreen> {
       case _Gesture.wall:
         if (wall != null) await _addWall(wall);
       case _Gesture.place:
-        if (ghost != null) await _place(ghost);
+        if (ghost != null) await _place(ghost, nudge);
       case _Gesture.move || _Gesture.resize:
         if (ghost != null && sel != null && (ghost != sel.rect || turns > 0)) {
           await _change(sel, rect: ghost, turns: (sel.turns + turns) % 4);
@@ -641,8 +668,8 @@ class _MapaScreenState extends State<MapaScreen> {
       case _Tool.parede:
         _snack('Arraste ao longo das linhas da grelha para desenhar a parede.');
       case _Tool.colocar:
-        final (w, h) = _placingSize;
-        await _place(rectCentredOn(c.dx, c.dy, w, h));
+        final (rect, nudge) = _placingAt(c);
+        await _place(rect, nudge);
       case _Tool.mover:
         final item = itemAt(_itemsNow, x, y);
         setState(() {
@@ -775,12 +802,14 @@ class _MapaScreenState extends State<MapaScreen> {
     setState(() {});
   }
 
-  Future<void> _place(CellRect r) async {
+  Future<void> _place(CellRect r, [(double, double) nudge = (0, 0)]) async {
     if (!_fits(r, _placing)) return;
     final item = MapaItem.placed(_placing, r.x, r.y)
       ..rect = r
       ..turns = _placingTurns
-      ..fitsGrid = _placing.offGrid && _placingFitsGrid;
+      ..fitsGrid = _placing.offGrid && _placingFitsGrid
+      ..nudgeX = nudge.$1
+      ..nudgeY = nudge.$2;
     await MapaService.instance.saveItem(item);
     _undo.add(() => MapaService.instance.deleteItem(item));
     setState(() {});
@@ -834,11 +863,19 @@ class _MapaScreenState extends State<MapaScreen> {
       item.name,
       item.fitsGrid,
     );
+    final oldNudge = (item.nudgeX, item.nudgeY);
+    // Moved, turned or resized by hand: no longer snapped to a gôndola.
+    final placed = next != item.rect || (turns ?? item.turns) != item.turns;
     item
       ..rect = next
       ..turns = turns ?? item.turns
       ..name = name ?? item.name
       ..fitsGrid = fitsGrid ?? item.fitsGrid;
+    if (placed) {
+      item
+        ..nudgeX = 0
+        ..nudgeY = 0;
+    }
     await MapaService.instance.saveItem(item);
     final uuid = item.syncUuid;
     _undo.add(() async {
@@ -848,7 +885,9 @@ class _MapaScreenState extends State<MapaScreen> {
         ..rect = oldRect
         ..turns = oldTurns
         ..name = oldName
-        ..fitsGrid = oldFits;
+        ..fitsGrid = oldFits
+        ..nudgeX = oldNudge.$1
+        ..nudgeY = oldNudge.$2;
       await MapaService.instance.saveItem(fresh);
     });
     setState(() {});
@@ -1104,6 +1143,8 @@ class _MapaScreenState extends State<MapaScreen> {
                               kind: ghostKind,
                             ),
                         ghostArrow: _placingMode,
+                        // A moved item drops its nudge.
+                        ghostNudge: _placingMode ? _ghostNudge : (0.0, 0.0),
                         wallPreview: _wallPreview,
                         box: _box,
                         boxDeletes: _tool == _Tool.apagar,

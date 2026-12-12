@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/models/mapa.dart';
@@ -120,7 +121,11 @@ void main() {
     expect(g.title, 'Caixa');
     expect(MapaItemKind.porta.details, isFalse);
     final half = MapaItem.placed(MapaItemKind.meiaGondola, 0, 0);
-    expect(sizeText(half.rect), '0,5 × 0,5 m');
+    expect(sizeText(half.rect), '1 × 0,5 m');
+    // A gôndola is 2 m, a meia gôndola 1 m, a mural a gôndola's size.
+    expect(kindSizeText(MapaItemKind.gondola), '2 × 0,5 m');
+    expect(MapaItem.placed(MapaItemKind.gondola, 0, 0).rect.w, 4);
+    expect(MapaItem.placed(MapaItemKind.meiaGondola, 0, 0).rect.w, 2);
     expect(half.title, 'Meia gôndola');
 
     // Paletes keep their real size, in the fewest cells that hold it.
@@ -146,14 +151,14 @@ void main() {
     expect(MapaItemKind.gondola.offGrid, isFalse);
     // The size of a gôndola module.
     expect(MapaItemKind.mural.offGrid, isFalse);
-    expect(kindSizeText(MapaItemKind.mural), '1 × 0,5 m');
+    expect(kindSizeText(MapaItemKind.mural), '2 × 0,5 m');
     expect(
       (MapaItemKind.mural.w, MapaItemKind.mural.d),
       (MapaItemKind.gondola.w, MapaItemKind.gondola.d),
     );
     expect(kindSizeText(MapaItemKind.caixa), '2,4 × 1 m');
     expect(MapaItemKind.gondola.resizable, isTrue);
-    expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 1 m');
+    expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 2 m');
   });
 
   test('state and summary', () {
@@ -246,7 +251,7 @@ void main() {
   });
 
   group('boxes (Apagar, Mover)', () {
-    MapaItem at(int x, int y, [MapaItemKind k = MapaItemKind.gondola]) =>
+    MapaItem at(int x, int y, [MapaItemKind k = MapaItemKind.meiaGondola]) =>
         MapaItem.placed(k, x, y);
     const box = (x: 2, y: 2, w: 6, h: 4);
 
@@ -279,6 +284,103 @@ void main() {
       expect(at(0, 0).hasRecords, isFalse);
       expect((at(0, 0)..paletes = 1).hasRecords, isTrue);
       expect((at(0, 0)..notes = 'x').hasRecords, isTrue);
+    });
+  });
+
+  group('a palete snaps to a gôndola\'s front, centred', () {
+    MapaItem gondola(int x, int y, int turns, [int w = 4]) =>
+        MapaItem.placed(MapaItemKind.gondola, x, y)
+          ..rect = turns.isOdd
+              ? (x: x, y: y, w: 1, h: w)
+              : (x: x, y: y, w: w, h: 1)
+          ..turns = turns;
+
+    /// Where the drawing lands: its cells' middle plus the nudge, and its
+    /// real size, in cells.
+    Rect drawn(
+      ({CellRect rect, double nudgeX, double nudgeY}) s,
+      int turns,
+      MapaItemKind kind,
+    ) {
+      final r = s.rect;
+      final w = (turns.isOdd ? kind.real.d : kind.real.w) / mapaCellMeters;
+      final h = (turns.isOdd ? kind.real.w : kind.real.d) / mapaCellMeters;
+      return Rect.fromCenter(
+        center: Offset(r.x + r.w / 2 + s.nudgeX, r.y + r.h / 2 + s.nudgeY),
+        width: w,
+        height: h,
+      );
+    }
+
+    test('in front of a gôndola facing down', () {
+      final g = gondola(10, 10, 0);
+      final s = snapToGondola(MapaItemKind.palete, 0, 12, 12, [g])!;
+      final d = drawn(s, 0, MapaItemKind.palete);
+      expect(d.center.dx, closeTo(12, 1e-9), reason: 'centred on it');
+      expect(d.top, closeTo(11, 1e-9), reason: 'touching its front');
+      expect(s.rect.y, 11, reason: 'its cells clear of the gôndola');
+    });
+
+    test('every way the gôndola faces, the meia palete turned too', () {
+      for (final turns in [0, 1, 2, 3]) {
+        final g = gondola(20, 20, turns);
+        // A point a metre out of its front.
+        final (px, py) = switch (turns) {
+          0 => (22.0, 23.0),
+          1 => (18.0, 22.0),
+          2 => (22.0, 18.0),
+          _ => (23.0, 22.0),
+        };
+        for (final kind in [MapaItemKind.palete, MapaItemKind.meiaPalete]) {
+          for (final own in [0, 1]) {
+            final s = snapToGondola(kind, own, px, py, [g])!;
+            final d = drawn(s, own, kind);
+            final gr = Rect.fromLTWH(
+              g.x.toDouble(),
+              g.y.toDouble(),
+              g.w.toDouble(),
+              g.h.toDouble(),
+            );
+            final touching = switch (turns) {
+              0 => d.top - gr.bottom,
+              1 => gr.left - d.right,
+              2 => gr.top - d.bottom,
+              _ => d.left - gr.right,
+            };
+            expect(touching, closeTo(0, 1e-9), reason: '$kind $turns $own');
+            expect(turns.isEven ? d.center.dx : d.center.dy, closeTo(22, 1e-9));
+            expect(rectsOverlap(s.rect, g.rect), isFalse);
+          }
+        }
+      }
+    });
+
+    test('only near the front, and only paletes', () {
+      final g = gondola(10, 10, 0);
+      expect(snapToGondola(MapaItemKind.palete, 0, 12, 15, [g]), isNull);
+      expect(snapToGondola(MapaItemKind.palete, 0, 12, 9, [g]), isNull);
+      expect(snapToGondola(MapaItemKind.palete, 0, 20, 12, [g]), isNull);
+      // On the gôndola itself: a meia palete goes in it, unsnapped.
+      expect(snapToGondola(MapaItemKind.meiaPalete, 0, 12, 10.5, [g]), isNull);
+      expect(snapToGondola(MapaItemKind.arca, 0, 12, 12, [g]), isNull);
+      // The nearer of two facing each other across an aisle.
+      final other = gondola(10, 16, 2);
+      expect(
+        snapToGondola(MapaItemKind.palete, 0, 12, 14, [g, other])!.rect.y,
+        14,
+      );
+    });
+
+    test('the nudge round-trips in the JSON', () {
+      final p = MapaItem.placed(MapaItemKind.palete, 0, 0)
+        ..nudgeX = -0.5
+        ..nudgeY = -0.2;
+      final back = MapaItem.fromJson(p.toJson());
+      expect((back.nudgeX, back.nudgeY), (-0.5, -0.2));
+      final old = p.toJson()
+        ..remove('nudgeX')
+        ..remove('nudgeY');
+      expect(MapaItem.fromJson(old).nudgeX, 0);
     });
   });
 }

@@ -94,7 +94,8 @@ void _drawSymbol(
       // placed back to back make a double-sided aisle.
       canvas.drawRect(r, fillPaint);
       canvas.drawRect(r, line);
-      final module = _cell * 2;
+      // One gôndola is 2 m: a resized run shows each one.
+      final module = _cell * 4;
       for (var x = r.left + module; x < r.right - 1; x += module) {
         canvas.drawLine(Offset(x, r.top), Offset(x, r.bottom), thin);
       }
@@ -217,6 +218,7 @@ class _PlanPainter extends CustomPainter {
     this.ghostFitsGrid = false,
     this.ghostOk = true,
     this.ghostArrow = false,
+    this.ghostNudge = (0, 0),
     this.wallPreview,
     this.box,
     this.boxDeletes = false,
@@ -252,6 +254,9 @@ class _PlanPainter extends CustomPainter {
   /// Points out of the ghost's front (placing only, a kind that
   /// [MapaItemKind.hasFront]).
   final bool ghostArrow;
+
+  /// The ghost's [MapaItem.nudgeX] and [MapaItem.nudgeY].
+  final (double, double) ghostNudge;
   final WallLine? wallPreview;
 
   /// The box being dragged (Apagar, in red: [boxDeletes]; Mover).
@@ -282,12 +287,17 @@ class _PlanPainter extends CustomPainter {
     Color ink,
     double stroke, {
     bool realSize = true,
+    (double, double) nudge = (0, 0),
   }) {
     final r = _rect(cells);
     final sideways = turns.isOdd;
+    // Only a real-size drawing moves off the middle of its cells.
+    final shift = realSize
+        ? Offset(nudge.$1 * _cell, nudge.$2 * _cell)
+        : Offset.zero;
     canvas
       ..save()
-      ..translate(r.center.dx, r.center.dy)
+      ..translate(r.center.dx + shift.dx, r.center.dy + shift.dy)
       ..rotate(turns * math.pi / 2);
     _drawSymbol(
       canvas,
@@ -458,6 +468,7 @@ class _PlanPainter extends CustomPainter {
         ink,
         hover ? stroke * 2 : stroke,
         realSize: i.realSize,
+        nudge: (i.nudgeX, i.nudgeY),
       );
     }
 
@@ -537,6 +548,7 @@ class _PlanPainter extends CustomPainter {
         tint,
         stroke * 1.5,
         realSize: drawnAtRealSize(kind, g, fitsGrid: ghostFitsGrid),
+        nudge: ghostNudge,
       );
       if (ghostArrow && kind.hasFront) _drawFrontArrow(canvas, g, tint);
     }
@@ -552,6 +564,7 @@ class _PlanPainter extends CustomPainter {
         groupTint,
         stroke * 1.5,
         realSize: drawnAtRealSize(i.kind, g, fitsGrid: i.fitsGrid),
+        nudge: (i.nudgeX, i.nudgeY),
       );
     }
 

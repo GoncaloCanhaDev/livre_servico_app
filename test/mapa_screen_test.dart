@@ -62,7 +62,7 @@ void main() {
     await settle(tester);
     var item = (await items(tester)).single;
     expect(item.kind, MapaItemKind.gondola);
-    expect(item.rect, (x: 5, y: 5, w: 2, h: 1));
+    expect(item.rect, (x: 4, y: 5, w: 4, h: 1));
 
     // Not over another one.
     await tester.tapAt(at(6.4, 5.3));
@@ -76,10 +76,10 @@ void main() {
     await settle(tester);
     await drag(tester, at(5.5, 5.5), at(7.5, 7.5));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 7, y: 7, w: 2, h: 1));
+    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
     await tapAndSettle(tester, find.byTooltip('Rodar'));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 7, y: 7, w: 1, h: 2));
+    expect(item.rect, turnedRect((x: 6, y: 7, w: 4, h: 1)));
     expect(item.turns, 1);
     await tapAndSettle(tester, find.byTooltip('Mudar o nome'));
     await tester.enterText(find.byType(TextField), 'Corredor 5');
@@ -91,7 +91,7 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Desfazer'));
     item = (await items(tester)).single;
     expect(item.name, '');
-    expect(item.rect, (x: 7, y: 7, w: 2, h: 1));
+    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
 
     // Out of the editing, tapping the item opens it.
     await tapAndSettle(tester, find.byTooltip('Concluir'));
@@ -474,7 +474,7 @@ void main() {
     }
 
     await pick('Palete');
-    await tester.tapAt(at(6, 5));
+    await tester.tapAt(at(6, 4.5));
     await settle(tester);
     expect(find.text('Fica por cima de outro item.'), findsOneWidget);
     expect(await items(tester), hasLength(1));
@@ -483,7 +483,7 @@ void main() {
     await settle(tester);
 
     await pick('Meia palete');
-    await tester.tapAt(at(6, 5));
+    await tester.tapAt(at(6, 4.5));
     await settle(tester);
     final all = await items(tester);
     expect(all.map((i) => i.kind), [
@@ -491,6 +491,46 @@ void main() {
       MapaItemKind.meiaPalete,
     ]);
     expect(rectsOverlap(all[0].rect, all[1].rect), isTrue);
+  });
+
+  testWidgets('a palete placed in front of a gôndola snaps to it, centred', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.gondola, 4, 4),
+      ),
+    );
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tester.scrollUntilVisible(
+      find.text('Palete'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapAndSettle(tester, find.text('Palete'));
+    // A little off to the side, just out of the front.
+    await tester.tapAt(at(7, 5.4));
+    await settle(tester);
+    final palete = (await items(tester)).last;
+    expect(palete.kind, MapaItemKind.palete);
+    // Drawn 1,2 m wide centred on the gôndola (x 4..8), from its front (5).
+    final centre = palete.x + palete.w / 2 + palete.nudgeX;
+    final top = palete.y + palete.h / 2 + palete.nudgeY - 0.8;
+    expect(centre, closeTo(6, 1e-9));
+    expect(top, closeTo(5, 1e-9));
+
+    // Moved by hand, it is no longer snapped.
+    await tapAndSettle(tester, find.text('Mover'));
+    await drag(tester, at(6, 5.5), at(9, 5.5));
+    final moved = (await items(tester)).last;
+    expect((moved.nudgeX, moved.nudgeY), (0.0, 0.0));
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    expect((await items(tester)).last.nudgeX, palete.nudgeX);
   });
 
   testWidgets('Ajustar à grelha fills a palete\'s cells; Desfazer undoes it', (

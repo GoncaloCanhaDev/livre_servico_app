@@ -473,7 +473,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'mapa',
     title: 'Mapa da loja',
-    version: 3,
+    version: 4,
     steps: [
       TutorialStep(
         icon: Icons.map_outlined,
@@ -489,7 +489,9 @@ const tutorialSections = [
               'cima: Parede (arraste ao longo das linhas), Colocar (escolha '
               'um item em baixo e toque ou arraste até ao sítio), Mover '
               '(arraste o item, ou o canto ◢ para o aumentar; Rodar vira-o) e '
-              'Apagar. Ao colocar, uma seta mostra a frente do item. Com '
+              'Apagar. Ao colocar, uma seta mostra a frente do item; uma '
+              'palete ou meia palete posta à frente de uma gôndola (2 m) ou '
+              'meia gôndola (1 m) encosta-se à frente dela, ao centro. Com '
               'Mover ou Apagar, arraste uma caixa num sítio vazio para '
               'escolher ou apagar vários itens de uma vez. Desfazer anula o '
               'último passo.',

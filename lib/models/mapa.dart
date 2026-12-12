@@ -27,12 +27,12 @@ const mapaCellMeters = 0.5;
 /// with its [real] size in metres and the fewest cells that hold it ([w]
 /// along the front, [d] deep), its size when placed.
 enum MapaItemKind {
-  gondola('Gôndola', 2, 1, (w: 1.0, d: 0.5)),
-  meiaGondola('Meia gôndola', 1, 1, (w: 0.5, d: 0.5), fixed: true),
+  gondola('Gôndola', 4, 1, (w: 2.0, d: 0.5)),
+  meiaGondola('Meia gôndola', 2, 1, (w: 1.0, d: 0.5), fixed: true),
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
   ilha('Ilha', 5, 4, (w: 2.4, d: 1.6), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
-  mural('Mural refrigerado', 2, 1, (w: 1.0, d: 0.5)),
+  mural('Mural refrigerado', 4, 1, (w: 2.0, d: 0.5)),
   caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
   porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
   coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
@@ -70,6 +70,10 @@ enum MapaItemKind {
 
   /// A gôndola, whole or half.
   bool get isGondola => this == gondola || this == meiaGondola;
+
+  /// Placed in front of a gôndola, it snaps against its front, centred
+  /// ([snapToGondola]).
+  bool get snapsToGondola => this == palete || this == meiaPalete;
 
   /// Whether it faces one way (a gôndola's front, a mural's or an arca's
   /// side for the customers, a door's opening), shown by an arrow while
@@ -142,6 +146,8 @@ class MapaItem with SyncFields {
       ..h = intFromJson(j['h'], fallback: 1)
       ..turns = intFromJson(j['turns']) % 4
       ..fitsGrid = boolFromJson(j['fitsGrid'])
+      ..nudgeX = (j['nudgeX'] as num?)?.toDouble() ?? 0
+      ..nudgeY = (j['nudgeY'] as num?)?.toDouble() ?? 0
       ..planogramas = [
         for (final p in mapsFromJson(j['planogramas'])) Planograma.fromJson(p),
       ]
@@ -166,6 +172,12 @@ class MapaItem with SyncFields {
   /// Drawn filling its cells ("Ajustar à grelha") instead of at its kind's
   /// real size.
   bool fitsGrid = false;
+
+  /// How far, in cells, its real-size drawing sits from the middle of its
+  /// cells: a palete snapped to a gôndola ([snapToGondola]) lands off the
+  /// 50 cm grid. Cleared when it is moved, turned or resized by hand.
+  double nudgeX = 0;
+  double nudgeY = 0;
   List<Planograma> planogramas = [];
 
   /// One line per expositor ("Expositor Coca-Cola").
@@ -214,6 +226,8 @@ class MapaItem with SyncFields {
     'h': h,
     'turns': turns,
     'fitsGrid': fitsGrid,
+    'nudgeX': nudgeX,
+    'nudgeY': nudgeY,
     'planogramas': [for (final p in planogramas) p.toJson()],
     'expositores': expositores,
     'paletes': paletes,
@@ -355,6 +369,78 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
   final left = ax < bx ? ax : bx;
   final top = ay < by ? ay : by;
   return (x: left, y: top, w: (ax - bx).abs() + 1, h: (ay - by).abs() + 1);
+}
+
+/// Where a [kind] that [MapaItemKind.snapsToGondola], turned [turns],
+/// lands when placed around the point ([cx], [cy]) (in cells): against the
+/// front of the nearest gôndola or meia gôndola whose front it is within
+/// 1,5 m of, centred along it, with the [nudgeX]/[nudgeY] that put its
+/// real-size drawing exactly there; null with no gôndola there.
+({CellRect rect, double nudgeX, double nudgeY})? snapToGondola(
+  MapaItemKind kind,
+  int turns,
+  double cx,
+  double cy,
+  Iterable<MapaItem> items,
+) {
+  if (!kind.snapsToGondola) return null;
+  final odd = turns.isOdd;
+  // Its real size and its cells, along x and y.
+  final ex = (odd ? kind.real.d : kind.real.w) / mapaCellMeters;
+  final ey = (odd ? kind.real.w : kind.real.d) / mapaCellMeters;
+  final fw = odd ? kind.d : kind.w;
+  final fh = odd ? kind.w : kind.d;
+  ({CellRect rect, double nudgeX, double nudgeY})? best;
+  var bestDistance = double.infinity;
+  for (final g in items) {
+    if (!g.kind.isGondola) continue;
+    // The front edge, the way out of it and the span along it.
+    final t = g.turns % 4;
+    final vertical = t.isEven; // the front runs along x
+    final front = switch (t) {
+      0 => (g.y + g.h).toDouble(),
+      1 => g.x.toDouble(),
+      2 => g.y.toDouble(),
+      _ => (g.x + g.w).toDouble(),
+    };
+    final out = t == 0 || t == 3 ? 1.0 : -1.0;
+    final (a0, a1) = vertical
+        ? (g.x.toDouble(), (g.x + g.w).toDouble())
+        : (g.y.toDouble(), (g.y + g.h).toDouble());
+    final along = vertical ? cx : cy;
+    final distance = ((vertical ? cy : cx) - front) * out;
+    if (along < a0 - 0.5 || along > a1 + 0.5) continue;
+    // Pointing at the gôndola itself puts a meia palete in it instead.
+    if (distance < 0 || distance > 3) continue;
+    if (distance.abs() >= bestDistance) continue;
+    bestDistance = distance.abs();
+    final mid = (a0 + a1) / 2;
+    final (tx, ty) = vertical
+        ? (mid, front + out * ey / 2)
+        : (front + out * ex / 2, mid);
+    var x0 = (tx - fw / 2).round();
+    var y0 = (ty - fh / 2).round();
+    // Its cells never on the gôndola's.
+    final f = front.round();
+    switch (t) {
+      case 0:
+        y0 = math.max(y0, f);
+      case 2:
+        y0 = math.min(y0, f - fh);
+      case 1:
+        x0 = math.min(x0, f - fw);
+      default:
+        x0 = math.max(x0, f);
+    }
+    x0 = x0.clamp(0, mapaCols - fw);
+    y0 = y0.clamp(0, mapaRows - fh);
+    best = (
+      rect: (x: x0, y: y0, w: fw, h: fh),
+      nudgeX: tx - (x0 + fw / 2),
+      nudgeY: ty - (y0 + fh / 2),
+    );
+  }
+  return best;
 }
 
 /// Whether [r] lies wholly in [box].

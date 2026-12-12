@@ -7,6 +7,19 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.117.0] — 2026-12-12
+
+### Added
+- Mapa da loja: a palete or meia palete placed within 1,5 m in front of a gôndola or meia
+  gôndola snaps against its front, centred along it (`snapToGondola`), drawn off the 50 cm
+  grid through the new `MapaItem.nudgeX`/`nudgeY`, cleared when moved, turned or resized by
+  hand (Desfazer restores it). Pointing at the gôndola itself still puts a meia palete in it.
+
+### Changed
+- A gôndola is 2 × 0,5 m (4 × 1 cells, one module drawn every 2 m), a meia gôndola 1 × 0,5 m
+  (2 × 1) and the mural refrigerado, a gôndola's size, 2 × 0,5 m; those already drawn keep
+  their cells. The tutorial's Mapa section is at version 4.
+
 ## [0.116.1] — 2026-12-12
 
 ### Changed
