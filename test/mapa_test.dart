@@ -145,6 +145,8 @@ void main() {
     expect(arca.realSize, isFalse);
     expect(MapaItemKind.gondola.offGrid, isFalse);
     expect(MapaItemKind.mural.offGrid, isTrue);
+    // As long as a gôndola module.
+    expect(kindSizeText(MapaItemKind.mural), '1 × 0,9 m');
     expect(kindSizeText(MapaItemKind.caixa), '2,4 × 1 m');
     expect(MapaItemKind.gondola.resizable, isTrue);
     expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 1 m');

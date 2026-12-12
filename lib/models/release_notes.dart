@@ -11,7 +11,7 @@ const releaseNotes = <ReleaseNote>[
     items: [
       'Mapa da loja: todos os itens têm o tamanho real ao colocar: gôndola '
           '1 m (um módulo), meia gôndola 0,5 m, arca 2 × 0,9 m, mural '
-          '2,5 × 0,9 m, caixa 2,4 × 1 m. Gôndolas, murais e caixas continuam '
+          '1 × 0,9 m (o comprimento de uma gôndola), caixa 2,4 × 1 m. Gôndolas, murais e caixas continuam '
           'a esticar pelo canto ◢; os itens já desenhados ficam como estão.',
     ],
   ),

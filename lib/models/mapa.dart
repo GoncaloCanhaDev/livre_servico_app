@@ -19,7 +19,7 @@ enum MapaItemKind {
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
   ilha('Ilha', 5, 4, (w: 2.4, d: 1.6), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
-  mural('Mural refrigerado', 5, 2, (w: 2.5, d: 0.9)),
+  mural('Mural refrigerado', 2, 2, (w: 1.0, d: 0.9)),
   caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
   porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
   coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
