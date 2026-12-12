@@ -227,6 +227,98 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('Apagar: a box deletes what is inside it; Desfazer undoes it', (
+    tester,
+  ) async {
+    await dbCall(tester, () async {
+      for (final x in [2, 5]) {
+        await MapaService.instance.saveItem(
+          MapaItem.placed(MapaItemKind.gondola, x, 2),
+        );
+      }
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.gondola, 12, 2),
+      );
+      await MapaService.instance.saveWall(
+        MapaParede.between((x1: 2, y1: 5, x2: 6, y2: 5)),
+      );
+    });
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Apagar'));
+
+    final g = await tester.startGesture(at(1.5, 1.5));
+    await g.moveTo(at(4, 4));
+    await tester.pump();
+    await g.moveTo(at(8.5, 6.5));
+    await tester.pump();
+    final doomed =
+        (tester.widget<CustomPaint>(find.byKey(const Key('mapaCanvas'))).painter
+                    as dynamic)
+                .doomed
+            as Set<String>;
+    expect(doomed.length, 3, reason: 'two gôndolas and the wall, in red');
+    await g.up();
+    await settle(tester);
+    expect(find.text('Apagar 2 itens e 1 parede?'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, 'Apagar'),
+      ),
+    );
+    expect([for (final i in await items(tester)) i.x], [12]);
+    expect(await dbCall(tester, () => MapaService.instance.walls()), isEmpty);
+
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    expect((await items(tester)).length, 3);
+    expect(
+      (await dbCall(tester, () => MapaService.instance.walls())).length,
+      1,
+    );
+  });
+
+  testWidgets('Mover: a box picks several, which move together', (
+    tester,
+  ) async {
+    await dbCall(tester, () async {
+      for (final x in [2, 5]) {
+        await MapaService.instance.saveItem(
+          MapaItem.placed(MapaItemKind.gondola, x, 2),
+        );
+      }
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.coluna, 9, 6),
+      );
+    });
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Mover'));
+    await drag(tester, at(1.5, 1.5), at(8.5, 4.5));
+    expect(find.textContaining('2 itens escolhidos'), findsOneWidget);
+
+    Future<List<(int, int)>> gondolas() async => [
+      for (final i in await items(tester))
+        if (i.kind == MapaItemKind.gondola) (i.x, i.y),
+    ];
+    await drag(tester, at(3, 2.5), at(4, 4.5));
+    expect(await gondolas(), [(3, 4), (6, 4)]);
+
+    // Onto the coluna: refused, nothing moves.
+    await drag(tester, at(7, 4.5), at(9, 6.5));
+    expect(await gondolas(), [(3, 4), (6, 4)]);
+
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    expect(await gondolas(), [(2, 2), (5, 2)]);
+
+    // A tap picks one again.
+    await tester.tapAt(at(3, 2.5));
+    await settle(tester);
+    expect(find.textContaining('itens escolhidos'), findsNothing);
+    expect(find.text('Gôndola'), findsWidgets);
+  });
+
   testWidgets('the middle button moves the plan and never places', (
     tester,
   ) async {

@@ -223,12 +223,18 @@ class _PaletteTile extends StatelessWidget {
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
     required this.item,
+    this.groupCount = 0,
+    this.onDeleteGroup,
     required this.onRename,
     required this.onOpen,
     required this.onDelete,
   });
 
   final MapaItem? item;
+
+  /// Items picked together with a box (two or more), with their Apagar.
+  final int groupCount;
+  final VoidCallback? onDeleteGroup;
   final ValueChanged<MapaItem> onRename;
   final ValueChanged<MapaItem> onOpen;
   final ValueChanged<MapaItem> onDelete;
@@ -244,7 +250,24 @@ class _SelectionBar extends StatelessWidget {
         border: Border(top: BorderSide(color: context.hairline)),
       ),
       padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-      child: i == null
+      child: groupCount > 1
+          ? Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$groupCount itens escolhidos · arraste um para os '
+                    'mover juntos',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Apagar os itens',
+                  onPressed: onDeleteGroup,
+                ),
+              ],
+            )
+          : i == null
           ? Align(
               alignment: Alignment.centerLeft,
               child: Text(

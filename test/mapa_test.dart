@@ -244,4 +244,41 @@ void main() {
       ],
     );
   });
+
+  group('boxes (Apagar, Mover)', () {
+    MapaItem at(int x, int y, [MapaItemKind k = MapaItemKind.gondola]) =>
+        MapaItem.placed(k, x, y);
+    const box = (x: 2, y: 2, w: 6, h: 4);
+
+    test('only what lies wholly inside', () {
+      final inside = at(2, 2);
+      final edge = at(6, 5); // cells 6..7, 5: the box's last row
+      final across = at(7, 3); // cells 7..8: half out
+      final out = at(20, 20);
+      expect(itemsInside(box, [inside, edge, across, out]), [inside, edge]);
+
+      MapaParede wall(int x1, int y1, int x2, int y2) =>
+          MapaParede.between((x1: x1, y1: y1, x2: x2, y2: y2));
+      final onEdge = wall(2, 2, 8, 2);
+      final crossing = wall(0, 4, 10, 4);
+      final short = wall(3, 3, 3, 6);
+      expect(wallsInside(box, [onEdge, crossing, short]), [onEdge, short]);
+    });
+
+    test('a group moves together, stopping at the first edge', () {
+      final rects = [(x: 1, y: 5, w: 2, h: 1), (x: 10, y: 0, w: 2, h: 1)];
+      expect(groupDelta(rects, 3, 4), (3, 4));
+      expect(groupDelta(rects, -5, -2), (-1, 0));
+      expect(groupDelta(rects, mapaCols, mapaRows), (
+        mapaCols - 12,
+        mapaRows - 6,
+      ));
+    });
+
+    test('what deleting would lose', () {
+      expect(at(0, 0).hasRecords, isFalse);
+      expect((at(0, 0)..paletes = 1).hasRecords, isTrue);
+      expect((at(0, 0)..notes = 'x').hasRecords, isTrue);
+    });
+  });
 }

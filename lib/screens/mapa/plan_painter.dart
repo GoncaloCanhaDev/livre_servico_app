@@ -218,6 +218,12 @@ class _PlanPainter extends CustomPainter {
     this.ghostOk = true,
     this.ghostArrow = false,
     this.wallPreview,
+    this.box,
+    this.boxDeletes = false,
+    this.doomed = const {},
+    this.group = const {},
+    this.groupGhosts = const [],
+    this.groupOk = true,
   });
 
   final List<MapaItem> items;
@@ -247,6 +253,20 @@ class _PlanPainter extends CustomPainter {
   /// [MapaItemKind.hasFront]).
   final bool ghostArrow;
   final WallLine? wallPreview;
+
+  /// The box being dragged (Apagar, in red: [boxDeletes]; Mover).
+  final CellRect? box;
+  final bool boxDeletes;
+
+  /// The items and walls (by uuid) the box would delete, drawn red.
+  final Set<String> doomed;
+
+  /// The items picked together in Mover, outlined.
+  final Set<String> group;
+
+  /// Where the group being moved lands; [groupOk] when it fits.
+  final List<(MapaItem, CellRect)> groupGhosts;
+  final bool groupOk;
 
   static const _wallWidth = _cell * 0.32;
 
@@ -415,14 +435,20 @@ class _PlanPainter extends CustomPainter {
     );
 
     final stroke = math.max(1.2, hair);
+    final moving = {for (final (i, _) in groupGhosts) i.syncUuid};
     final shown = [
       for (final i in drawOrder(items))
-        if (i.syncUuid != hidden) i,
+        if (i.syncUuid != hidden && !moving.contains(i.syncUuid)) i,
     ];
+    final badFill = colors.bad.withValues(alpha: 0.3);
     for (final i in shown) {
       if (i.kind == MapaItemKind.porta) continue;
       final hover = i.syncUuid == hovered;
-      final (fill, ink) = hover ? colors.hover : colors.of(i);
+      final (fill, ink) = doomed.contains(i.syncUuid)
+          ? (badFill, colors.bad)
+          : hover
+          ? colors.hover
+          : colors.of(i);
       _drawItem(
         canvas,
         i.kind,
@@ -439,11 +465,15 @@ class _PlanPainter extends CustomPainter {
       ..color = colors.wall
       ..strokeWidth = _wallWidth
       ..strokeCap = StrokeCap.square;
+    final doomedWall = Paint()
+      ..color = colors.bad
+      ..strokeWidth = _wallWidth
+      ..strokeCap = StrokeCap.square;
     for (final w in walls) {
       canvas.drawLine(
         Offset(w.x1 * _cell, w.y1 * _cell),
         Offset(w.x2 * _cell, w.y2 * _cell),
-        wallPaint,
+        doomed.contains(w.syncUuid) ? doomedWall : wallPaint,
       );
     }
     for (final i in shown) {
@@ -462,6 +492,17 @@ class _PlanPainter extends CustomPainter {
     for (final i in shown) {
       final text = labelOf(i);
       if (text != null) _drawLabel(canvas, _rect(i.rect), text, colors.ink);
+    }
+
+    for (final i in shown) {
+      if (!group.contains(i.syncUuid)) continue;
+      canvas.drawRect(
+        _rect(i.rect).inflate(2 * hair),
+        Paint()
+          ..color = colors.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * hair,
+      );
     }
 
     for (final i in shown) {
@@ -498,6 +539,34 @@ class _PlanPainter extends CustomPainter {
         realSize: drawnAtRealSize(kind, g, fitsGrid: ghostFitsGrid),
       );
       if (ghostArrow && kind.hasFront) _drawFrontArrow(canvas, g, tint);
+    }
+
+    final groupTint = groupOk ? colors.accent : colors.bad;
+    for (final (i, g) in groupGhosts) {
+      _drawItem(
+        canvas,
+        i.kind,
+        g,
+        i.turns,
+        groupTint.withValues(alpha: 0.25),
+        groupTint,
+        stroke * 1.5,
+        realSize: drawnAtRealSize(i.kind, g, fitsGrid: i.fitsGrid),
+      );
+    }
+
+    if (box case final b?) {
+      final tint = boxDeletes ? colors.bad : colors.accent;
+      final r = _rect(b);
+      canvas
+        ..drawRect(r, Paint()..color = tint.withValues(alpha: 0.12))
+        ..drawRect(
+          r,
+          Paint()
+            ..color = tint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * hair,
+        );
     }
 
     if (wallPreview case final w?) {

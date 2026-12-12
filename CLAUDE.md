@@ -328,7 +328,11 @@ multi-tenant product.
   Mover (drag, ◢ corner to resize, name), Rodar while placing or moving (placing, an arrow shows the front of a kind that
   `hasFront`), mid-drag too (the
   floating ↻, the R key, the right mouse button: `_rotateNow`), Apagar
-  and Desfazer (this visit's changes). Items never overlap, but a meia palete may stand in a gôndola's cells
+  and Desfazer (this visit's changes). With Apagar or Mover a drag from empty space draws a box
+  (`_Gesture.box`): Apagar deletes, after asking, every item and wall wholly inside it
+  (`itemsInside`, `wallsInside`, drawn red meanwhile), Mover picks those items as a group
+  (`_group`) that moves together (`_Gesture.group`, `groupDelta`), each one undone in one step;
+  there a one-finger drag no longer pans (two fingers, the middle button). Items never overlap, but a meia palete may stand in a gôndola's cells
   (`canShareCells`; drawn under it, `drawOrder`). "Ajustar à grelha" (`MapaItem.fitsGrid`, the
   floating button beside ↻ or the S key) draws a real-size item filling its cells. Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A

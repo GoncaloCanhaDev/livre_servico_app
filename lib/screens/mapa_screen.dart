@@ -29,7 +29,9 @@ enum _Tool {
 }
 
 /// What the finger on the plan is doing now.
-enum _Gesture { pan, pinch, wall, place, move, resize }
+/// What a drag does: [box] draws a box (Apagar deletes what is inside it,
+/// Mover picks it); [group] moves the items picked with a box.
+enum _Gesture { pan, pinch, wall, place, move, resize, box, group }
 
 /// Mapa da loja: the store's floor plan, drawn like an architect's plan on
 /// a grid of 50 cm cells: walls on the grid lines, items (gôndolas, arcas,
@@ -68,6 +70,17 @@ class _MapaScreenState extends State<MapaScreen> {
   /// the kinds with a real size; kept from one to the next.
   bool _placingFitsGrid = false;
   String? _selected;
+
+  /// The items picked together with a box in Mover (two or more; one
+  /// becomes [_selected]); dragging any of them moves them all.
+  Set<String> _group = {};
+
+  /// The box being dragged (Apagar, Mover), from the cell it started in.
+  (int, int)? _boxFrom;
+  CellRect? _box;
+
+  /// How far the group is being dragged, in cells.
+  (int, int) _groupMove = (0, 0);
 
   /// Undoes this visit's changes, the last first.
   final _undo = <Future<void> Function()>[];
@@ -139,6 +152,11 @@ class _MapaScreenState extends State<MapaScreen> {
       if (_selected != null && !items.any((i) => i.syncUuid == _selected)) {
         _selected = null;
       }
+      _group = {
+        for (final i in items)
+          if (_group.contains(i.syncUuid)) i.syncUuid,
+      };
+      if (_group.length < 2) _group = {};
       // Never while editing: the view would jump at each change.
       if (_fitted && !_viewTouched && !_editing) _fit();
     });
@@ -395,8 +413,10 @@ class _MapaScreenState extends State<MapaScreen> {
     _gesture = _Gesture.pan;
     final c = _toCells(at);
     switch (_activeTool) {
-      case _Tool.ver || _Tool.apagar:
+      case _Tool.ver:
         break;
+      case _Tool.apagar:
+        _startBox(at);
       case _Tool.parede:
         _gesture = _Gesture.wall;
         _wallFrom = nearestPoint(c.dx, c.dy);
@@ -411,12 +431,54 @@ class _MapaScreenState extends State<MapaScreen> {
             y == sel.y + sel.h - 1) {
           _gesture = _Gesture.resize;
         } else if (itemAt(_itemsNow, x, y) case final item?) {
-          _gesture = _Gesture.move;
-          _selected = item.syncUuid;
           _dragFrom = (x, y);
+          if (_group.contains(item.syncUuid)) {
+            _gesture = _Gesture.group;
+            _groupMove = (0, 0);
+          } else {
+            _gesture = _Gesture.move;
+            _selected = item.syncUuid;
+            _group = {};
+          }
+        } else {
+          _startBox(at);
         }
     }
     if (_gesture != _Gesture.pan) HapticFeedback.selectionClick();
+  }
+
+  void _startBox(Offset at) {
+    _gesture = _Gesture.box;
+    _boxFrom = _cellOf(at);
+    _box = cellRectBetween(
+      _boxFrom!.$1,
+      _boxFrom!.$2,
+      _boxFrom!.$1,
+      _boxFrom!.$2,
+    );
+  }
+
+  List<MapaItem> get _groupItems => [
+    for (final i in _itemsNow)
+      if (_group.contains(i.syncUuid)) i,
+  ];
+
+  /// Where each item of the group lands, moved [_groupMove].
+  List<(MapaItem, CellRect)> get _groupGhosts {
+    final items = _groupItems;
+    final (dx, dy) = _groupMove;
+    return [for (final i in items) (i, movedRect(i.rect, dx, dy))];
+  }
+
+  /// Whether the group can land there: on nothing outside it.
+  bool get _groupFits {
+    final others = [
+      for (final i in _itemsNow)
+        if (!_group.contains(i.syncUuid)) i,
+    ];
+    return _groupGhosts.every(
+      (g) => !overlapsItem(g.$2, others, kind: g.$1.kind),
+    );
   }
 
   (int, int) get _placingSize =>
@@ -437,6 +499,17 @@ class _MapaScreenState extends State<MapaScreen> {
           _ghost = rectCentredOn(c.dx, c.dy, w, h);
         case _Gesture.move:
           _moveGhostAt(at);
+        case _Gesture.box:
+          final (x, y) = _cellOf(at);
+          _box = cellRectBetween(_boxFrom!.$1, _boxFrom!.$2, x, y);
+        case _Gesture.group:
+          final (x, y) = _cellOf(at);
+          final from = _dragFrom!;
+          _groupMove = groupDelta(
+            [for (final i in _groupItems) i.rect],
+            x - from.$1,
+            y - from.$2,
+          );
         case _Gesture.resize:
           final sel = _selectedItem;
           if (sel == null) return;
@@ -454,6 +527,9 @@ class _MapaScreenState extends State<MapaScreen> {
     _ghost = null;
     _dragFrom = null;
     _moveTurns = 0;
+    _boxFrom = null;
+    _box = null;
+    _groupMove = (0, 0);
   });
 
   /// The ghost of the item being moved, under [at], turned [_moveTurns].
@@ -517,7 +593,8 @@ class _MapaScreenState extends State<MapaScreen> {
 
   Future<void> _endDrag() async {
     final gesture = _gesture, wall = _wallPreview, ghost = _ghost;
-    final turns = _moveTurns;
+    final turns = _moveTurns, box = _box, groupMove = _groupMove;
+    final groupFits = gesture == _Gesture.group && _groupFits;
     final sel = _selectedItem;
     _cancelDrag();
     switch (gesture) {
@@ -529,6 +606,26 @@ class _MapaScreenState extends State<MapaScreen> {
         if (ghost != null && sel != null && (ghost != sel.rect || turns > 0)) {
           await _change(sel, rect: ghost, turns: (sel.turns + turns) % 4);
         }
+      case _Gesture.box:
+        if (box == null) break;
+        if (_tool == _Tool.apagar) {
+          await _deleteInside(box);
+        } else {
+          final picked = itemsInside(box, _itemsNow);
+          setState(() {
+            _selected = picked.length == 1 ? picked.single.syncUuid : null;
+            _group = picked.length > 1
+                ? {for (final i in picked) i.syncUuid}
+                : {};
+          });
+        }
+      case _Gesture.group:
+        if (groupMove == (0, 0)) break;
+        if (!groupFits) {
+          _snack('Fica por cima de outro item.');
+          break;
+        }
+        await _moveGroup(groupMove);
       case _Gesture.pan || _Gesture.pinch || null:
         break;
     }
@@ -548,7 +645,10 @@ class _MapaScreenState extends State<MapaScreen> {
         await _place(rectCentredOn(c.dx, c.dy, w, h));
       case _Tool.mover:
         final item = itemAt(_itemsNow, x, y);
-        setState(() => _selected = item?.syncUuid);
+        setState(() {
+          _selected = item?.syncUuid;
+          _group = {};
+        });
       case _Tool.apagar:
         if (wallNear(_walls, c.dx, c.dy) case final w?) {
           await _deleteWall(w);
@@ -580,6 +680,101 @@ class _MapaScreenState extends State<MapaScreen> {
     setState(() {});
   }
 
+  /// Deletes, after asking, every item and wall wholly inside [box]; one
+  /// Desfazer brings them all back.
+  Future<void> _deleteInside(CellRect box) async {
+    final items = itemsInside(box, _itemsNow);
+    final walls = wallsInside(box, _walls);
+    if (items.isEmpty && walls.isEmpty) return;
+    if (!await _confirmDelete(items, walls)) return;
+    await _deleteMany(items, walls);
+  }
+
+  Future<bool> _confirmDelete(
+    List<MapaItem> items,
+    List<MapaParede> walls,
+  ) async {
+    final what = [
+      if (items.isNotEmpty)
+        items.length == 1 ? '1 item' : '${items.length} itens',
+      if (walls.isNotEmpty)
+        walls.length == 1 ? '1 parede' : '${walls.length} paredes',
+    ].join(' e ');
+    final withData = items.where((i) => i.hasRecords).length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Apagar $what?'),
+        content: Text(
+          [
+            if (withData > 0)
+              withData == 1
+                  ? 'Um deles sai com os planogramas, expositores e paletes '
+                        'registados nele.'
+                  : '$withData deles saem com os planogramas, expositores e '
+                        'paletes registados neles.',
+            'Desfazer volta a pô-los.',
+          ].join(' '),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Apagar',
+              style: TextStyle(color: context.colors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _deleteMany(List<MapaItem> items, List<MapaParede> walls) async {
+    for (final i in items) {
+      await MapaService.instance.deleteItem(i);
+    }
+    for (final w in walls) {
+      await MapaService.instance.deleteWall(w);
+    }
+    _undo.add(() async {
+      for (final i in items) {
+        await MapaService.instance.restore(i);
+      }
+      for (final w in walls) {
+        await MapaService.instance.restore(w);
+      }
+    });
+    final gone = {for (final i in items) i.syncUuid};
+    setState(() {
+      if (gone.contains(_selected)) _selected = null;
+      _group = {};
+    });
+  }
+
+  /// Moves the group by [delta] cells; one Desfazer puts it back.
+  Future<void> _moveGroup((int, int) delta) async {
+    final (dx, dy) = delta;
+    final moved = [for (final i in _groupItems) (i.syncUuid, i.rect)];
+    for (final i in _groupItems) {
+      i.rect = movedRect(i.rect, dx, dy);
+      await MapaService.instance.saveItem(i);
+    }
+    _undo.add(() async {
+      for (final (uuid, rect) in moved) {
+        final fresh = await MapaService.instance.byUuid(uuid);
+        if (fresh == null) continue;
+        fresh.rect = rect;
+        await MapaService.instance.saveItem(fresh);
+      }
+    });
+    setState(() {});
+  }
+
   Future<void> _place(CellRect r) async {
     if (!_fits(r, _placing)) return;
     final item = MapaItem.placed(_placing, r.x, r.y)
@@ -592,13 +787,7 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   Future<void> _deleteItem(MapaItem item) async {
-    final hasData =
-        item.planogramas.isNotEmpty ||
-        item.expositores.isNotEmpty ||
-        item.paletes > 0 ||
-        item.meiasPaletes > 0 ||
-        item.notes != null;
-    if (hasData) {
+    if (item.hasRecords) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -714,8 +903,12 @@ class _MapaScreenState extends State<MapaScreen> {
       'Toque num item para o escolher; arraste-o para o mover, ou pelo '
           'canto ◢ para mudar o tamanho. ↻ roda-o, mesmo a meio (tecla R ou '
           'botão direito); a grelha ao lado ajusta paletes e ilhas aos '
-          'quadrados (tecla S).',
-    _Tool.apagar => 'Toque numa parede ou num item para o apagar.',
+          'quadrados (tecla S). Arraste num sítio vazio para escolher vários '
+          'itens de uma vez e mova-os juntos.',
+    _Tool.apagar =>
+      'Toque numa parede ou num item para o apagar, ou arraste uma caixa à '
+          'volta de vários para os apagar de uma vez. Para andar pela planta, '
+          'use dois dedos (no computador, o botão do meio do rato).',
   };
 
   @override
@@ -746,6 +939,7 @@ class _MapaScreenState extends State<MapaScreen> {
                 _editing = !_editing;
                 _ghost = null;
                 _selected = null;
+                _group = {};
                 _cancelDrag();
               }),
             ),
@@ -781,7 +975,10 @@ class _MapaScreenState extends State<MapaScreen> {
                         canUndo: _undo.isNotEmpty,
                         onTool: (t) => setState(() {
                           _tool = t;
-                          if (t != _Tool.mover) _selected = null;
+                          if (t != _Tool.mover) {
+                            _selected = null;
+                            _group = {};
+                          }
                           _ghost = null;
                           _refreshGhost();
                         }),
@@ -814,6 +1011,13 @@ class _MapaScreenState extends State<MapaScreen> {
                     else if (_editing && _tool == _Tool.mover)
                       _SelectionBar(
                         item: _selectedItem,
+                        groupCount: _group.length,
+                        onDeleteGroup: () async {
+                          final items = _groupItems;
+                          if (await _confirmDelete(items, const [])) {
+                            await _deleteMany(items, const []);
+                          }
+                        },
                         onRename: _rename,
                         onOpen: _open,
                         onDelete: _deleteItem,
@@ -901,6 +1105,23 @@ class _MapaScreenState extends State<MapaScreen> {
                             ),
                         ghostArrow: _placingMode,
                         wallPreview: _wallPreview,
+                        box: _box,
+                        boxDeletes: _tool == _Tool.apagar,
+                        doomed: _tool == _Tool.apagar && _box != null
+                            ? {
+                                for (final i in itemsInside(_box!, items))
+                                  i.syncUuid,
+                                for (final w in wallsInside(_box!, _walls))
+                                  w.syncUuid,
+                              }
+                            : const {},
+                        group: _editing && _tool == _Tool.mover
+                            ? _group
+                            : const {},
+                        groupGhosts: _gesture == _Gesture.group
+                            ? _groupGhosts
+                            : const [],
+                        groupOk: _gesture != _Gesture.group || _groupFits,
                       ),
                     ),
                   ),

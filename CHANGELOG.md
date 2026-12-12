@@ -7,6 +7,19 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.116.0] — 2026-12-12
+
+### Added
+- Mapa da loja: with Apagar, a drag draws a box and deletes, after asking ("Apagar 2 itens e 1
+  parede?"), every item and wall wholly inside it, drawn red while dragging
+  (`itemsInside`, `wallsInside`, `MapaItem.hasRecords`); one Desfazer brings them all back.
+- With Mover, a drag from empty space picks the items wholly inside the box as a group
+  (outlined; the bar says how many and deletes them); dragging any of them moves them all
+  (`groupDelta` stops the group at the grid's edge; refused onto another item), undone in one
+  step. A tap picks one again. With these two tools a one-finger drag no longer pans the
+  view: two fingers or the middle mouse button do. The tutorial's Mapa section is at
+  version 3.
+
 ## [0.115.0] — 2026-12-12
 
 ### Added

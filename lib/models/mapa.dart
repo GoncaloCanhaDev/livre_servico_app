@@ -195,6 +195,14 @@ class MapaItem with SyncFields {
 
   int get planogramasPorFazer => planogramas.where((p) => !p.done).length;
 
+  /// Whether deleting it loses something registered in it (asked first).
+  bool get hasRecords =>
+      planogramas.isNotEmpty ||
+      expositores.isNotEmpty ||
+      paletes > 0 ||
+      meiasPaletes > 0 ||
+      notes != null;
+
   @override
   Map<String, dynamic> toJson() => {
     ...syncFieldsToJson(this),
@@ -347,6 +355,42 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
   final left = ax < bx ? ax : bx;
   final top = ay < by ? ay : by;
   return (x: left, y: top, w: (ax - bx).abs() + 1, h: (ay - by).abs() + 1);
+}
+
+/// Whether [r] lies wholly in [box].
+bool rectInside(CellRect r, CellRect box) =>
+    r.x >= box.x &&
+    r.y >= box.y &&
+    r.x + r.w <= box.x + box.w &&
+    r.y + r.h <= box.y + box.h;
+
+/// The items wholly inside [box] (a box dragged with Apagar or Mover).
+List<MapaItem> itemsInside(CellRect box, Iterable<MapaItem> items) => [
+  for (final i in items)
+    if (rectInside(i.rect, box)) i,
+];
+
+/// The walls wholly inside [box], their ends on its edges included.
+List<MapaParede> wallsInside(CellRect box, Iterable<MapaParede> walls) => [
+  for (final w in walls)
+    if (w.x1 >= box.x &&
+        w.y1 >= box.y &&
+        w.x2 <= box.x + box.w &&
+        w.y2 <= box.y + box.h)
+      w,
+];
+
+/// [dx], [dy] cut down so every one of [rects] moved by them stays on the
+/// grid: a group moves together, stopping at the first edge.
+(int, int) groupDelta(Iterable<CellRect> rects, int dx, int dy) {
+  var (minX, maxX, minY, maxY) = (-mapaCols, mapaCols, -mapaRows, mapaRows);
+  for (final r in rects) {
+    minX = math.max(minX, -r.x);
+    maxX = math.min(maxX, mapaCols - r.x - r.w);
+    minY = math.max(minY, -r.y);
+    maxY = math.min(maxY, mapaRows - r.y - r.h);
+  }
+  return (dx.clamp(minX, maxX), dy.clamp(minY, maxY));
 }
 
 /// [r] moved by [dx], [dy] cells, stopped at the grid's edges.
