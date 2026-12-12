@@ -490,9 +490,9 @@ const tutorialSections = [
               'um item em baixo e toque ou arraste até ao sítio), Mover '
               '(arraste o item, ou o canto ◢ para o aumentar; Rodar vira-o) e '
               'Apagar. Ao colocar, uma seta mostra a frente do item; uma '
-              'palete ou meia palete posta à frente de uma gôndola (2 m) ou '
-              'meia gôndola (1 m) fica a meio da frente dela, metade por '
-              'baixo da gôndola, ao centro. Com '
+              'palete posta à frente de uma gôndola (2 m) ou meia gôndola '
+              '(1 m) fica a meio da frente dela, metade por baixo da gôndola, '
+              'e uma meia palete encosta-se à frente, sempre ao centro. Com '
               'Mover ou Apagar, arraste uma caixa num sítio vazio para '
               'escolher ou apagar vários itens de uma vez. Desfazer anula o '
               'último passo.',

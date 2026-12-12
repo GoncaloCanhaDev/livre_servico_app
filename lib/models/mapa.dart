@@ -373,9 +373,10 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 }
 
 /// Where a [kind] that [MapaItemKind.snapsToGondola], turned [turns],
-/// lands when placed around the point ([cx], [cy]) (in cells): across the
+/// lands when placed around the point ([cx], [cy]) (in cells): at the
 /// front of the nearest gôndola or meia gôndola whose front it is within
-/// 1,5 m of, half of it under the gôndola and centred along it, with the
+/// 1,5 m of, centred along it (a palete across the front, half under the
+/// gôndola; a meia palete touching it from outside), with the
 /// [nudgeX]/[nudgeY] that put its real-size drawing exactly there; null
 /// with no gôndola there.
 ({CellRect rect, double nudgeX, double nudgeY})? snapToGondola(
@@ -387,7 +388,10 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 ) {
   if (!kind.snapsToGondola) return null;
   final odd = turns.isOdd;
-  // Its cells along x and y.
+  // Its real size and its cells, along x and y.
+  final ex = (odd ? kind.real.d : kind.real.w) / mapaCellMeters;
+  final ey = (odd ? kind.real.w : kind.real.d) / mapaCellMeters;
+  final halfIn = kind == MapaItemKind.palete;
   final fw = odd ? kind.d : kind.w;
   final fh = odd ? kind.w : kind.d;
   ({CellRect rect, double nudgeX, double nudgeY})? best;
@@ -415,10 +419,28 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
     if (distance.abs() >= bestDistance) continue;
     bestDistance = distance.abs();
     final mid = (a0 + a1) / 2;
-    // Its middle on the front edge: half in, half out.
-    final (tx, ty) = vertical ? (mid, front) : (front, mid);
+    // A palete's middle on the front edge, half in; a meia palete's back
+    // on it.
+    final reach = halfIn ? 0.0 : (vertical ? ey : ex) / 2;
+    final (tx, ty) = vertical
+        ? (mid, front + out * reach)
+        : (front + out * reach, mid);
     var x0 = (tx - fw / 2).round();
     var y0 = (ty - fh / 2).round();
+    if (!halfIn) {
+      // A meia palete's cells never on the gôndola's.
+      final f = front.round();
+      switch (t) {
+        case 0:
+          y0 = math.max(y0, f);
+        case 2:
+          y0 = math.min(y0, f - fh);
+        case 1:
+          x0 = math.min(x0, f - fw);
+        default:
+          x0 = math.max(x0, f);
+      }
+    }
     x0 = x0.clamp(0, mapaCols - fw);
     y0 = y0.clamp(0, mapaRows - fh);
     best = (

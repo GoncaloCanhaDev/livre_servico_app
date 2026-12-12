@@ -12,9 +12,9 @@ const releaseNotes = <ReleaseNote>[
       'Mapa da loja: uma gôndola tem 2 m e uma meia gôndola 1 m (o mural '
           'refrigerado tem o tamanho de uma gôndola). As já desenhadas ficam '
           'como estão.',
-      'Mapa da loja: ao colocar uma palete ou meia palete à frente de uma '
-          'gôndola, ela fica a meio da frente da gôndola, metade por baixo '
-          'dela, ao centro.',
+      'Mapa da loja: ao colocar uma palete à frente de uma gôndola, ela fica '
+          'a meio da frente da gôndola, metade por baixo dela; uma meia palete '
+          'encosta-se à frente. Sempre ao centro.',
     ],
   ),
   (

@@ -289,7 +289,7 @@ void main() {
     });
   });
 
-  group('a palete snaps across a gôndola\'s front, centred', () {
+  group('paletes snap to a gôndola\'s front, centred', () {
     MapaItem gondola(int x, int y, int turns, [int w = 4]) =>
         MapaItem.placed(MapaItemKind.gondola, x, y)
           ..rect = turns.isOdd
@@ -343,14 +343,26 @@ void main() {
               g.w.toDouble(),
               g.h.toDouble(),
             );
-            // Its middle on the front edge.
-            final across = switch (turns) {
-              0 => d.center.dy - gr.bottom,
-              1 => d.center.dx - gr.left,
-              2 => d.center.dy - gr.top,
-              _ => d.center.dx - gr.right,
-            };
-            expect(across, closeTo(0, 1e-9), reason: '$kind $turns $own');
+            if (kind == MapaItemKind.palete) {
+              // Its middle on the front edge: half under the gôndola.
+              final across = switch (turns) {
+                0 => d.center.dy - gr.bottom,
+                1 => d.center.dx - gr.left,
+                2 => d.center.dy - gr.top,
+                _ => d.center.dx - gr.right,
+              };
+              expect(across, closeTo(0, 1e-9), reason: '$kind $turns $own');
+            } else {
+              // A meia palete touches the front from outside.
+              final touching = switch (turns) {
+                0 => d.top - gr.bottom,
+                1 => gr.left - d.right,
+                2 => gr.top - d.bottom,
+                _ => d.left - gr.right,
+              };
+              expect(touching, closeTo(0, 1e-9), reason: '$kind $turns $own');
+              expect(rectsOverlap(s.rect, g.rect), isFalse);
+            }
             expect(turns.isEven ? d.center.dx : d.center.dy, closeTo(22, 1e-9));
           }
         }
