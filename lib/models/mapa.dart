@@ -37,7 +37,7 @@ enum MapaItemKind {
   topoRefrigerado('Topo refrigerado', 2, 1, (w: 1.0, d: 0.5)),
   caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
   porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
-  coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
+  coluna('Coluna', 2, 2, (w: 1.0, d: 1.0), details: false),
   palete('Palete', 3, 2, (w: 1.2, d: 0.8), fixed: true),
   meiaPalete('Meia palete', 2, 2, (w: 0.8, d: 0.6), fixed: true),
   expositor('Expositor', 1, 1, (w: 0.5, d: 0.5), fixed: true);

@@ -559,7 +559,7 @@ Future<String> seedDemo({DateTime? now}) async {
     for (final x in const [8, 14, 20, 26])
       item(MapaItemKind.caixa, (x: x, y: 40, w: 5, h: 2)),
     for (final x in const [11, 23, 35])
-      item(MapaItemKind.coluna, (x: x, y: 21, w: 1, h: 1)),
+      item(MapaItemKind.coluna, (x: x, y: 21, w: 2, h: 2)),
     item(MapaItemKind.porta, (x: 30, y: 44, w: 2, h: 2), turns: 2),
     item(MapaItemKind.porta, (x: 32, y: 44, w: 2, h: 2), turns: 2),
     item(MapaItemKind.porta, (x: 52, y: 12, w: 2, h: 2), turns: 2),
