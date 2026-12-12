@@ -96,6 +96,9 @@ class _MapaScreenState extends State<MapaScreen> {
 
   /// Where the mouse is over the plan, for the ghost of the item to place.
   Offset? _hoverAt;
+
+  /// The item under the mouse that a click opens (Ver), shown green.
+  String? _hovered;
   (int, int)? _dragFrom;
 
   /// Quarter turns given to the item being moved, kept when it drops.
@@ -234,11 +237,24 @@ class _MapaScreenState extends State<MapaScreen> {
   void _onHover(PointerHoverEvent e) {
     _hoverAt = e.localPosition;
     if (_placingMode) setState(() => _ghostAt(e.localPosition));
+    _hoverItem(e.localPosition);
   }
 
   void _onExit(PointerExitEvent e) {
     _hoverAt = null;
+    if (_hovered != null) setState(() => _hovered = null);
     if (_placingMode && _pointers.isEmpty) setState(() => _ghost = null);
+  }
+
+  /// With Ver, marks the item under the mouse that a click would open.
+  void _hoverItem(Offset local) {
+    String? uuid;
+    if (_activeTool == _Tool.ver) {
+      final (x, y) = _cellOf(local);
+      final item = itemAt(_itemsNow, x, y);
+      if (item != null && item.kind.details) uuid = item.syncUuid;
+    }
+    if (uuid != _hovered) setState(() => _hovered = uuid);
   }
 
   /// After the item to place changes or turns, its ghost under the mouse.
@@ -821,6 +837,8 @@ class _MapaScreenState extends State<MapaScreen> {
                   onExit: _onExit,
                   cursor: _placingMode
                       ? SystemMouseCursors.precise
+                      : _activeTool == _Tool.ver && _hovered != null
+                      ? SystemMouseCursors.click
                       : SystemMouseCursors.basic,
                   child: Listener(
                     key: _canvasKey,
@@ -845,6 +863,7 @@ class _MapaScreenState extends State<MapaScreen> {
                             ? _selected
                             : null,
                         hidden: moving ? _selected : null,
+                        hovered: _activeTool == _Tool.ver ? _hovered : null,
                         ghost: ghost,
                         ghostKind: ghostKind,
                         ghostTurns: _placingMode

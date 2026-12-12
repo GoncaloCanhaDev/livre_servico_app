@@ -136,6 +136,42 @@ void main() {
     expect(arca.rect, (x: 9, y: 8, w: 2, h: 4));
   });
 
+  testWidgets('in Ver, the item under the mouse that opens shows green', (
+    tester,
+  ) async {
+    final gondola = MapaItem.placed(MapaItemKind.gondola, 2, 2);
+    await dbCall(tester, () async {
+      await MapaService.instance.saveItem(gondola);
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.coluna, 6, 2),
+      );
+    });
+    await openMap(tester);
+    String? hovered() =>
+        (tester.widget<CustomPaint>(find.byKey(const Key('mapaCanvas'))).painter
+                    as dynamic)
+                .hovered
+            as String?;
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: at(10, 10));
+    await mouse.moveTo(at(3, 2.5));
+    await tester.pump();
+    expect(hovered(), gondola.syncUuid);
+    // A column opens nothing: no green.
+    await mouse.moveTo(at(6.5, 2.5));
+    await tester.pump();
+    expect(hovered(), isNull);
+    await mouse.moveTo(at(3, 2.5));
+    await tester.pump();
+    expect(hovered(), gondola.syncUuid);
+    // Editing with another tool: no green.
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Mover'));
+    expect(hovered(), isNull);
+  });
+
   testWidgets('Rodar mid-drag: ↻ with another finger, R, the right button', (
     tester,
   ) async {

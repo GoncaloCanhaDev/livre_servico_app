@@ -26,6 +26,12 @@ class _PlanColors {
   Color get wood => dark ? const Color(0xFF3A3124) : const Color(0xFFF3E7D3);
   Color get bad => dark ? const Color(0xFFEF9A9A) : const Color(0xFFD32F2F);
 
+  /// The item under the mouse that a click opens: a stronger green than a
+  /// done one's, with a thicker outline.
+  (Color, Color) get hover => dark
+      ? (const Color(0xFF2E6B3A), Colors.green.shade200)
+      : (Colors.green.shade200, Colors.green.shade900);
+
   /// The fill and outline of [item] (by its planogramas, then its kind).
   (Color, Color) of(MapaItem item) => switch (itemState(item)) {
     ItemState.porFazer => (
@@ -204,6 +210,7 @@ class _PlanPainter extends CustomPainter {
     required this.labelOf,
     this.selected,
     this.hidden,
+    this.hovered,
     this.ghost,
     this.ghostKind,
     this.ghostTurns = 0,
@@ -224,6 +231,9 @@ class _PlanPainter extends CustomPainter {
 
   /// The item being moved, drawn as [ghost] instead.
   final String? hidden;
+
+  /// The item under the mouse that a click opens, drawn green.
+  final String? hovered;
   final CellRect? ghost;
   final MapaItemKind? ghostKind;
   final int ghostTurns;
@@ -372,7 +382,8 @@ class _PlanPainter extends CustomPainter {
     ];
     for (final i in shown) {
       if (i.kind == MapaItemKind.porta) continue;
-      final (fill, ink) = colors.of(i);
+      final hover = i.syncUuid == hovered;
+      final (fill, ink) = hover ? colors.hover : colors.of(i);
       _drawItem(
         canvas,
         i.kind,
@@ -380,7 +391,7 @@ class _PlanPainter extends CustomPainter {
         i.turns,
         fill,
         ink,
-        stroke,
+        hover ? stroke * 2 : stroke,
         realSize: i.realSize,
       );
     }
