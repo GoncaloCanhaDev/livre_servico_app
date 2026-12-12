@@ -420,9 +420,9 @@ MapaItem? itemAt(List<MapaItem> items, int x, int y) {
 }
 
 /// [kind]'s size when placed with [turns] quarter turns: its real size
-/// when it has one, otherwise its cells'.
-String kindSizeText(MapaItemKind kind, [int turns = 0]) {
-  if (kind.real case final r?) {
+/// when it has one (and doesn't [fitsGrid]), otherwise its cells'.
+String kindSizeText(MapaItemKind kind, [int turns = 0, bool fitsGrid = false]) {
+  if (kind.real case final r? when !fitsGrid) {
     return turns.isOdd ? _metres(r.d, r.w) : _metres(r.w, r.d);
   }
   return turns.isOdd

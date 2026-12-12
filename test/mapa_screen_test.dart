@@ -177,17 +177,17 @@ void main() {
     await tapAndSettle(tester, find.text('Caixa'));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: at(3, 7));
-    await mouse.moveTo(at(3, 7));
+    await mouse.addPointer(location: at(3, 4));
+    await mouse.moveTo(at(3, 4));
     await tester.pump();
     final right = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );
-    await right.down(at(3, 7));
+    await right.down(at(3, 4));
     await right.up();
     await tester.pump();
-    await mouse.down(at(3, 7));
+    await mouse.down(at(3, 4));
     await mouse.up();
     await settle(tester);
     final caixa = (await items(
@@ -255,13 +255,40 @@ void main() {
     await settle(tester);
     expect(find.text('1,2 × 0,8 m'), findsOneWidget);
 
-    await tapAndSettle(tester, find.byTooltip('Ajustar à grelha'));
+    // Beside ↻.
+    expect(find.byTooltip('Rodar'), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Ajustar à grelha (tecla S)'));
     expect((await items(tester)).single.fitsGrid, isTrue);
     expect(find.text('1,5 × 1 m'), findsOneWidget);
-    expect(find.byTooltip('Tamanho real'), findsOneWidget);
+    expect(find.byTooltip('Tamanho real (tecla S)'), findsOneWidget);
 
     await tapAndSettle(tester, find.byTooltip('Desfazer'));
     expect((await items(tester)).single.fitsGrid, isFalse);
+
+    // The S key does the same, like R turns.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await settle(tester);
+    expect((await items(tester)).single.fitsGrid, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await settle(tester);
+    expect((await items(tester)).single.fitsGrid, isFalse);
+
+    // While placing: the next paletes fill their cells too.
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tester.scrollUntilVisible(
+      find.text('Palete'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapAndSettle(tester, find.text('Palete'));
+    await tapAndSettle(tester, find.byTooltip('Ajustar à grelha (tecla S)'));
+    expect(find.text('Palete · 1,5 × 1 m'), findsOneWidget);
+    await tester.tapAt(at(5, 1));
+    await settle(tester);
+    final all = await items(tester);
+    expect(all, hasLength(2));
+    final placed = all.firstWhere((i) => i.y != 2);
+    expect((placed.kind, placed.fitsGrid), (MapaItemKind.palete, true));
   });
 
   testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (

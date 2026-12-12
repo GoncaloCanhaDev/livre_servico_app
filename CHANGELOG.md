@@ -7,6 +7,15 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.110.1] — 2026-12-12
+
+### Changed
+
+- Mapa da loja: "Ajustar à grelha" moves from the selection bar to a floating button beside
+  ↻ (also the S key), shown for a kind made in one size while placing it or with it picked
+  in Mover. While placing it applies to the next items (`_placingFitsGrid`, kept from one
+  to the next; the palette's size follows, `kindSizeText`'s `fitsGrid`).
+
 ## [0.110.0] — 2026-12-12
 
 ### Added

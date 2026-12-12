@@ -323,8 +323,8 @@ multi-tenant product.
   Mover (drag, ◢ corner to resize, name), Rodar while placing or moving, mid-drag too (the
   floating ↻, the R key, the right mouse button: `_rotateNow`), Apagar
   and Desfazer (this visit's changes). Items never overlap, but a meia palete may stand in a gôndola's cells
-  (`canShareCells`; drawn under it, `drawOrder`). "Ajustar à grelha" (`MapaItem.fitsGrid`)
-  draws a real-size item filling its cells. Everyone opens an item with
+  (`canShareCells`; drawn under it, `drawOrder`). "Ajustar à grelha" (`MapaItem.fitsGrid`, the
+  floating button beside ↻ or the S key) draws a real-size item filling its cells. Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
   list view shows the items on a small phone. The first map's zones (collection
   `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).

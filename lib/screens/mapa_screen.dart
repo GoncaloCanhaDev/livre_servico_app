@@ -63,6 +63,10 @@ class _MapaScreenState extends State<MapaScreen> {
   _Tool _tool = _Tool.ver;
   MapaItemKind _placing = MapaItemKind.gondola;
   int _placingTurns = 0;
+
+  /// Whether the items placed fill their cells ("Ajustar à grelha"), for
+  /// the kinds with a real size; kept from one to the next.
+  bool _placingFitsGrid = false;
   String? _selected;
 
   /// Undoes this visit's changes, the last first.
@@ -456,6 +460,26 @@ class _MapaScreenState extends State<MapaScreen> {
       _editing &&
       (_placingMode || (_tool == _Tool.mover && _selectedItem != null));
 
+  /// The kind "Ajustar à grelha" would change now: the one placed or the
+  /// one picked, when made in one size.
+  MapaItemKind? get _snapKind {
+    if (!_canRotate) return null;
+    final kind = _placingMode ? _placing : _selectedItem?.kind;
+    return kind?.real == null ? null : kind;
+  }
+
+  bool get _snapOn =>
+      _placingMode ? _placingFitsGrid : (_selectedItem?.fitsGrid ?? false);
+
+  Future<void> _toggleSnap() async {
+    if (_snapKind == null) return;
+    if (_placingMode) {
+      setState(() => _placingFitsGrid = !_placingFitsGrid);
+    } else if (_selectedItem case final sel?) {
+      await _toggleFitsGrid(sel);
+    }
+  }
+
   Future<void> _endDrag() async {
     final gesture = _gesture, wall = _wallPreview, ghost = _ghost;
     final turns = _moveTurns;
@@ -525,7 +549,8 @@ class _MapaScreenState extends State<MapaScreen> {
     if (!_fits(r, _placing)) return;
     final item = MapaItem.placed(_placing, r.x, r.y)
       ..rect = r
-      ..turns = _placingTurns;
+      ..turns = _placingTurns
+      ..fitsGrid = _placing.real != null && _placingFitsGrid;
     await MapaService.instance.saveItem(item);
     _undo.add(() => MapaService.instance.deleteItem(item));
     setState(() {});
@@ -648,11 +673,13 @@ class _MapaScreenState extends State<MapaScreen> {
     _Tool.colocar =>
       'Escolha um item em baixo e toque na planta, ou arraste-o até ao '
           'sítio. ↻ roda-o, mesmo a meio (no computador: tecla R ou botão '
-          'direito).',
+          'direito); a grelha ao lado põe paletes e ilhas a ocupar os '
+          'quadrados todos (tecla S).',
     _Tool.mover =>
       'Toque num item para o escolher; arraste-o para o mover, ou pelo '
           'canto ◢ para mudar o tamanho. ↻ roda-o, mesmo a meio (tecla R ou '
-          'botão direito).',
+          'botão direito); a grelha ao lado ajusta paletes e ilhas aos '
+          'quadrados (tecla S).',
     _Tool.apagar => 'Toque numa parede ou num item para o apagar.',
   };
 
@@ -698,6 +725,12 @@ class _MapaScreenState extends State<MapaScreen> {
             _rotateNow();
             return KeyEventResult.handled;
           }
+          if (e is KeyDownEvent &&
+              e.logicalKey == LogicalKeyboardKey.keyS &&
+              _snapKind != null) {
+            _toggleSnap();
+            return KeyEventResult.handled;
+          }
           return KeyEventResult.ignored;
         },
         child: SafeArea(
@@ -735,6 +768,7 @@ class _MapaScreenState extends State<MapaScreen> {
                       _Palette(
                         selected: _placing,
                         turns: _placingTurns,
+                        fitsGrid: _placingFitsGrid,
                         colors: colors,
                         onPick: (k) => setState(() {
                           _placing = k;
@@ -746,7 +780,6 @@ class _MapaScreenState extends State<MapaScreen> {
                       _SelectionBar(
                         item: _selectedItem,
                         onRename: _rename,
-                        onFitsGrid: _toggleFitsGrid,
                         onOpen: _open,
                         onDelete: _deleteItem,
                       )
@@ -817,8 +850,9 @@ class _MapaScreenState extends State<MapaScreen> {
                         ghostTurns: _placingMode
                             ? _placingTurns
                             : ((sel?.turns ?? 0) + _moveTurns) % 4,
-                        ghostFitsGrid:
-                            !_placingMode && (sel?.fitsGrid ?? false),
+                        ghostFitsGrid: _placingMode
+                            ? _placingFitsGrid
+                            : (sel?.fitsGrid ?? false),
                         ghostOk:
                             ghost == null ||
                             !overlapsItem(
@@ -837,11 +871,27 @@ class _MapaScreenState extends State<MapaScreen> {
                 Positioned(
                   right: 12,
                   bottom: 12,
-                  child: FloatingActionButton.small(
-                    heroTag: null,
-                    tooltip: 'Rodar',
-                    onPressed: _rotateNow,
-                    child: const Icon(Icons.rotate_right),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_snapKind != null) ...[
+                        FloatingActionButton.small(
+                          heroTag: null,
+                          tooltip: _snapOn
+                              ? 'Tamanho real (tecla S)'
+                              : 'Ajustar à grelha (tecla S)',
+                          onPressed: _toggleSnap,
+                          child: Icon(_snapOn ? Icons.grid_off : Icons.grid_on),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      FloatingActionButton.small(
+                        heroTag: null,
+                        tooltip: 'Rodar',
+                        onPressed: _rotateNow,
+                        child: const Icon(Icons.rotate_right),
+                      ),
+                    ],
                   ),
                 ),
             ],
