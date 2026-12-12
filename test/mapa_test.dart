@@ -75,6 +75,28 @@ void main() {
     expect(overlapsItem((x: 1, y: 0, w: 2, h: 2), [a, b], except: a), isFalse);
     expect(itemAt([a, b], 5, 1), same(b));
     expect(itemAt([a, b], 3, 1), isNull);
+
+    // A meia palete may stand in a gôndola (whole or half), nothing else.
+    final g = MapaItem.placed(MapaItemKind.gondola, 0, 10);
+    final hg = MapaItem.placed(MapaItemKind.meiaGondola, 10, 10);
+    final mp = MapaItem.placed(MapaItemKind.meiaPalete, 1, 10);
+    const inG = (x: 1, y: 10, w: 2, h: 2);
+    expect(overlapsItem(inG, [g], kind: MapaItemKind.meiaPalete), isFalse);
+    expect(
+      overlapsItem(
+        (x: 10, y: 9, w: 2, h: 2),
+        [hg],
+        kind: MapaItemKind.meiaPalete,
+      ),
+      isFalse,
+    );
+    expect(overlapsItem(inG, [g], kind: MapaItemKind.palete), isTrue);
+    expect(overlapsItem(inG, [g, mp], kind: MapaItemKind.meiaPalete), isTrue);
+    expect(overlapsItem(g.rect, [mp], kind: MapaItemKind.gondola), isFalse);
+    // Drawn over the gôndola and picked first, whatever was placed first.
+    expect(drawOrder([mp, g]), [g, mp]);
+    expect(itemAt([mp, g], 1, 10), same(mp));
+    expect(itemAt([mp, g], 0, 10), same(g));
   });
 
   test('plan bounds, sizes and a new item', () {

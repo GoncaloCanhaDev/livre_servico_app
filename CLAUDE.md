@@ -322,7 +322,8 @@ multi-tenant product.
   app-side): Ver, Parede, Colocar (its ghost follows the mouse, or shows under the finger),
   Mover (drag, ◢ corner to resize, name), Rodar while placing or moving, mid-drag too (the
   floating ↻, the R key, the right mouse button: `_rotateNow`), Apagar
-  and Desfazer (this visit's changes). Items never overlap. Everyone opens an item with
+  and Desfazer (this visit's changes). Items never overlap, but a meia palete may stand in a gôndola's cells
+  (`canShareCells`; drawn over it, `drawOrder`). Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
   list view shows the items on a small phone. The first map's zones (collection
   `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).

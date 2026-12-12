@@ -44,6 +44,13 @@ enum MapaItemKind {
 
   bool get resizable => real == null;
 
+  /// A gôndola, whole or half.
+  bool get isGondola => this == gondola || this == meiaGondola;
+
+  /// Whether it may stand in a gôndola's cells, as a planograma sometimes
+  /// asks (a meia palete on the gôndola's floor): drawn over it.
+  bool get sitsInGondola => this == meiaPalete;
+
   /// Whether it holds planogramas, expositores and paletes (a door or a
   /// column only marks the plan).
   final bool details;
@@ -340,20 +347,40 @@ CellRect rectCentredOn(double cx, double cy, int w, int h) => movedRect(
 bool rectsOverlap(CellRect a, CellRect b) =>
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/// Whether [r] overlaps an item in [items] other than [except].
-bool overlapsItem(CellRect r, Iterable<MapaItem> items, {MapaItem? except}) =>
-    items.any(
-      (i) =>
-          !identical(i, except) &&
-          (except == null ||
-              except.syncUuid.isEmpty ||
-              i.syncUuid != except.syncUuid) &&
-          rectsOverlap(r, i.rect),
-    );
+/// Whether a [a] and a [b] may cover the same cells: a meia palete in a
+/// gôndola ([MapaItemKind.sitsInGondola]).
+bool canShareCells(MapaItemKind a, MapaItemKind b) =>
+    (a.sitsInGondola && b.isGondola) || (b.sitsInGondola && a.isGondola);
+
+/// Whether [r] overlaps an item in [items] other than [except]; with
+/// [kind], the items it [canShareCells] with don't count.
+bool overlapsItem(
+  CellRect r,
+  Iterable<MapaItem> items, {
+  MapaItem? except,
+  MapaItemKind? kind,
+}) => items.any(
+  (i) =>
+      !identical(i, except) &&
+      (except == null ||
+          except.syncUuid.isEmpty ||
+          i.syncUuid != except.syncUuid) &&
+      (kind == null || !canShareCells(kind, i.kind)) &&
+      rectsOverlap(r, i.rect),
+);
+
+/// [items] in the order they are drawn: those that sit in a gôndola last,
+/// over it.
+List<MapaItem> drawOrder(Iterable<MapaItem> items) => [
+  for (final i in items)
+    if (!i.kind.sitsInGondola) i,
+  for (final i in items)
+    if (i.kind.sitsInGondola) i,
+];
 
 /// The item covering cell ([x], [y]), the last drawn first.
 MapaItem? itemAt(List<MapaItem> items, int x, int y) {
-  for (final i in items.reversed) {
+  for (final i in drawOrder(items).reversed) {
     if (i.contains(x, y)) return i;
   }
   return null;

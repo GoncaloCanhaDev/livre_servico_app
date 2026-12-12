@@ -359,7 +359,7 @@ class _PlanPainter extends CustomPainter {
 
     final stroke = math.max(1.2, hair);
     final shown = [
-      for (final i in items)
+      for (final i in drawOrder(items))
         if (i.syncUuid != hidden) i,
     ];
     for (final i in shown) {

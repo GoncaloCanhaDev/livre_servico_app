@@ -197,6 +197,48 @@ void main() {
     expect((caixa.rect.w, caixa.rect.h), (2, 3));
   });
 
+  testWidgets('a meia palete stands in a gôndola; a palete does not', (
+    tester,
+  ) async {
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.gondola, 4, 4),
+      ),
+    );
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Colocar'));
+
+    Future<void> pick(String label) async {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tapAndSettle(tester, find.text(label));
+    }
+
+    await pick('Palete');
+    await tester.tapAt(at(6, 5));
+    await settle(tester);
+    expect(find.text('Fica por cima de outro item.'), findsOneWidget);
+    expect(await items(tester), hasLength(1));
+    // Wait for the snack bar, which covers the palette, to go.
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+
+    await pick('Meia palete');
+    await tester.tapAt(at(6, 5));
+    await settle(tester);
+    final all = await items(tester);
+    expect(all.map((i) => i.kind), [
+      MapaItemKind.gondola,
+      MapaItemKind.meiaPalete,
+    ]);
+    expect(rectsOverlap(all[0].rect, all[1].rect), isTrue);
+  });
+
   testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (
     tester,
   ) async {

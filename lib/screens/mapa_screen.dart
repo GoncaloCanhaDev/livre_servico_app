@@ -501,8 +501,8 @@ class _MapaScreenState extends State<MapaScreen> {
 
   // ---- Changes, each undoable ----
 
-  bool _fits(CellRect r, {MapaItem? except}) {
-    if (!overlapsItem(r, _itemsNow, except: except)) return true;
+  bool _fits(CellRect r, MapaItemKind kind, {MapaItem? except}) {
+    if (!overlapsItem(r, _itemsNow, except: except, kind: kind)) return true;
     _snack('Fica por cima de outro item.');
     return false;
   }
@@ -522,7 +522,7 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   Future<void> _place(CellRect r) async {
-    if (!_fits(r)) return;
+    if (!_fits(r, _placing)) return;
     final item = MapaItem.placed(_placing, r.x, r.y)
       ..rect = r
       ..turns = _placingTurns;
@@ -577,7 +577,7 @@ class _MapaScreenState extends State<MapaScreen> {
     String? name,
   }) async {
     final next = rect ?? item.rect;
-    if (!_fits(next, except: item)) return;
+    if (!_fits(next, item.kind, except: item)) return;
     final (oldRect, oldTurns, oldName) = (item.rect, item.turns, item.name);
     item
       ..rect = next
@@ -811,6 +811,7 @@ class _MapaScreenState extends State<MapaScreen> {
                               ghost,
                               items,
                               except: moving ? sel : null,
+                              kind: ghostKind,
                             ),
                         wallPreview: _wallPreview,
                       ),
