@@ -22,12 +22,27 @@ enum MapaItemKind {
   caixa('Caixa', 3, 2),
   porta('Porta', 2, 2, details: false),
   coluna('Coluna', 1, 1, details: false),
-  palete('Palete', 2, 2);
+  palete('Palete', 3, 2, real: (w: 1.2, d: 0.8)),
+  meiaPalete('Meia palete', 2, 2, real: (w: 0.8, d: 0.6));
 
-  const MapaItemKind(this.label, this.w, this.d, {this.details = true});
+  const MapaItemKind(
+    this.label,
+    this.w,
+    this.d, {
+    this.details = true,
+    this.real,
+  });
   final String label;
   final int w;
   final int d;
+
+  /// The real size in metres of a kind made in one size (a palete is
+  /// 1,2 × 0,8 m, a meia palete 0,8 × 0,6 m): it covers the fewest cells
+  /// that hold it ([w] × [d]), is drawn at its real size inside them and
+  /// can't be resized.
+  final ({double w, double d})? real;
+
+  bool get resizable => real == null;
 
   /// Whether it holds planogramas, expositores and paletes (a door or a
   /// column only marks the plan).
@@ -367,16 +382,32 @@ MapaItem? itemAt(List<MapaItem> items, int x, int y) {
   return (left: l!, top: t!, right: r!, bottom: b!);
 }
 
+/// [kind]'s size when placed with [turns] quarter turns: its real size
+/// when it has one, otherwise its cells'.
+String kindSizeText(MapaItemKind kind, [int turns = 0]) {
+  if (kind.real case final r?) {
+    return turns.isOdd ? _metres(r.d, r.w) : _metres(r.w, r.d);
+  }
+  return turns.isOdd
+      ? sizeText((x: 0, y: 0, w: kind.d, h: kind.w))
+      : sizeText((x: 0, y: 0, w: kind.w, h: kind.d));
+}
+
+/// [i]'s size: [kindSizeText] for a kind with a real size, its cells'
+/// otherwise.
+String itemSizeText(MapaItem i) =>
+    i.kind.real != null ? kindSizeText(i.kind, i.turns) : sizeText(i.rect);
+
+String _metres(double w, double h) {
+  String m(double v) => v == v.roundToDouble()
+      ? v.toStringAsFixed(0)
+      : v.toStringAsFixed(1).replaceAll('.', ',');
+  return '${m(w)} × ${m(h)} m';
+}
+
 /// "2 × 1 m": an item's size.
 String sizeText(CellRect r) {
-  String m(int cells) {
-    final v = cells * mapaCellMeters;
-    return v == v.roundToDouble()
-        ? v.toStringAsFixed(0)
-        : v.toStringAsFixed(1).replaceAll('.', ',');
-  }
-
-  return '${m(r.w)} × ${m(r.h)} m';
+  return _metres(r.w * mapaCellMeters, r.h * mapaCellMeters);
 }
 
 /// How an item shows on the plan.

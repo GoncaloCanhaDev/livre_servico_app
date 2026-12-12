@@ -91,6 +91,19 @@ void main() {
     final half = MapaItem.placed(MapaItemKind.meiaGondola, 0, 0);
     expect(sizeText(half.rect), '1 × 0,5 m');
     expect(half.title, 'Meia gôndola');
+
+    // Paletes keep their real size, in the fewest cells that hold it.
+    final palete = MapaItem.placed(MapaItemKind.palete, 0, 0);
+    expect(palete.rect, (x: 0, y: 0, w: 3, h: 2));
+    expect(itemSizeText(palete), '1,2 × 0,8 m');
+    expect(itemSizeText(palete..turns = 1), '0,8 × 1,2 m');
+    final meia = MapaItem.placed(MapaItemKind.meiaPalete, 0, 0);
+    expect(meia.rect, (x: 0, y: 0, w: 2, h: 2));
+    expect(itemSizeText(meia), '0,8 × 0,6 m');
+    expect(kindSizeText(MapaItemKind.meiaPalete, 1), '0,6 × 0,8 m');
+    expect(MapaItemKind.palete.resizable, isFalse);
+    expect(MapaItemKind.gondola.resizable, isTrue);
+    expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 2 m');
   });
 
   test('state and summary', () {

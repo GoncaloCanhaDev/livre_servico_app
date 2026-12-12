@@ -307,7 +307,8 @@ multi-tenant product.
   (`lib/models/mapa.dart`). Walls run on the grid lines, one synced `MapaParede` per straight
   wall (grid points, x1 <= x2, y1 <= y2); items cover cells, one synced `MapaItem` each
   (`MapaItemKind` by name, never rename one: its label, default size and whether it has
-  `details`; the cell rectangle, `turns` quarter turns with the front at the bottom at 0,
+  `details`, and `real` for a kind made in one size, like the paletes: drawn at it inside its
+  cells, not resizable; the cell rectangle, `turns` quarter turns with the front at the bottom at 0,
   an optional name, embedded `Planograma`s done or not with who and when, expositores,
   paletes, meias paletes, notes). Colour by `itemState` (orange with planogramas por fazer,
   green all done), totals by `mapaSummary`; the geometry (`snapWall`, `wallNear`,

@@ -205,7 +205,7 @@ class _MapaItemScreenState extends State<MapaItemScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                 child: Text(
-                  '${z.kind.label} · ${sizeText(z.rect)}',
+                  '${z.kind.label} · ${itemSizeText(z)}',
                   style: TextStyle(color: context.muted),
                 ),
               ),

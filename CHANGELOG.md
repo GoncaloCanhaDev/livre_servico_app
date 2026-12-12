@@ -7,6 +7,19 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.109.0] — 2026-12-12
+
+### Added
+
+- Mapa da loja: Meia palete (`MapaItemKind.meiaPalete`, 0,8 × 0,6 m).
+
+### Changed
+
+- Mapa da loja: kinds made in one size (`MapaItemKind.real`: the palete, 1,2 × 0,8 m, and
+  the meia palete) cover the fewest cells that hold them (3 × 2 and 2 × 2), are drawn at
+  their real size centred in them and can't be resized (`resizable`); their size reads as
+  the real one (`kindSizeText`, `itemSizeText`). Paletes saved at 2 × 2 draw within it.
+
 ## [0.108.0] — 2026-12-12
 
 ### Added

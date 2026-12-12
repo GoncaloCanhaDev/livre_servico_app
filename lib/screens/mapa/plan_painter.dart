@@ -41,7 +41,7 @@ class _PlanColors {
 
   (Color, Color) kindColors(MapaItemKind kind) => switch (kind) {
     MapaItemKind.arca || MapaItemKind.mural => (cold, coldInk),
-    MapaItemKind.palete => (wood, ink),
+    MapaItemKind.palete || MapaItemKind.meiaPalete => (wood, ink),
     MapaItemKind.coluna => (wall, wall),
     _ => (itemFill, ink),
   };
@@ -60,7 +60,17 @@ void _drawSymbol(
   Color? paper,
   double wallWidth = 0,
 }) {
-  final r = Rect.fromCenter(center: Offset.zero, width: w, height: d);
+  var r = Rect.fromCenter(center: Offset.zero, width: w, height: d);
+  // A kind made in one size is drawn at it, centred in its cells (never
+  // past them, on a row saved smaller).
+  if (kind.real case final real?) {
+    final unit = math.min(w / kind.w, d / kind.d);
+    r = Rect.fromCenter(
+      center: Offset.zero,
+      width: math.min(w, real.w / mapaCellMeters * unit),
+      height: math.min(d, real.d / mapaCellMeters * unit),
+    );
+  }
   final line = Paint()
     ..color = ink
     ..style = PaintingStyle.stroke
@@ -172,11 +182,11 @@ void _drawSymbol(
       );
     case MapaItemKind.coluna:
       canvas.drawRect(r, Paint()..color = ink);
-    case MapaItemKind.palete:
+    case MapaItemKind.palete || MapaItemKind.meiaPalete:
       canvas.drawRect(r, fillPaint);
       canvas.drawRect(r, line);
       for (final t in const [0.25, 0.5, 0.75]) {
-        final y = r.top + d * t;
+        final y = r.top + r.height * t;
         canvas.drawLine(Offset(r.left, y), Offset(r.right, y), thin);
       }
   }
@@ -397,6 +407,7 @@ class _PlanPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5 * hair,
       );
+      if (!i.kind.resizable) continue;
       // The corner to drag to resize.
       final handle = Rect.fromLTWH(
         r.right - _cell,

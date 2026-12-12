@@ -119,9 +119,6 @@ class _Palette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (w, d) = turns.isOdd
-        ? (selected.d, selected.w)
-        : (selected.w, selected.d);
     return Container(
       decoration: BoxDecoration(
         color: context.colors.surface,
@@ -156,7 +153,7 @@ class _Palette extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${selected.label} · '
-                    '${sizeText((x: 0, y: 0, w: w, h: d))}',
+                    '${kindSizeText(selected, turns)}',
                     style: TextStyle(color: context.muted, fontSize: 13),
                   ),
                 ),
@@ -267,7 +264,7 @@ class _SelectionBar extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       Text(
-                        sizeText(i.rect),
+                        itemSizeText(i),
                         style: TextStyle(color: context.muted, fontSize: 12),
                       ),
                     ],
@@ -465,5 +462,5 @@ String itemLine(MapaItem i) => [
   if (i.meiasPaletes > 0)
     '${i.meiasPaletes} meia${i.meiasPaletes == 1 ? '' : 's'} '
         'palete${i.meiasPaletes == 1 ? '' : 's'}',
-  if (i.name.isEmpty && i.planogramas.isEmpty) sizeText(i.rect),
+  if (i.name.isEmpty && i.planogramas.isEmpty) itemSizeText(i),
 ].join(' · ');

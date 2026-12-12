@@ -367,7 +367,10 @@ class _MapaScreenState extends State<MapaScreen> {
       case _Tool.mover:
         final (x, y) = _cellOf(at);
         final sel = _selectedItem;
-        if (sel != null && x == sel.x + sel.w - 1 && y == sel.y + sel.h - 1) {
+        if (sel != null &&
+            sel.kind.resizable &&
+            x == sel.x + sel.w - 1 &&
+            y == sel.y + sel.h - 1) {
           _gesture = _Gesture.resize;
         } else if (itemAt(_itemsNow, x, y) case final item?) {
           _gesture = _Gesture.move;

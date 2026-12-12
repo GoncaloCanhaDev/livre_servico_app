@@ -475,7 +475,7 @@ const tutorialSections = [
         intro:
             'A planta da loja, em Loja → Mapa da loja, desenhada como a de um '
             'arquiteto: paredes, gôndolas (inteiras ou meias), topos, ilhas, arcas, murais, '
-            'caixas, portas, colunas e paletes, numa grelha de quadrados de '
+            'caixas, portas, colunas, paletes e meias paletes, numa grelha de quadrados de '
             '50 cm.',
         diagram: _MapaDiagram(),
         steps: [
