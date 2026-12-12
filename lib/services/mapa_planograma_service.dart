@@ -49,22 +49,24 @@ class MapaPlanogramaService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves [p]'s gôndolas, taking each of them out of the planogramas in
-  /// [takeFrom] ("Passar para"), all in one write.
+  /// Saves [p]'s gôndolas, taking gôndolas out of other planogramas
+  /// ("Passar para"): [takeFrom] maps a planograma's `syncUuid` to the
+  /// items to take from it. All in one write.
   Future<void> saveAssignment(
     MapaPlanograma p, {
-    List<MapaPlanograma> takeFrom = const [],
+    Map<String, Set<String>> takeFrom = const {},
   }) async {
-    final mine = {for (final g in p.gondolas) g.item};
-    final others = [
-      for (final o in takeFrom)
-        if (o.syncUuid != p.syncUuid)
-          o
-            ..gondolas = [
-              for (final g in o.gondolas)
-                if (!mine.contains(g.item)) g,
-            ],
-    ];
+    final others = <MapaPlanograma>[];
+    for (final MapEntry(key: uuid, value: take) in takeFrom.entries) {
+      if (uuid == p.syncUuid || take.isEmpty) continue;
+      final o = await byUuid(uuid);
+      if (o == null) continue;
+      o.gondolas = [
+        for (final g in o.gondolas)
+          if (!take.contains(g.item)) g,
+      ];
+      others.add(o);
+    }
     final rows = [p, ...others];
     rows.forEach(SyncMeta.stamp);
     await _db.mapaPlanogramas.putAll(rows);

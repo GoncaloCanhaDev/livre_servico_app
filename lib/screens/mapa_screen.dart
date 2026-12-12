@@ -49,8 +49,13 @@ enum _Gesture { pan, pinch, wall, place, move, resize, box, group }
 ///
 /// Gestures are read from raw pointers (one finger works the tool, two
 /// pan and zoom), so nothing waits on a long press.
+///
+/// With [assigning] (a [MapaPlanograma]'s `syncUuid`) it picks that
+/// planograma's gôndolas instead: tap them in order, again to take one out.
 class MapaScreen extends StatefulWidget {
-  const MapaScreen({super.key});
+  const MapaScreen({super.key, this.assigning});
+
+  final String? assigning;
 
   /// Where the centre of a point given in cells is on screen, for tests.
   @visibleForTesting
@@ -66,6 +71,14 @@ class _MapaScreenState extends State<MapaScreen> {
 
   /// The PDF planogramas ([MapaPlanograma]), for the items' colours.
   List<MapaPlanograma> _planogramas = const [];
+
+  /// The planograma whose gôndolas are being picked ([MapaScreen.assigning]),
+  /// a copy saved by Guardar.
+  MapaPlanograma? _assign;
+
+  /// The gôndolas passed to [_assign] from other planogramas, by their
+  /// `syncUuid` ("Passar para").
+  final _takeFrom = <String, Set<String>>{};
   bool _editing = false;
   bool _asList = false;
   _Tool _tool = _Tool.ver;
@@ -158,11 +171,15 @@ class _MapaScreenState extends State<MapaScreen> {
     final items = await MapaService.instance.items();
     final walls = await MapaService.instance.walls();
     final planogramas = await MapaPlanogramaService.instance.all();
+    final assign = widget.assigning == null || _assign != null
+        ? _assign
+        : await MapaPlanogramaService.instance.byUuid(widget.assigning!);
     if (!mounted) return;
     setState(() {
       _items = items;
       _walls = walls;
       _planogramas = planogramas;
+      _assign = assign;
       if (_selected != null && !items.any((i) => i.syncUuid == _selected)) {
         _selected = null;
       }
@@ -677,7 +694,12 @@ class _MapaScreenState extends State<MapaScreen> {
     switch (_activeTool) {
       case _Tool.ver:
         final item = itemAt(_itemsNow, x, y);
-        if (item != null && item.kind.details) await _open(item);
+        if (item == null || !item.kind.details) return;
+        if (_assign != null) {
+          await _assignTap(item);
+        } else {
+          await _open(item);
+        }
       case _Tool.parede:
         _snack('Arraste ao longo das linhas da grelha para desenhar a parede.');
       case _Tool.colocar:
@@ -930,11 +952,83 @@ class _MapaScreenState extends State<MapaScreen> {
     MaterialPageRoute(builder: (_) => MapaItemScreen(uuid: item.syncUuid)),
   );
 
+  // ---- Picking a planograma's gôndolas ----
+
+  /// Adds [item] at the end of the planograma's run, or takes it out; one
+  /// in other planogramas asks whether it passes to this one.
+  Future<void> _assignTap(MapaItem item) async {
+    final p = _assign!;
+    final uuid = item.syncUuid;
+    if (p.gondolas.any((g) => g.item == uuid)) {
+      setState(() {
+        toggleGondola(p, uuid);
+        for (final take in _takeFrom.values) {
+          take.remove(uuid);
+        }
+      });
+      return;
+    }
+    final others = [
+      for (final o in planogramasOf(uuid, _planogramas))
+        if (o.syncUuid != p.syncUuid) o,
+    ];
+    if (others.isNotEmpty) {
+      final pass = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            'Esta gôndola está no planograma '
+            '${others.map((o) => o.name).join(', ')}',
+          ),
+          content: Text(
+            'Pode passar para ${p.name} ou ficar nos dois planogramas.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Ficar nos dois'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Passar para ${p.name}'),
+            ),
+          ],
+        ),
+      );
+      if (pass == null || !mounted) return;
+      if (pass) {
+        for (final o in others) {
+          (_takeFrom[o.syncUuid] ??= {}).add(uuid);
+        }
+      }
+    }
+    setState(() => toggleGondola(p, uuid));
+  }
+
+  Future<void> _saveAssignment() async {
+    await MapaPlanogramaService.instance.saveAssignment(
+      _assign!,
+      takeFrom: _takeFrom,
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
   // ---- Layout ----
 
   String? _labelOf(MapaItem i) {
     if (i.kind == MapaItemKind.porta || i.kind == MapaItemKind.coluna) {
       return null;
+    }
+    if (_assign case final p?) {
+      final n = p.gondolas.indexWhere((g) => g.item == i.syncUuid);
+      if (n < 0) return i.name.isEmpty ? null : i.title;
+      final pages = pagesFor(p, i.syncUuid);
+      return '${n + 1}\n'
+          '${pages.length == 1 ? 'pág. ${pages.single}' : 'pág. ${pages.first}–${pages.last}'}';
     }
     final porFazer = i.planogramasPorFazer;
     if (i.name.isEmpty && porFazer == 0) return null;
@@ -969,9 +1063,15 @@ class _MapaScreenState extends State<MapaScreen> {
     final colors = _PlanColors(context, accent: context.colors.primary);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Editar planta' : 'Mapa da loja'),
+        title: Text(
+          _assign != null
+              ? 'Gôndolas de ${_assign!.name}'
+              : _editing
+              ? 'Editar planta'
+              : 'Mapa da loja',
+        ),
         actions: [
-          if (!_editing)
+          if (!_editing && widget.assigning == null)
             IconButton(
               icon: const Icon(Icons.description_outlined),
               tooltip: 'Planogramas',
@@ -985,13 +1085,13 @@ class _MapaScreenState extends State<MapaScreen> {
               tooltip: 'Ver a planta toda',
               onPressed: () => setState(_fit),
             ),
-          if (!_editing)
+          if (!_editing && widget.assigning == null)
             IconButton(
               icon: Icon(_asList ? Icons.map_outlined : Icons.view_list),
               tooltip: _asList ? 'Ver mapa' : 'Ver lista',
               onPressed: () => setState(() => _asList = !_asList),
             ),
-          if (_canEdit && !_asList)
+          if (_canEdit && !_asList && widget.assigning == null)
             IconButton(
               icon: Icon(_editing ? Icons.check : Icons.edit_outlined),
               tooltip: _editing ? 'Concluir' : 'Editar planta',
@@ -1046,6 +1146,12 @@ class _MapaScreenState extends State<MapaScreen> {
                       ),
                     if (_editing)
                       _Hint(_hint)
+                    else if (_assign case final p?)
+                      _Hint(
+                        'Toque nas gôndolas pela ordem do planograma: a '
+                        'primeira fica com a página ${p.startPage}. Toque '
+                        'outra vez para a tirar.',
+                      )
                     else if (items.isEmpty && _walls.isEmpty)
                       _Hint(
                         _canEdit
@@ -1081,6 +1187,21 @@ class _MapaScreenState extends State<MapaScreen> {
                         onRename: _rename,
                         onOpen: _open,
                         onDelete: _deleteItem,
+                      )
+                    else if (_assign case final p?)
+                      _AssignBar(
+                        planograma: p,
+                        items: {for (final i in items) i.syncUuid: i},
+                        onPages: (uuid, pages) =>
+                            setState(() => setGondolaPages(p, uuid, pages)),
+                        onRemove: (uuid) => setState(() {
+                          toggleGondola(p, uuid);
+                          for (final take in _takeFrom.values) {
+                            take.remove(uuid);
+                          }
+                        }),
+                        onCancel: () => Navigator.of(context).pop(),
+                        onSave: _saveAssignment,
                       )
                     else if (!_editing)
                       _Summary(items: items, pdf: _planogramas),
@@ -1143,6 +1264,9 @@ class _MapaScreenState extends State<MapaScreen> {
                         pan: _pan,
                         labelOf: _labelOf,
                         pdfOf: _pdfOf,
+                        assigned: {
+                          for (final g in _assign?.gondolas ?? const []) g.item,
+                        },
                         selected: _editing && _tool == _Tool.mover
                             ? _selected
                             : null,

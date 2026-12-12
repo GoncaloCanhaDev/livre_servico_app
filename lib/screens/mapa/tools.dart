@@ -496,3 +496,84 @@ String itemLine(MapaItem i) => [
         'palete${i.meiasPaletes == 1 ? '' : 's'}',
   if (i.name.isEmpty && i.planogramas.isEmpty) itemSizeText(i),
 ].join(' · ');
+
+/// Under the plan while picking a planograma's gôndolas: the pages they
+/// take against the PDF's, each gôndola in order with its pages, Guardar.
+class _AssignBar extends StatelessWidget {
+  const _AssignBar({
+    required this.planograma,
+    required this.items,
+    required this.onPages,
+    required this.onRemove,
+    required this.onCancel,
+    required this.onSave,
+  });
+
+  final MapaPlanograma planograma;
+  final Map<String, MapaItem> items;
+  final void Function(String uuid, int pages) onPages;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onCancel;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = planograma;
+    final fits = assignedPages(p) == availablePages(p);
+    return Material(
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    pagesAssignedText(p),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: fits
+                          ? context.colors.onSurface
+                          : context.warningText,
+                    ),
+                  ),
+                ),
+                TextButton(onPressed: onCancel, child: const Text('Cancelar')),
+                const SizedBox(width: 4),
+                FilledButton(onPressed: onSave, child: const Text('Guardar')),
+              ],
+            ),
+            if (p.gondolas.isNotEmpty)
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final (n, g) in p.gondolas.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: InputChip(
+                          avatar: CircleAvatar(child: Text('${n + 1}')),
+                          label: Text(
+                            '${items[g.item]?.title ?? 'Gôndola removida'} · '
+                            '${g.pages} pág.',
+                          ),
+                          onPressed: () =>
+                              onPages(g.item, g.pages == 1 ? 2 : 1),
+                          tooltip: 'Tocar para mudar entre 1 e 2 páginas',
+                          onDeleted: () => onRemove(g.item),
+                          deleteButtonTooltipMessage: 'Tirar',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

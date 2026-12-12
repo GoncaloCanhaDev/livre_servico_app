@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.121.5] — 2026-12-12
+
+### Added
+
+- Mapa da loja: picking a planograma's gôndolas on the map (`MapaScreen(assigning:)`): tap them in order (the first takes the start page), again to take one out; each chip switches between 1 and 2 pages or takes the gôndola out; a gôndola in another planograma asks "Passar para" or "Ficar nos dois". Opens after adding a planograma, from its "Editar gôndolas", and when a new PDF's pages don't match.
+
 ## [0.121.4] — 2026-12-12
 
 ### Added

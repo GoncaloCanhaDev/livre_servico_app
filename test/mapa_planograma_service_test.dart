@@ -50,12 +50,18 @@ void main() {
   });
 
   test('taking a gôndola from another planograma saves both', () async {
-    final a = await make('A', const ['x']);
+    final a = await make('A', const ['x', 'z']);
     final b = await make('B', const ['y', 'z']);
     toggleGondola(a, 'y');
-    await service.saveAssignment(a, takeFrom: [b]);
+    // y passes to A; z, in both, stays in both.
+    await service.saveAssignment(
+      a,
+      takeFrom: {
+        b.syncUuid: {'y'},
+      },
+    );
     final all = {for (final p in await service.all()) p.name: p};
-    expect(all['A']!.gondolas.map((g) => g.item), ['x', 'y']);
+    expect(all['A']!.gondolas.map((g) => g.item), ['x', 'z', 'y']);
     expect(all['B']!.gondolas.map((g) => g.item), ['z']);
   });
 

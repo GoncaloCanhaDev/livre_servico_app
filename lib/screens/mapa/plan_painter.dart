@@ -233,6 +233,7 @@ class _PlanPainter extends CustomPainter {
     this.boxDeletes = false,
     this.doomed = const {},
     this.group = const {},
+    this.assigned = const {},
     this.groupGhosts = const [],
     this.groupOk = true,
   });
@@ -240,6 +241,9 @@ class _PlanPainter extends CustomPainter {
   final List<MapaItem> items;
   final List<MapaParede> walls;
   final _PlanColors colors;
+
+  /// The gôndolas picked for a planograma, outlined like a group.
+  final Set<String> assigned;
 
   /// The PDF planogramas an item is in, for its colour.
   final List<MapaPlanograma> Function(String uuid) pdfOf;
@@ -518,7 +522,9 @@ class _PlanPainter extends CustomPainter {
     }
 
     for (final i in shown) {
-      if (!group.contains(i.syncUuid)) continue;
+      if (!group.contains(i.syncUuid) && !assigned.contains(i.syncUuid)) {
+        continue;
+      }
       canvas.drawRect(
         _rect(i.rect).inflate(2 * hair),
         Paint()

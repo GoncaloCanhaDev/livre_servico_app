@@ -8,6 +8,7 @@ import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
 import '../services/server_clock.dart';
 import '../theme.dart';
+import 'mapa_screen.dart';
 import 'planogramas_screen.dart';
 import 'widgets/person_picker.dart';
 import 'widgets/wide_layout.dart';
@@ -18,9 +19,19 @@ Future<void> openPlanograma(
   BuildContext context,
   String uuid, {
   bool assign = false,
-}) => Navigator.of(
+}) {
+  final nav = Navigator.of(context);
+  final page = nav.push(
+    MaterialPageRoute<void>(builder: (_) => PlanogramaScreen(uuid: uuid)),
+  );
+  if (assign) assignGondolas(nav.context, uuid);
+  return page;
+}
+
+/// The map, to pick the planograma [uuid]'s gôndolas in order.
+Future<void> assignGondolas(BuildContext context, String uuid) => Navigator.of(
   context,
-).push(MaterialPageRoute(builder: (_) => PlanogramaScreen(uuid: uuid)));
+).push(MaterialPageRoute<void>(builder: (_) => MapaScreen(assigning: uuid)));
 
 /// One planograma in PDF: its gôndolas in order with their pages, done as
 /// a whole or gôndola by gôndola (anyone), and for level 3+ "Substituir
@@ -140,7 +151,7 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
     final available = availablePages(p);
     final assigned = assignedPages(p);
     if (available != assigned) {
-      await showDialog<void>(
+      final edit = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('As páginas não batem certo'),
@@ -150,12 +161,17 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Depois'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Editar gôndolas'),
             ),
           ],
         ),
       );
+      if (edit == true && mounted) await assignGondolas(context, p.syncUuid);
     }
   }
 
@@ -221,6 +237,10 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
               tooltip: 'Mais',
               onSelected: (action) => action(),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: () => assignGondolas(context, p.syncUuid),
+                  child: const Text('Editar gôndolas'),
+                ),
                 PopupMenuItem(
                   value: _replace,
                   child: const Text('Substituir PDF'),
