@@ -11,6 +11,7 @@ import 'pedido.dart';
 import 'task_window.dart';
 import 'truck_reception.dart';
 import 'visivel2_entry.dart';
+import 'visual_list.dart';
 import 'weekly_tasks.dart';
 
 /// Estatísticas look at a service day, a service week (Monday to Sunday)
@@ -169,7 +170,8 @@ class Auto2ItemStat {
   int value = 0;
   int porTratar = 0;
   int semStock = 0;
-  int acertos = 0;
+  int quebraCents = 0;
+  int beneficioCents = 0;
 }
 
 /// Everything Estatísticas shows for one [period] (see [computeStats]).
@@ -198,7 +200,9 @@ class StoreStats {
   int get auto2Value => auto2Items.fold(0, (s, i) => s + i.value);
   int get auto2PorTratar => auto2Items.fold(0, (s, i) => s + i.porTratar);
   int get auto2SemStock => auto2Items.fold(0, (s, i) => s + i.semStock);
-  int get auto2Acertos => auto2Items.fold(0, (s, i) => s + i.acertos);
+  int get auto2QuebraCents => auto2Items.fold(0, (s, i) => s + i.quebraCents);
+  int get auto2BeneficioCents =>
+      auto2Items.fold(0, (s, i) => s + i.beneficioCents);
 
   int visivelCount = 0;
   int visivelItens = 0;
@@ -499,7 +503,8 @@ StoreStats computeStats(
       ..value += e.value
       ..porTratar += e.porTratar
       ..semStock += e.semStock
-      ..acertos += e.acertos ?? 0;
+      ..quebraCents += e.acertosQuebraCents
+      ..beneficioCents += e.acertosBeneficioCents;
     for (final n in e.byNames) {
       person(n).auto2++;
     }
@@ -594,7 +599,9 @@ String statsText(StoreStats s) {
     out.writeln(
       '*Listas 2.0:* ${s.auto2Sends} Automáticas '
       '(${s.auto2Value} artigos, ${s.auto2PorTratar} por tratar, '
-      '${s.auto2SemStock} sem stock, ${s.auto2Acertos} acertos de stock) · '
+      '${s.auto2SemStock} sem stock; acertos: quebra '
+      '${formatCents(s.auto2QuebraCents)} €, benefício '
+      '${formatCents(s.auto2BeneficioCents)} €) · '
       '${s.visivelCount} Visível '
       '(${s.visivelItens} itens)',
     );

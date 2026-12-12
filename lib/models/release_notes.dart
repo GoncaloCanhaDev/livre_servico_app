@@ -10,8 +10,9 @@ const releaseNotes = <ReleaseNote>[
     version: '0.112.0',
     items: [
       'Listas 2.0 → Automáticas: ao enviar cada secção, a aplicação pergunta '
-          'se houve acertos de stock; se sim, escreva quantos. Aparece na '
-          'mensagem de WhatsApp, no Histórico e nas Estatísticas.',
+          'se houve acertos de stock; se sim, escreva o valor em euros da '
+          'quebra, do benefício ou dos dois. Aparece na mensagem de WhatsApp, '
+          'no Histórico e nas Estatísticas.',
     ],
   ),
   (

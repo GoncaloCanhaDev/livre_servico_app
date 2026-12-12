@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../models/names.dart';
 import '../models/stats.dart';
+import '../models/visual_list.dart';
 import '../services/local_db.dart';
 import '../services/stats_service.dart';
 import '../services/whatsapp_service.dart';
@@ -506,8 +507,9 @@ class _ListasCard extends StatelessWidget {
         if (s.auto2Sends > 0) ...[
           Text(
             '${s.auto2Sends} Automáticas · ${s.auto2Value} artigos, '
-            '${s.auto2PorTratar} por tratar, ${s.auto2SemStock} sem stock, '
-            '${s.auto2Acertos} acertos de stock',
+            '${s.auto2PorTratar} por tratar, ${s.auto2SemStock} sem stock; '
+            'acertos: quebra ${formatCents(s.auto2QuebraCents)} €, '
+            'benefício ${formatCents(s.auto2BeneficioCents)} €',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),

@@ -186,7 +186,8 @@ const tutorialSections = [
               'fica guardado até ser enviado, mesmo que saia da aplicação.',
           'Na janela que abre, escreva os artigos da lista e, se houver, '
               'quantos ficaram por tratar e quantos estavam sem stock. Diga '
-              'se houve acertos de stock (Sim ou Não) e, se houve, quantos. '
+              'se houve acertos de stock (Sim ou Não) e, se houve, o valor em '
+              'euros da quebra, do benefício ou dos dois. '
               'Toque em Enviar: escolha '
               'quem o fez (e o dia, se foi noutro) e envie a mensagem por '
               'WhatsApp. Fica no Histórico (Automáticas 2.0) e os campos '

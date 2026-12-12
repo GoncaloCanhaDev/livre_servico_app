@@ -236,8 +236,9 @@ multi-tenant product.
 - Listas 2.0 → Automáticas (`lib/models/auto2_entry.dart`, `Auto2Service`): the items are
   `Auto2Item` (stored by name; never rename one). Like 1.0's, each item is sent on its own:
   every send is one `Auto2Entry` (value = artigos on the list, `porTratar` and `semStock` of
-  them, `acertos` de stock, asked Sim/Não before sending: 0 for Não, null on rows from before
-  0.112.0; who, `createdAt`) and the fields clear. The items are
+  them, the acertos de stock, asked Sim/Não before sending (`houveAcertos`, null on rows from
+  before 0.112.0) and, on Sim, their quebra and benefício in cents, at least one; who,
+  `createdAt`) and the fields clear. The items are
   a list; tapping one opens a bottom sheet with its fields. A count typed and not sent (each item, the Visível) is
   kept on the device by `SettingsService.draft`/`setDraft` until sent. They show in
   Histórico's Automáticas 2.0 tab and in Tudo, and tick the Diárias' Lista Automática.

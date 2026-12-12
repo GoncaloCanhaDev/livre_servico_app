@@ -315,10 +315,11 @@ Future<String> seedDemo({DateTime? now}) async {
       ..naoPereciveis = 9,
   );
   final auto2 = [
+    // The acertos de stock: quebra and benefício in cents, none on Bebidas.
     for (final (item, value, porTratar, semStock, acertos, at, by) in [
-      (Auto2Item.mercearia, 14, 2, 1, 3, day(0, 7, 40), 'João Pereira'),
-      (Auto2Item.bebidas, 6, 0, 0, 0, day(0, 8, 5), 'Inês Rodrigues'),
-      (Auto2Item.leiteOvos, 3, 0, 2, 1, day(0, 8, 20), 'João Pereira'),
+      (Auto2Item.mercearia, 14, 2, 1, (345, 0), day(0, 7, 40), 'João Pereira'),
+      (Auto2Item.bebidas, 6, 0, 0, null, day(0, 8, 5), 'Inês Rodrigues'),
+      (Auto2Item.leiteOvos, 3, 0, 2, (120, 89), day(0, 8, 20), 'João Pereira'),
     ])
       stamped(
         Auto2Entry()
@@ -327,7 +328,9 @@ Future<String> seedDemo({DateTime? now}) async {
           ..value = value
           ..porTratar = porTratar
           ..semStock = semStock
-          ..acertos = acertos
+          ..houveAcertos = acertos != null
+          ..acertosQuebraCents = acertos?.$1 ?? 0
+          ..acertosBeneficioCents = acertos?.$2 ?? 0
           ..byNames = [by],
       ),
   ];

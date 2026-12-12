@@ -74,7 +74,9 @@ class _Auto2TabState extends State<_Auto2Tab>
                       value: a.value,
                       porTratar: a.porTratar,
                       semStock: a.semStock,
-                      acertos: a.acertos,
+                      houveAcertos: a.houveAcertos,
+                      quebraCents: a.acertosQuebraCents,
+                      beneficioCents: a.acertosBeneficioCents,
                       byNames: joinNames(a.byNames),
                       dayNote: ' ($when)',
                     ),
@@ -93,8 +95,10 @@ class _Auto2TabState extends State<_Auto2Tab>
                           '${a.tratados} tratados · ${a.porTratar} por tratar'
                           ' · ${a.semStock} sem stock',
                         ),
-                      if ((a.acertos ?? 0) > 0)
-                        Text(auto2AcertosText(a.acertos!)),
+                      if (a.houveAcertos == true)
+                        Text(
+                          'Acertos de stock: ${auto2AcertosText(a.acertosQuebraCents, a.acertosBeneficioCents)}',
+                        ),
                       if (a.backdated) const _BackdatedRow(),
                     ],
                   ),
