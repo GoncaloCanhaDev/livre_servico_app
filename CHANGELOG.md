@@ -7,6 +7,19 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.111.0] — 2026-12-12
+
+### Changed
+
+- Mapa da loja: every kind has its real size (`MapaItemKind.real`, now required) and is
+  placed in the fewest cells that hold it: gôndola 1 × 0,5 m (one module), meia gôndola
+  0,5 × 0,5 m, topo 1 × 0,5 m, arca 2 × 0,9 m, mural refrigerado 2,5 × 0,9 m, caixa
+  2,4 × 1 m, porta 1 × 1 m, coluna 0,5 × 0,5 m; the ilha and the paletes as before. Only
+  the kinds made in one size are never resized (`fixed`: paletes, the ilha, the meia
+  gôndola); an item resized away from its kind's cells fills them (`drawnAtRealSize`), so
+  older items and runs keep their size. "Ajustar à grelha" shows for the kinds whose real
+  size leaves part of a cell empty (`offGrid`). The demo's caixas are the new size.
+
 ## [0.110.1] — 2026-12-12
 
 ### Changed

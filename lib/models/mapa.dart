@@ -11,39 +11,49 @@ const mapaRows = 120;
 const mapaCellMeters = 0.5;
 
 /// What an item of the plan is (by name in the JSON: never rename one),
-/// with its size when placed, in cells ([w] along the front, [d] deep).
+/// with its [real] size in metres and the fewest cells that hold it ([w]
+/// along the front, [d] deep), its size when placed.
 enum MapaItemKind {
-  gondola('Gôndola', 4, 1),
-  meiaGondola('Meia gôndola', 2, 1),
-  topo('Topo', 2, 1),
-  ilha('Ilha', 5, 4, real: (w: 2.4, d: 1.6)),
-  arca('Arca', 4, 2),
-  mural('Mural refrigerado', 4, 2),
-  caixa('Caixa', 3, 2),
-  porta('Porta', 2, 2, details: false),
-  coluna('Coluna', 1, 1, details: false),
-  palete('Palete', 3, 2, real: (w: 1.2, d: 0.8)),
-  meiaPalete('Meia palete', 2, 2, real: (w: 0.8, d: 0.6));
+  gondola('Gôndola', 2, 1, (w: 1.0, d: 0.5)),
+  meiaGondola('Meia gôndola', 1, 1, (w: 0.5, d: 0.5), fixed: true),
+  topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
+  ilha('Ilha', 5, 4, (w: 2.4, d: 1.6), fixed: true),
+  arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
+  mural('Mural refrigerado', 5, 2, (w: 2.5, d: 0.9)),
+  caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
+  porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
+  coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
+  palete('Palete', 3, 2, (w: 1.2, d: 0.8), fixed: true),
+  meiaPalete('Meia palete', 2, 2, (w: 0.8, d: 0.6), fixed: true);
 
   const MapaItemKind(
     this.label,
     this.w,
-    this.d, {
+    this.d,
+    this.real, {
     this.details = true,
-    this.real,
+    this.fixed = false,
   });
   final String label;
   final int w;
   final int d;
 
-  /// The real size in metres of a kind made in one size (a palete is
-  /// 1,2 × 0,8 m, a meia palete 0,8 × 0,6 m, an ilha four paletes,
-  /// 2,4 × 1,6 m): it covers the fewest cells that hold it ([w] × [d]), is
-  /// drawn at its real size inside them (unless [MapaItem.fitsGrid]) and
-  /// can't be resized.
-  final ({double w, double d})? real;
+  /// Its real size in metres (a palete is 1,2 × 0,8 m, an ilha four
+  /// paletes, 2,4 × 1,6 m): an item of [w] × [d] cells is drawn at it,
+  /// centred in them, unless [MapaItem.fitsGrid]; one resized fills its
+  /// cells.
+  final ({double w, double d}) real;
 
-  bool get resizable => real == null;
+  /// Made in one size (paletes, the ilha, the meia gôndola): never resized.
+  final bool fixed;
+
+  bool get resizable => !fixed;
+
+  /// Whether its [real] size leaves part of its cells empty, so
+  /// "Ajustar à grelha" changes something.
+  bool get offGrid =>
+      (real.w - w * mapaCellMeters).abs() > 1e-6 ||
+      (real.d - d * mapaCellMeters).abs() > 1e-6;
 
   /// A gôndola, whole or half.
   bool get isGondola => this == gondola || this == meiaGondola;
@@ -135,8 +145,8 @@ class MapaItem with SyncFields {
   int h = 1;
   int turns = 0;
 
-  /// For a kind with a [MapaItemKind.real] size: drawn filling its cells
-  /// ("Ajustar à grelha") instead of at its real size.
+  /// Drawn filling its cells ("Ajustar à grelha") instead of at its kind's
+  /// real size.
   bool fitsGrid = false;
   List<Planograma> planogramas = [];
 
@@ -153,7 +163,7 @@ class MapaItem with SyncFields {
   CellRect get rect => (x: x, y: y, w: w, h: h);
 
   /// Whether it is drawn at its kind's real size, inside its cells.
-  bool get realSize => kind.real != null && !fitsGrid;
+  bool get realSize => drawnAtRealSize(kind, rect, fitsGrid: fitsGrid);
 
   set rect(CellRect r) {
     x = r.x;
@@ -419,10 +429,18 @@ MapaItem? itemAt(List<MapaItem> items, int x, int y) {
   return (left: l!, top: t!, right: r!, bottom: b!);
 }
 
-/// [kind]'s size when placed with [turns] quarter turns: its real size
-/// when it has one (and doesn't [fitsGrid]), otherwise its cells'.
+/// Whether a [kind] covering [r] is drawn at its real size: unless
+/// [fitsGrid], or resized away from its kind's cells (either way round).
+bool drawnAtRealSize(MapaItemKind kind, CellRect r, {bool fitsGrid = false}) =>
+    !fitsGrid &&
+    kind.offGrid &&
+    ((r.w == kind.w && r.h == kind.d) || (r.w == kind.d && r.h == kind.w));
+
+/// [kind]'s size when placed with [turns] quarter turns: its real size,
+/// or its cells' when it [fitsGrid].
 String kindSizeText(MapaItemKind kind, [int turns = 0, bool fitsGrid = false]) {
-  if (kind.real case final r? when !fitsGrid) {
+  if (!fitsGrid) {
+    final r = kind.real;
     return turns.isOdd ? _metres(r.d, r.w) : _metres(r.w, r.d);
   }
   return turns.isOdd

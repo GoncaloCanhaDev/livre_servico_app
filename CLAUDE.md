@@ -306,9 +306,9 @@ multi-tenant product.
   like an architect's plan on a `mapaCols` × `mapaRows` grid of 50 cm cells
   (`lib/models/mapa.dart`). Walls run on the grid lines, one synced `MapaParede` per straight
   wall (grid points, x1 <= x2, y1 <= y2); items cover cells, one synced `MapaItem` each
-  (`MapaItemKind` by name, never rename one: its label, default size and whether it has
-  `details`, and `real` for a kind made in one size, like the paletes: drawn at it inside its
-  cells, not resizable; the cell rectangle, `turns` quarter turns with the front at the bottom at 0,
+  (`MapaItemKind` by name, never rename one: its label, its `real` size in metres and the
+  cells that hold it, drawn at it inside them until resized (`drawnAtRealSize`), whether it
+  has `details`, and `fixed` for a kind made in one size, like the paletes: not resizable; the cell rectangle, `turns` quarter turns with the front at the bottom at 0,
   an optional name, embedded `Planograma`s done or not with who and when, expositores,
   paletes, meias paletes, notes). Colour by `itemState` (orange with planogramas por fazer,
   green all done), totals by `mapaSummary`; the geometry (`snapWall`, `wallNear`,

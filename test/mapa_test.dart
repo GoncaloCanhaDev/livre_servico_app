@@ -116,11 +116,11 @@ void main() {
     );
     expect(sizeText((x: 0, y: 0, w: 4, h: 1)), '2 × 0,5 m');
     final g = MapaItem.placed(MapaItemKind.caixa, 3, 4);
-    expect(g.rect, (x: 3, y: 4, w: 3, h: 2));
+    expect(g.rect, (x: 3, y: 4, w: 5, h: 2));
     expect(g.title, 'Caixa');
     expect(MapaItemKind.porta.details, isFalse);
     final half = MapaItem.placed(MapaItemKind.meiaGondola, 0, 0);
-    expect(sizeText(half.rect), '1 × 0,5 m');
+    expect(sizeText(half.rect), '0,5 × 0,5 m');
     expect(half.title, 'Meia gôndola');
 
     // Paletes keep their real size, in the fewest cells that hold it.
@@ -133,8 +133,21 @@ void main() {
     expect(itemSizeText(meia), '0,8 × 0,6 m');
     expect(kindSizeText(MapaItemKind.meiaPalete, 1), '0,6 × 0,8 m');
     expect(MapaItemKind.palete.resizable, isFalse);
+    // Every kind has its real size; one resized fills its cells.
+    final arca = MapaItem.placed(MapaItemKind.arca, 0, 0);
+    expect(itemSizeText(arca), '2 × 0,9 m');
+    expect(arca.realSize, isTrue);
+    expect(
+      drawnAtRealSize(MapaItemKind.arca, (x: 0, y: 0, w: 2, h: 4)),
+      isTrue,
+    );
+    expect(itemSizeText(arca..rect = (x: 0, y: 0, w: 8, h: 2)), '4 × 1 m');
+    expect(arca.realSize, isFalse);
+    expect(MapaItemKind.gondola.offGrid, isFalse);
+    expect(MapaItemKind.mural.offGrid, isTrue);
+    expect(kindSizeText(MapaItemKind.caixa), '2,4 × 1 m');
     expect(MapaItemKind.gondola.resizable, isTrue);
-    expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 2 m');
+    expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 1 m');
   });
 
   test('state and summary', () {

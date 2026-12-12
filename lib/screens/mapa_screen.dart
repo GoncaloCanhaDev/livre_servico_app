@@ -465,7 +465,7 @@ class _MapaScreenState extends State<MapaScreen> {
   MapaItemKind? get _snapKind {
     if (!_canRotate) return null;
     final kind = _placingMode ? _placing : _selectedItem?.kind;
-    return kind?.real == null ? null : kind;
+    return kind != null && kind.offGrid ? kind : null;
   }
 
   bool get _snapOn =>
@@ -550,7 +550,7 @@ class _MapaScreenState extends State<MapaScreen> {
     final item = MapaItem.placed(_placing, r.x, r.y)
       ..rect = r
       ..turns = _placingTurns
-      ..fitsGrid = _placing.real != null && _placingFitsGrid;
+      ..fitsGrid = _placing.offGrid && _placingFitsGrid;
     await MapaService.instance.saveItem(item);
     _undo.add(() => MapaService.instance.deleteItem(item));
     setState(() {});

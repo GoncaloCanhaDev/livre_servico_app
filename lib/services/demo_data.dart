@@ -551,8 +551,8 @@ Future<String> seedDemo({DateTime? now}) async {
       name: 'Ilha Bazar',
       planogramas: [feito('Bazar Natal', 'Sofia Almeida', 1)],
     ),
-    for (final x in const [8, 13, 18, 23])
-      item(MapaItemKind.caixa, (x: x, y: 40, w: 3, h: 2)),
+    for (final x in const [8, 14, 20, 26])
+      item(MapaItemKind.caixa, (x: x, y: 40, w: 5, h: 2)),
     for (final x in const [11, 23, 35])
       item(MapaItemKind.coluna, (x: x, y: 21, w: 1, h: 1)),
     item(MapaItemKind.porta, (x: 30, y: 44, w: 2, h: 2), turns: 2),

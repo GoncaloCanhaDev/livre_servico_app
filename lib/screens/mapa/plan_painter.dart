@@ -64,7 +64,8 @@ void _drawSymbol(
   var r = Rect.fromCenter(center: Offset.zero, width: w, height: d);
   // A kind made in one size is drawn at it, centred in its cells (never
   // past them, on a row saved smaller).
-  if (kind.real case final real? when realSize) {
+  if (realSize) {
+    final real = kind.real;
     final unit = math.min(w / kind.w, d / kind.d);
     r = Rect.fromCenter(
       center: Offset.zero,
@@ -380,7 +381,7 @@ class _PlanPainter extends CustomPainter {
         fill,
         ink,
         stroke,
-        realSize: !i.fitsGrid,
+        realSize: i.realSize,
       );
     }
 
@@ -444,7 +445,7 @@ class _PlanPainter extends CustomPainter {
         tint.withValues(alpha: 0.25),
         tint,
         stroke * 1.5,
-        realSize: !ghostFitsGrid,
+        realSize: drawnAtRealSize(kind, g, fitsGrid: ghostFitsGrid),
       );
     }
 

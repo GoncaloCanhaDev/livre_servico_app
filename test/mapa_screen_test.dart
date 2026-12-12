@@ -62,10 +62,10 @@ void main() {
     await settle(tester);
     var item = (await items(tester)).single;
     expect(item.kind, MapaItemKind.gondola);
-    expect(item.rect, (x: 4, y: 5, w: 4, h: 1));
+    expect(item.rect, (x: 5, y: 5, w: 2, h: 1));
 
     // Not over another one.
-    await tester.tapAt(at(7, 5.3));
+    await tester.tapAt(at(6.4, 5.3));
     await settle(tester);
     expect(find.text('Fica por cima de outro item.'), findsOneWidget);
     expect(await items(tester), hasLength(1));
@@ -76,10 +76,10 @@ void main() {
     await settle(tester);
     await drag(tester, at(5.5, 5.5), at(7.5, 7.5));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
+    expect(item.rect, (x: 7, y: 7, w: 2, h: 1));
     await tapAndSettle(tester, find.byTooltip('Rodar'));
     item = (await items(tester)).single;
-    expect(item.rect, (x: 7, y: 6, w: 1, h: 4));
+    expect(item.rect, (x: 7, y: 7, w: 1, h: 2));
     expect(item.turns, 1);
     await tapAndSettle(tester, find.byTooltip('Mudar o nome'));
     await tester.enterText(find.byType(TextField), 'Corredor 5');
@@ -91,7 +91,7 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Desfazer'));
     item = (await items(tester)).single;
     expect(item.name, '');
-    expect(item.rect, (x: 6, y: 7, w: 4, h: 1));
+    expect(item.rect, (x: 7, y: 7, w: 2, h: 1));
 
     // Out of the editing, tapping the item opens it.
     await tapAndSettle(tester, find.byTooltip('Concluir'));
@@ -139,10 +139,12 @@ void main() {
   testWidgets('Rodar mid-drag: ↻ with another finger, R, the right button', (
     tester,
   ) async {
+    // A run of two gôndolas, 2 m.
     await dbCall(
       tester,
       () => MapaService.instance.saveItem(
-        MapaItem.placed(MapaItemKind.gondola, 4, 4),
+        MapaItem.placed(MapaItemKind.gondola, 4, 4)
+          ..rect = (x: 4, y: 4, w: 4, h: 1),
       ),
     );
     await openMap(tester);
@@ -194,7 +196,7 @@ void main() {
       tester,
     )).firstWhere((i) => i.kind == MapaItemKind.caixa);
     expect(caixa.turns, 1);
-    expect((caixa.rect.w, caixa.rect.h), (2, 3));
+    expect((caixa.rect.w, caixa.rect.h), (2, 5));
   });
 
   testWidgets('a meia palete stands in a gôndola; a palete does not', (
