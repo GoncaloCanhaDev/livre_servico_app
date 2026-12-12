@@ -12,6 +12,7 @@ import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
 import '../theme.dart';
 import 'mapa_item_screen.dart';
+import 'planogramas_screen.dart';
 import 'widgets/wide_layout.dart';
 
 part 'mapa/plan_painter.dart';
@@ -970,6 +971,14 @@ class _MapaScreenState extends State<MapaScreen> {
       appBar: AppBar(
         title: Text(_editing ? 'Editar planta' : 'Mapa da loja'),
         actions: [
+          if (!_editing)
+            IconButton(
+              icon: const Icon(Icons.description_outlined),
+              tooltip: 'Planogramas',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PlanogramasScreen()),
+              ),
+            ),
           if (!_asList)
             IconButton(
               icon: const Icon(Icons.fit_screen_outlined),

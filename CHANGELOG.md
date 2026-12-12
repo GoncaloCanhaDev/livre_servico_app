@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.121.4] — 2026-12-12
+
+### Added
+
+- Mapa da loja → Planogramas (app bar): the list of PDF planogramas with filters, "Novo planograma" (level 3+: pick the PDF, name, "Começa na página") and each planograma's page: its gôndolas in order with their pages, Feito, Por fazer and Parcialmente feito (anyone), Substituir PDF and Apagar (level 3+).
+
 ## [0.121.3] — 2026-12-12
 
 ### Changed
