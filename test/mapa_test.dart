@@ -77,7 +77,8 @@ void main() {
     expect(itemAt([a, b], 5, 1), same(b));
     expect(itemAt([a, b], 3, 1), isNull);
 
-    // A meia palete may stand in a gôndola (whole or half), nothing else.
+    // A meia palete or a palete may stand in a gôndola (whole or half),
+    // nothing else.
     final g = MapaItem.placed(MapaItemKind.gondola, 0, 10);
     final hg = MapaItem.placed(MapaItemKind.meiaGondola, 10, 10);
     final mp = MapaItem.placed(MapaItemKind.meiaPalete, 1, 10);
@@ -91,7 +92,8 @@ void main() {
       ),
       isFalse,
     );
-    expect(overlapsItem(inG, [g], kind: MapaItemKind.palete), isTrue);
+    expect(overlapsItem(inG, [g], kind: MapaItemKind.palete), isFalse);
+    expect(overlapsItem(inG, [g], kind: MapaItemKind.arca), isTrue);
     expect(overlapsItem(inG, [g, mp], kind: MapaItemKind.meiaPalete), isTrue);
     expect(overlapsItem(g.rect, [mp], kind: MapaItemKind.gondola), isFalse);
     // The gôndola shows over it and is picked first, whatever was placed
@@ -287,7 +289,7 @@ void main() {
     });
   });
 
-  group('a palete snaps to a gôndola\'s front, centred', () {
+  group('a palete snaps across a gôndola\'s front, centred', () {
     MapaItem gondola(int x, int y, int turns, [int w = 4]) =>
         MapaItem.placed(MapaItemKind.gondola, x, y)
           ..rect = turns.isOdd
@@ -317,8 +319,8 @@ void main() {
       final s = snapToGondola(MapaItemKind.palete, 0, 12, 12, [g])!;
       final d = drawn(s, 0, MapaItemKind.palete);
       expect(d.center.dx, closeTo(12, 1e-9), reason: 'centred on it');
-      expect(d.top, closeTo(11, 1e-9), reason: 'touching its front');
-      expect(s.rect.y, 11, reason: 'its cells clear of the gôndola');
+      expect(d.center.dy, closeTo(11, 1e-9), reason: 'half in, half out');
+      expect(overlapsItem(s.rect, [g], kind: MapaItemKind.palete), isFalse);
     });
 
     test('every way the gôndola faces, the meia palete turned too', () {
@@ -341,15 +343,15 @@ void main() {
               g.w.toDouble(),
               g.h.toDouble(),
             );
-            final touching = switch (turns) {
-              0 => d.top - gr.bottom,
-              1 => gr.left - d.right,
-              2 => gr.top - d.bottom,
-              _ => d.left - gr.right,
+            // Its middle on the front edge.
+            final across = switch (turns) {
+              0 => d.center.dy - gr.bottom,
+              1 => d.center.dx - gr.left,
+              2 => d.center.dy - gr.top,
+              _ => d.center.dx - gr.right,
             };
-            expect(touching, closeTo(0, 1e-9), reason: '$kind $turns $own');
+            expect(across, closeTo(0, 1e-9), reason: '$kind $turns $own');
             expect(turns.isEven ? d.center.dx : d.center.dy, closeTo(22, 1e-9));
-            expect(rectsOverlap(s.rect, g.rect), isFalse);
           }
         }
       }
@@ -367,7 +369,7 @@ void main() {
       final other = gondola(10, 16, 2);
       expect(
         snapToGondola(MapaItemKind.palete, 0, 12, 14, [g, other])!.rect.y,
-        14,
+        15,
       );
     });
 

@@ -81,8 +81,9 @@ enum MapaItemKind {
   bool get hasFront => !const {coluna, palete, meiaPalete, ilha}.contains(this);
 
   /// Whether it may stand in a gôndola's cells, as a planograma sometimes
-  /// asks (a meia palete on the gôndola's floor): drawn under it.
-  bool get sitsInGondola => this == meiaPalete;
+  /// asks (a meia palete on the gôndola's floor) and as a palete snapped to
+  /// its front does, half under it ([snapToGondola]): drawn under it.
+  bool get sitsInGondola => this == meiaPalete || this == palete;
 
   /// Whether it holds planogramas, expositores and paletes (a door or a
   /// column only marks the plan).
@@ -372,10 +373,11 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 }
 
 /// Where a [kind] that [MapaItemKind.snapsToGondola], turned [turns],
-/// lands when placed around the point ([cx], [cy]) (in cells): against the
+/// lands when placed around the point ([cx], [cy]) (in cells): across the
 /// front of the nearest gôndola or meia gôndola whose front it is within
-/// 1,5 m of, centred along it, with the [nudgeX]/[nudgeY] that put its
-/// real-size drawing exactly there; null with no gôndola there.
+/// 1,5 m of, half of it under the gôndola and centred along it, with the
+/// [nudgeX]/[nudgeY] that put its real-size drawing exactly there; null
+/// with no gôndola there.
 ({CellRect rect, double nudgeX, double nudgeY})? snapToGondola(
   MapaItemKind kind,
   int turns,
@@ -385,9 +387,7 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 ) {
   if (!kind.snapsToGondola) return null;
   final odd = turns.isOdd;
-  // Its real size and its cells, along x and y.
-  final ex = (odd ? kind.real.d : kind.real.w) / mapaCellMeters;
-  final ey = (odd ? kind.real.w : kind.real.d) / mapaCellMeters;
+  // Its cells along x and y.
   final fw = odd ? kind.d : kind.w;
   final fh = odd ? kind.w : kind.d;
   ({CellRect rect, double nudgeX, double nudgeY})? best;
@@ -415,23 +415,10 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
     if (distance.abs() >= bestDistance) continue;
     bestDistance = distance.abs();
     final mid = (a0 + a1) / 2;
-    final (tx, ty) = vertical
-        ? (mid, front + out * ey / 2)
-        : (front + out * ex / 2, mid);
+    // Its middle on the front edge: half in, half out.
+    final (tx, ty) = vertical ? (mid, front) : (front, mid);
     var x0 = (tx - fw / 2).round();
     var y0 = (ty - fh / 2).round();
-    // Its cells never on the gôndola's.
-    final f = front.round();
-    switch (t) {
-      case 0:
-        y0 = math.max(y0, f);
-      case 2:
-        y0 = math.min(y0, f - fh);
-      case 1:
-        x0 = math.min(x0, f - fw);
-      default:
-        x0 = math.max(x0, f);
-    }
     x0 = x0.clamp(0, mapaCols - fw);
     y0 = y0.clamp(0, mapaRows - fh);
     best = (

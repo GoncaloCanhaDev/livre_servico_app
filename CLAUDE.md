@@ -332,10 +332,10 @@ multi-tenant product.
   (`_Gesture.box`): Apagar deletes, after asking, every item and wall wholly inside it
   (`itemsInside`, `wallsInside`, drawn red meanwhile), Mover picks those items as a group
   (`_group`) that moves together (`_Gesture.group`, `groupDelta`), each one undone in one step;
-  there a one-finger drag no longer pans (two fingers, the middle button). Items never overlap, but a meia palete may stand in a gôndola's cells
-  (`canShareCells`; drawn under it, `drawOrder`). A gôndola is 2 m, a meia gôndola 1 m. A palete
-  or meia palete placed within 1,5 m in front of one snaps against its front, centred
-  (`snapToGondola`); off the 50 cm grid, its drawing keeps `MapaItem.nudgeX`/`nudgeY` (cells
+  there a one-finger drag no longer pans (two fingers, the middle button). Items never overlap, but a palete or meia palete may stand in a gôndola's cells
+  (`canShareCells`, `sitsInGondola`; drawn under it, `drawOrder`). A gôndola is 2 m, a meia
+  gôndola 1 m. A palete or meia palete placed within 1,5 m in front of one snaps across its
+  front, half under it, centred (`snapToGondola`); off the 50 cm grid, its drawing keeps `MapaItem.nudgeX`/`nudgeY` (cells
   from the middle of its own), cleared when it is moved, turned or resized by hand. "Ajustar à grelha" (`MapaItem.fitsGrid`, the
   floating button beside ↻ or the S key) draws a real-size item filling its cells. Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A

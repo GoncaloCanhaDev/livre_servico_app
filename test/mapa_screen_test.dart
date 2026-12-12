@@ -451,9 +451,7 @@ void main() {
     expect((caixa.rect.w, caixa.rect.h), (2, 5));
   });
 
-  testWidgets('a meia palete stands in a gôndola; a palete does not', (
-    tester,
-  ) async {
+  testWidgets('paletes stand in a gôndola; an arca does not', (tester) async {
     await dbCall(
       tester,
       () => MapaService.instance.saveItem(
@@ -473,7 +471,7 @@ void main() {
       await tapAndSettle(tester, find.text(label));
     }
 
-    await pick('Palete');
+    await pick('Arca');
     await tester.tapAt(at(6, 4.5));
     await settle(tester);
     expect(find.text('Fica por cima de outro item.'), findsOneWidget);
@@ -491,9 +489,10 @@ void main() {
       MapaItemKind.meiaPalete,
     ]);
     expect(rectsOverlap(all[0].rect, all[1].rect), isTrue);
+    expect((all[1].nudgeX, all[1].nudgeY), (0.0, 0.0), reason: 'not snapped');
   });
 
-  testWidgets('a palete placed in front of a gôndola snaps to it, centred', (
+  testWidgets('a palete placed in front of a gôndola snaps half under it', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -518,11 +517,12 @@ void main() {
     await settle(tester);
     final palete = (await items(tester)).last;
     expect(palete.kind, MapaItemKind.palete);
-    // Drawn 1,2 m wide centred on the gôndola (x 4..8), from its front (5).
+    // Drawn centred on the gôndola (x 4..8), across its front (y 5): half
+    // under it.
     final centre = palete.x + palete.w / 2 + palete.nudgeX;
-    final top = palete.y + palete.h / 2 + palete.nudgeY - 0.8;
+    final middle = palete.y + palete.h / 2 + palete.nudgeY;
     expect(centre, closeTo(6, 1e-9));
-    expect(top, closeTo(5, 1e-9));
+    expect(middle, closeTo(5, 1e-9));
 
     // Moved by hand, it is no longer snapped.
     await tapAndSettle(tester, find.text('Mover'));
