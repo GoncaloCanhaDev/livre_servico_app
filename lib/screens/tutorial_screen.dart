@@ -494,8 +494,9 @@ const tutorialSections = [
               'fazer, verde com tudo feito. Por baixo ficam os totais.',
         ],
         tip:
-            'Arraste com um dedo para andar pela planta e afaste dois dedos '
-            'para a aumentar; ⛶ mostra a planta toda e o botão de lista mostra '
+            'Arraste com um dedo para andar pela planta (no computador, com '
+            'o botão do meio do rato, em qualquer ferramenta) e afaste dois '
+            'dedos para a aumentar; ⛶ mostra a planta toda e o botão de lista mostra '
             'os itens um por baixo do outro.',
       ),
     ],

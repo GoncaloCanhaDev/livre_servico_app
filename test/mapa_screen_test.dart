@@ -136,6 +136,39 @@ void main() {
     expect(arca.rect, (x: 9, y: 8, w: 2, h: 4));
   });
 
+  testWidgets('the middle button moves the plan and never places', (
+    tester,
+  ) async {
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tapAndSettle(tester, find.text('Arca'));
+
+    final middle = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kMiddleMouseButton,
+    );
+    addTearDown(middle.removePointer);
+    // A click alone places nothing.
+    await middle.down(at(10, 10));
+    await middle.up();
+    await settle(tester);
+    expect(await items(tester), isEmpty);
+
+    final from = at(10, 10);
+    await middle.down(from);
+    await middle.moveTo(from + const Offset(30, 0));
+    await tester.pump();
+    await middle.moveTo(from + const Offset(60, 20));
+    await tester.pump();
+    await middle.up();
+    await settle(tester);
+    expect(await items(tester), isEmpty);
+    final moved = at(10, 10) - from;
+    expect(moved.dx, closeTo(60, 0.01));
+    expect(moved.dy, closeTo(20, 0.01));
+  });
+
   testWidgets('in Ver, the item under the mouse that opens shows green', (
     tester,
   ) async {

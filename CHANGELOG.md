@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.113.0] — 2026-12-12
+
+### Added
+- Mapa da loja: the middle mouse button drags the plan with any tool (`_middleDown`): it
+  never places, opens or deletes, even as a click.
+
+### Changed
+- Mapa da loja's grid is 600 × 600 cells, 300 × 300 m (was 160 × 120, 80 × 60 m; plans
+  drawn before keep their place in the top left corner). Zoomed out, the grid lines thin out
+  to every 5, 10, 50 or 100 m so they never come closer than 6 pixels (`gridStep`).
+
 ## [0.112.2] — 2026-12-12
 
 ### Added

@@ -306,7 +306,8 @@ multi-tenant product.
   (`StoreAccess.canManageDiaLoja`, app-side); every member reads them. No demo rows (they'd
   need a real report image).
 - Mapa da loja (since 0.104.0, a floor plan since 0.107.0, `MapaScreen`, in Loja): drawn
-  like an architect's plan on a `mapaCols` × `mapaRows` grid of 50 cm cells
+  like an architect's plan on a `mapaCols` × `mapaRows` grid of 50 cm cells (300 × 300 m;
+  the lines thin out zoomed out, `gridStep`)
   (`lib/models/mapa.dart`). Walls run on the grid lines, one synced `MapaParede` per straight
   wall (grid points, x1 <= x2, y1 <= y2); items cover cells, one synced `MapaItem` each
   (`MapaItemKind` by name, never rename one: its label, its `real` size in metres and the
@@ -318,7 +319,7 @@ multi-tenant product.
   `wallCovered`, `cellRectBetween`, `movedRect`, `resizedRect`, `turnedRect`,
   `rectCentredOn`, `overlapsItem`, `itemAt`, `planBounds`) is pure and tested. The screen
   reads raw pointers (`Listener`: one finger works the tool, two pan and zoom, the wheel
-  zooms; no `InteractiveViewer`, whose pan fought the tools) and paints everything in
+  zooms, the middle mouse button pans with any tool; no `InteractiveViewer`, whose pan fought the tools) and paints everything in
   `_PlanPainter` (`lib/screens/mapa/`: the symbols in `_drawSymbol`, shared with the
   palette; paper in the light theme, a blueprint in the dark one); tests find points with
   `MapaScreen.debugCellToGlobal`. "Editar planta" (level 3+, `StoreAccess.canEditMapa`,

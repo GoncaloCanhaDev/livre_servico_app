@@ -215,4 +215,14 @@ void main() {
     );
     expect(w.line, (x1: 1, y1: 2, x2: 1, y2: 9));
   });
+
+  test('the plan is 300 × 300 m; its grid lines never crowd', () {
+    expect(mapaCols * mapaCellMeters, 300);
+    expect(mapaRows * mapaCellMeters, 300);
+    expect(gridStep(16), (step: 1, strong: 2));
+    expect(gridStep(4), (step: 2, strong: 2));
+    expect(gridStep(1.6), (step: 10, strong: 20));
+    expect(gridStep(0.4), (step: 20, strong: 100));
+    expect(gridStep(0.01), (step: 200, strong: 600));
+  });
 }

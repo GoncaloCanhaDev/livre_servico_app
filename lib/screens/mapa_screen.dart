@@ -266,6 +266,10 @@ class _MapaScreenState extends State<MapaScreen> {
   /// down mid-drag.
   int _buttons = 0;
 
+  /// The mouse's middle button drags the view, whatever the tool.
+  bool _middleDown(PointerDownEvent e) =>
+      e.kind == PointerDeviceKind.mouse && e.buttons & kMiddleMouseButton != 0;
+
   bool _rightGoesDown(PointerEvent e) =>
       e.kind == PointerDeviceKind.mouse &&
       e.buttons & kSecondaryMouseButton != 0 &&
@@ -280,7 +284,13 @@ class _MapaScreenState extends State<MapaScreen> {
       return;
     }
     _pointers[e.pointer] = e.localPosition;
-    if (_pointers.length == 1) {
+    if (_pointers.length == 1 && _middleDown(e)) {
+      _downAt = _lastAt = e.localPosition;
+      // Already moved: lifting it never taps (places, opens, deletes).
+      _moved = true;
+      _gesture = _Gesture.pan;
+      if (_placingMode) setState(() => _ghost = null);
+    } else if (_pointers.length == 1) {
       _downAt = _lastAt = e.localPosition;
       _moved = false;
       _gesture = null;

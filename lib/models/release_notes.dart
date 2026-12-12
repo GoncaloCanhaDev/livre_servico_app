@@ -7,6 +7,14 @@ typedef ReleaseNote = ({String version, List<String> items});
 /// commit that bumps [appVersion] when it does.
 const releaseNotes = <ReleaseNote>[
   (
+    version: '0.113.0',
+    items: [
+      'Mapa da loja: a planta é maior, 300 × 300 m.',
+      'Mapa da loja: no computador, o botão do meio do rato arrasta a '
+          'planta, com qualquer ferramenta, sem colocar itens.',
+    ],
+  ),
+  (
     version: '0.112.0',
     items: [
       'Listas 2.0 → Automáticas: ao enviar cada secção, a aplicação pergunta '

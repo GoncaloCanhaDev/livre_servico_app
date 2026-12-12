@@ -3,12 +3,25 @@ import 'dart:math' as math;
 import 'local_row.dart';
 
 /// The Mapa da loja is a floor plan on a grid of [mapaCols] × [mapaRows]
-/// cells of [mapaCellMeters] each (80 × 60 m). Walls ([MapaParede]) run on
+/// cells of [mapaCellMeters] each (300 × 300 m; 80 × 60 m before
+/// 0.113.0, so older plans sit in its top left corner). Walls ([MapaParede]) run on
 /// the grid lines, between cells; items ([MapaItem]) cover a rectangle of
 /// cells.
-const mapaCols = 160;
-const mapaRows = 120;
+const mapaCols = 600;
+const mapaRows = 600;
 const mapaCellMeters = 0.5;
+
+/// The plan's grid lines for cells [cellPixels] wide on screen: one every
+/// [step] cells, never closer than 6 pixels, and the stronger ones every
+/// [strong] cells (50 cm and 1 m close up; 5 and 10 m, 10 and 50 m, 50 and
+/// 100 m further out).
+({int step, int strong}) gridStep(double cellPixels) {
+  const steps = [(1, 2), (2, 2), (10, 20), (20, 100), (100, 200)];
+  for (final (step, strong) in steps) {
+    if (step * cellPixels >= 6) return (step: step, strong: strong);
+  }
+  return (step: 200, strong: 600);
+}
 
 /// What an item of the plan is (by name in the JSON: never rename one),
 /// with its [real] size in metres and the fewest cells that hold it ([w]

@@ -330,7 +330,9 @@ class _PlanPainter extends CustomPainter {
         const Offset(0, 0) & const Size(mapaCols * _cell, mapaRows * _cell);
     canvas.drawRect(plan, Paint()..color = colors.paper);
 
-    // The grid, only where it shows: every 50 cm, stronger every metre.
+    // The grid, only where it shows: every 50 cm, stronger every metre;
+    // zoomed far out, every 5 m (stronger every 10 m) or sparser still,
+    // never closer than 6 pixels.
     final hair = 1 / zoom;
     final visible = Rect.fromLTWH(
       -pan.dx / zoom,
@@ -349,21 +351,19 @@ class _PlanPainter extends CustomPainter {
       final major = Paint()
         ..color = colors.gridMajor
         ..strokeWidth = hair;
-      final showMinor = _cell * zoom >= 6;
-      for (var c = c0; c <= c1; c++) {
-        if (c.isOdd && !showMinor) continue;
+      final (:step, :strong) = gridStep(_cell * zoom);
+      for (var c = (c0 / step).ceil() * step; c <= c1; c += step) {
         canvas.drawLine(
           Offset(c * _cell, visible.top),
           Offset(c * _cell, visible.bottom),
-          c.isEven ? major : minor,
+          c % strong == 0 ? major : minor,
         );
       }
-      for (var r = r0; r <= r1; r++) {
-        if (r.isOdd && !showMinor) continue;
+      for (var r = (r0 / step).ceil() * step; r <= r1; r += step) {
         canvas.drawLine(
           Offset(visible.left, r * _cell),
           Offset(visible.right, r * _cell),
-          r.isEven ? major : minor,
+          r % strong == 0 ? major : minor,
         );
       }
     }
