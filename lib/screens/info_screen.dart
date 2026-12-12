@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/fornecedores.dart';
 import '../models/info_contacts.dart';
 import '../models/info_entry.dart';
 import '../services/info_service.dart';
 import '../services/whatsapp_service.dart';
 import '../theme.dart';
+import 'fornecedores_screen.dart';
 import 'info_entry_form_screen.dart';
 import 'widgets/phone_linked_text.dart';
 import 'widgets/photo_viewer.dart';
@@ -33,7 +35,8 @@ class _Bucket {
 }
 
 /// Informações: pinned entries first (Afixadas), then the store's details,
-/// Protocolos, Ações de Suporte and Contactos Úteis by group. Tapping an
+/// Protocolos, Fornecedores (their own page, [FornecedoresScreen]), Ações
+/// de Suporte and Contactos Úteis by group. Tapping an
 /// entry offers Editar, Afixar, Partilhar and Apagar.
 class InfoScreen extends StatefulWidget {
   const InfoScreen({super.key});
@@ -413,6 +416,37 @@ class _InfoScreenState extends State<InfoScreen> {
                         entries,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.local_shipping,
+                        color: context.colors.primary,
+                      ),
+                      title: const Text(
+                        'Fornecedores',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                      subtitle: Text(switch (fornecedoresOf(entries).length) {
+                        0 => 'Os fornecedores e os seus códigos',
+                        1 => '1 fornecedor, com o código',
+                        final n => '$n fornecedores, com os códigos',
+                      }),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FornecedoresScreen(),
+                          ),
+                        );
+                        _reload();
+                      },
+                    ),
                   ),
                 ],
                 right: [

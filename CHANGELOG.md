@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.114.0] — 2026-12-12
+
+### Added
+- Informações → Fornecedores (`FornecedoresScreen`): the store's suppliers with their codes,
+  by name, searched by name, code or note; each one copies its code, shares by WhatsApp, edits
+  and deletes, and the list shares whole. They are `InfoEntry` rows in the `fornecedores`
+  bucket with the new `code` field (helpers in `lib/models/fornecedores.dart`; a code another
+  fornecedor has is refused). Example rows in the demo; the tutorial's Informações section is
+  at version 2.
+
 ## [0.113.0] — 2026-12-12
 
 ### Added

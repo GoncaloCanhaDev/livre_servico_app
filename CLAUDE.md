@@ -357,8 +357,10 @@ multi-tenant product.
   an account (`adminDeleteAccount`, `20261104120000_admin_delete_account.sql`: deletes the
   auth user, so its memberships cascade; the store's data and Person stay; never an admin).
 - Informações (`InfoEntry`, read/written through `InfoService`) holds the store fields, bucket
-  entries (Protocolos, Avarias, Reclamações) and Contactos Úteis (bucket `contactos`, grouped by
-  `InfoEntry.group`). Contacts from the old fixed buckets are read through the helpers in
+  entries (Protocolos, Avarias, Reclamações), Contactos Úteis (bucket `contactos`, grouped by
+  `InfoEntry.group`) and, since 0.114.0, the Fornecedores (bucket `fornecedores`, name in
+  `title`, `InfoEntry.code`, note in `description`; helpers in `lib/models/fornecedores.dart`,
+  no two with one code), on their own page, `FornecedoresScreen`. Contacts from the old fixed buckets are read through the helpers in
   `lib/models/info_contacts.dart` and moved to the new fields when edited.
 
 ### Services layer

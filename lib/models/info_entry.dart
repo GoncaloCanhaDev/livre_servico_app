@@ -14,6 +14,7 @@ class InfoEntry with SyncFields {
       ..group = stringOrNull(j['group'])
       ..phone = stringOrNull(j['phone'])
       ..email = stringOrNull(j['email'])
+      ..code = stringOrNull(j['code'])
       ..pinned = boolFromJson(j['pinned'])
       ..photoPaths = stringsFromJson(j['photoPaths']);
     syncFieldsFromJson(e, j);
@@ -40,6 +41,9 @@ class InfoEntry with SyncFields {
   String? phone;
   String? email;
 
+  /// A fornecedor's code (bucket `fornecedores`, the name in [title]).
+  String? code;
+
   /// Shown in the Afixadas card at the top of Informações.
   bool pinned = false;
 
@@ -58,6 +62,7 @@ class InfoEntry with SyncFields {
     'group': group,
     'phone': phone,
     'email': email,
+    'code': code,
     'pinned': pinned,
     'photoPaths': photoPaths,
   };

@@ -5,6 +5,7 @@ import '../models/aviso.dart';
 import '../models/custom_task.dart';
 import '../models/daily_tasks.dart';
 import '../models/horario.dart';
+import '../models/fornecedores.dart';
 import '../models/info_contacts.dart';
 import '../models/info_entry.dart';
 import '../models/inventory.dart';
@@ -612,6 +613,14 @@ Future<String> seedDemo({DateTime? now}) async {
       'Arca 3 dos congelados',
       'Não chega aos -18 ºC. Técnico pedido.',
     ),
+    // Invented suppliers and codes.
+    for (final (name, code, note) in [
+      ('Lacticínios do Vale', '104233', 'Iogurtes e queijos · terças'),
+      ('Bebidas Atlântico', '118702', 'Águas e sumos'),
+      ('Padaria Serra Nova', '120415', 'Pão embalado · todos os dias'),
+      ('Detergentes Brilho', '131088', ''),
+    ])
+      info(fornecedoresBucket, name, note)..code = code,
   ];
 
   final received = stamped(

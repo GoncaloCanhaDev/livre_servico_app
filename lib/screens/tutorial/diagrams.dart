@@ -1518,6 +1518,15 @@ class _InfoDiagram extends StatelessWidget {
             ),
           ),
         ),
+        _gap,
+        const _Box(
+          marker: 5,
+          child: _Line(
+            'Fornecedores · Bebidas Atlântico',
+            icon: Icons.local_shipping,
+            trailing: _Field('118702', width: 60),
+          ),
+        ),
       ],
     );
   }

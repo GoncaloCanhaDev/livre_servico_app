@@ -409,7 +409,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'informacoes',
     title: 'Informações',
-    version: 1,
+    version: 2,
     steps: [
       TutorialStep(
         icon: Icons.info_outline,
@@ -423,6 +423,9 @@ const tutorialSections = [
           'Contactos Úteis, por grupo: toque em ligar, WhatsApp ou email.',
           'Toque sem largar numa entrada para a editar, afixar no topo, '
               'partilhar ou apagar.',
+          'Fornecedores: a lista dos fornecedores com os seus códigos. '
+              'Procure pelo nome ou pelo código e toque no ícone ao lado para '
+              'copiar o código.',
         ],
       ),
     ],
