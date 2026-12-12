@@ -107,13 +107,7 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
   }
 
   Future<void> _startPartial() async {
-    final p = _p!;
-    if (p.done) {
-      // Every gôndola keeps the whole's names.
-      markGondola(p, p.gondolas.first.item, true, p.doneByNames, p.doneAt!);
-    } else {
-      p.partial = true;
-    }
+    _p!.partial = true;
     await _save();
   }
 
@@ -310,7 +304,9 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
                       onPressed: _clear,
                       child: const Text('Por fazer'),
                     ),
-                  if (!p.partial && p.gondolas.length > 1)
+                  if (state == PlanogramaState.porFazer &&
+                      !p.partial &&
+                      p.gondolas.length > 1)
                     OutlinedButton(
                       onPressed: _startPartial,
                       child: const Text('Parcialmente feito'),

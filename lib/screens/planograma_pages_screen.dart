@@ -145,8 +145,8 @@ class _PlanogramaPagesScreenState extends State<PlanogramaPagesScreen> {
   }
 }
 
-/// [pages] of [pdf], one under the other, each the width of the screen.
-/// Pinch to zoom.
+/// [pages] of [pdf]: a gôndola's, fitting the screen (pinch to zoom), or
+/// the whole PDF in pdfrx's viewer.
 class _PdfPages extends StatefulWidget {
   const _PdfPages({required this.pdf, required this.pages});
 
@@ -193,20 +193,31 @@ class _PdfPagesState extends State<_PdfPages> {
       return const Center(child: Text('Não foi possível abrir o PDF.'));
     }
     if (doc == null) return const Center(child: CircularProgressIndicator());
+    final shown = [
+      for (final n in widget.pages)
+        if (n <= doc.pages.length) n,
+    ];
+    if (shown.length == doc.pages.length) {
+      // The whole PDF: pdfrx's viewer scrolls and zooms it.
+      return PdfViewer.data(
+        widget.pdf,
+        sourceName: 'planograma.pdf',
+        useProgressiveLoading: false,
+        params: PdfViewerParams(backgroundColor: context.backdrop),
+      );
+    }
+    // A gôndola's page or two, fitting the screen; pinch to zoom.
     return InteractiveViewer(
       maxScale: 6,
-      child: ListView(
-        padding: const EdgeInsets.all(8),
+      child: Column(
         children: [
-          for (final n in widget.pages)
-            if (n <= doc.pages.length)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AspectRatio(
-                  aspectRatio: doc.pages[n - 1].width / doc.pages[n - 1].height,
-                  child: PdfPageView(document: doc, pageNumber: n),
-                ),
+          for (final n in shown)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: PdfPageView(document: doc, pageNumber: n),
               ),
+            ),
         ],
       ),
     );

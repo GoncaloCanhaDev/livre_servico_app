@@ -53,6 +53,8 @@ void main() {
     await tapAndSettle(tester, find.text('Alguém'));
     await tapAndSettle(tester, find.text('Confirmar (1)'));
     expect(planogramaState(await saved(tester)), PlanogramaState.feito);
+    // Done as a whole: back to Por fazer first to do it gôndola by gôndola.
+    expect(find.text('Parcialmente feito'), findsNothing);
 
     await tapAndSettle(tester, find.text('Por fazer'));
     await tapAndSettle(tester, find.text('Parcialmente feito'));

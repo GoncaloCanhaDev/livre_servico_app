@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.122.1] — 2026-12-12
+
+### Fixed
+
+- Planogramas: "Parcialmente feito" is offered only while a planograma is por fazer (on a done one it turned straight back into done); the whole PDF opens in pdfrx's viewer, and a gôndola's pages fit the screen, so scrolling and zooming no longer fight.
+
 ## [0.122.0] — 2026-12-12
 
 ### Added
