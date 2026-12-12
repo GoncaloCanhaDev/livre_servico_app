@@ -373,12 +373,12 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 }
 
 /// Where a [kind] that [MapaItemKind.snapsToGondola], turned [turns],
-/// lands when placed around the point ([cx], [cy]) (in cells): at the
+/// lands when placed around the point ([cx], [cy]) (in cells): across the
 /// front of the nearest gôndola or meia gôndola whose front it is within
-/// 1,5 m of, centred along it (a palete across the front, half under the
-/// gôndola; a meia palete touching it from outside), with the
-/// [nudgeX]/[nudgeY] that put its real-size drawing exactly there; null
-/// with no gôndola there.
+/// 1,5 m of, half under it, at the snap point nearest [cx]/[cy] along it
+/// ([gondolaSlots]: a palete centred on each 2 m, a meia palete on each
+/// metre, so two fit a gôndola), with the [nudgeX]/[nudgeY] that put its
+/// real-size drawing exactly there; null with no gôndola there.
 ({CellRect rect, double nudgeX, double nudgeY})? snapToGondola(
   MapaItemKind kind,
   int turns,
@@ -388,10 +388,7 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
 ) {
   if (!kind.snapsToGondola) return null;
   final odd = turns.isOdd;
-  // Its real size and its cells, along x and y.
-  final ex = (odd ? kind.real.d : kind.real.w) / mapaCellMeters;
-  final ey = (odd ? kind.real.w : kind.real.d) / mapaCellMeters;
-  final halfIn = kind == MapaItemKind.palete;
+  // Its cells along x and y.
   final fw = odd ? kind.d : kind.w;
   final fh = odd ? kind.w : kind.d;
   ({CellRect rect, double nudgeX, double nudgeY})? best;
@@ -418,29 +415,15 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
     if (distance < 0 || distance > 3) continue;
     if (distance.abs() >= bestDistance) continue;
     bestDistance = distance.abs();
-    final mid = (a0 + a1) / 2;
-    // A palete's middle on the front edge, half in; a meia palete's back
-    // on it.
-    final reach = halfIn ? 0.0 : (vertical ? ey : ex) / 2;
-    final (tx, ty) = vertical
-        ? (mid, front + out * reach)
-        : (front + out * reach, mid);
+    final slot = gondolaSlots(
+      kind,
+      a0,
+      a1,
+    ).reduce((a, b) => (a - along).abs() <= (b - along).abs() ? a : b);
+    // Its middle on the front edge: half under the gôndola.
+    final (tx, ty) = vertical ? (slot, front) : (front, slot);
     var x0 = (tx - fw / 2).round();
     var y0 = (ty - fh / 2).round();
-    if (!halfIn) {
-      // A meia palete's cells never on the gôndola's.
-      final f = front.round();
-      switch (t) {
-        case 0:
-          y0 = math.max(y0, f);
-        case 2:
-          y0 = math.min(y0, f - fh);
-        case 1:
-          x0 = math.min(x0, f - fw);
-        default:
-          x0 = math.max(x0, f);
-      }
-    }
     x0 = x0.clamp(0, mapaCols - fw);
     y0 = y0.clamp(0, mapaRows - fh);
     best = (
@@ -450,6 +433,17 @@ CellRect cellRectBetween(int x1, int y1, int x2, int y2) {
     );
   }
   return best;
+}
+
+/// The snap points (in cells) along a gôndola's front from [a0] to [a1]
+/// for a [kind] that [MapaItemKind.snapsToGondola]: the middle of each
+/// 2 m for a palete, of each metre for a meia palete (two in a gôndola,
+/// one in a meia gôndola); a shorter one, its middle.
+List<double> gondolaSlots(MapaItemKind kind, double a0, double a1) {
+  final segment = (kind == MapaItemKind.palete ? 2.0 : 1.0) / mapaCellMeters;
+  final n = math.max(1, ((a1 - a0) / segment + 1e-9).floor());
+  final start = (a0 + a1) / 2 - n * segment / 2;
+  return [for (var k = 0; k < n; k++) start + segment * (k + 0.5)];
 }
 
 /// Whether [r] lies wholly in [box].

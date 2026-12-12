@@ -334,9 +334,9 @@ multi-tenant product.
   (`_group`) that moves together (`_Gesture.group`, `groupDelta`), each one undone in one step;
   there a one-finger drag no longer pans (two fingers, the middle button). Items never overlap, but a palete or meia palete may stand in a gôndola's cells
   (`canShareCells`, `sitsInGondola`; drawn under it, `drawOrder`). A gôndola is 2 m, a meia
-  gôndola 1 m. A palete or meia palete placed within 1,5 m in front of one snaps to its
-  front, centred (`snapToGondola`): a palete across it, half under the gôndola, a meia palete
-  touching it from outside; off the 50 cm grid, its drawing keeps `MapaItem.nudgeX`/`nudgeY` (cells
+  gôndola 1 m. A palete or meia palete placed within 1,5 m in front of one snaps across its
+  front, half under it (`snapToGondola`), at the snap point nearest along it (`gondolaSlots`: a
+  palete in the middle of each 2 m, a meia palete of each metre, so two fit a gôndola); off the 50 cm grid, its drawing keeps `MapaItem.nudgeX`/`nudgeY` (cells
   from the middle of its own), cleared when it is moved, turned or resized by hand. "Ajustar à grelha" (`MapaItem.fitsGrid`, the
   floating button beside ↻ or the S key) draws a real-size item filling its cells. Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A

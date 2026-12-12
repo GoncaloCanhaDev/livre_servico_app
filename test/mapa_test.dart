@@ -328,10 +328,10 @@ void main() {
         final g = gondola(20, 20, turns);
         // A point a metre out of its front.
         final (px, py) = switch (turns) {
-          0 => (22.0, 23.0),
-          1 => (18.0, 22.0),
-          2 => (22.0, 18.0),
-          _ => (23.0, 22.0),
+          0 => (21.6, 23.0),
+          1 => (18.0, 21.6),
+          2 => (21.6, 18.0),
+          _ => (23.0, 21.6),
         };
         for (final kind in [MapaItemKind.palete, MapaItemKind.meiaPalete]) {
           for (final own in [0, 1]) {
@@ -343,30 +343,53 @@ void main() {
               g.w.toDouble(),
               g.h.toDouble(),
             );
-            if (kind == MapaItemKind.palete) {
-              // Its middle on the front edge: half under the gôndola.
-              final across = switch (turns) {
-                0 => d.center.dy - gr.bottom,
-                1 => d.center.dx - gr.left,
-                2 => d.center.dy - gr.top,
-                _ => d.center.dx - gr.right,
-              };
-              expect(across, closeTo(0, 1e-9), reason: '$kind $turns $own');
-            } else {
-              // A meia palete touches the front from outside.
-              final touching = switch (turns) {
-                0 => d.top - gr.bottom,
-                1 => gr.left - d.right,
-                2 => gr.top - d.bottom,
-                _ => d.left - gr.right,
-              };
-              expect(touching, closeTo(0, 1e-9), reason: '$kind $turns $own');
-              expect(rectsOverlap(s.rect, g.rect), isFalse);
-            }
-            expect(turns.isEven ? d.center.dx : d.center.dy, closeTo(22, 1e-9));
+            // Its middle on the front edge: half under the gôndola.
+            final across = switch (turns) {
+              0 => d.center.dy - gr.bottom,
+              1 => d.center.dx - gr.left,
+              2 => d.center.dy - gr.top,
+              _ => d.center.dx - gr.right,
+            };
+            expect(across, closeTo(0, 1e-9), reason: '$kind $turns $own');
+            // A palete in the middle; a meia palete on the half pointed at
+            // (the gôndola runs 20..24 along).
+            expect(
+              turns.isEven ? d.center.dx : d.center.dy,
+              closeTo(kind == MapaItemKind.palete ? 22 : 21, 1e-9),
+            );
           }
         }
       }
+    });
+
+    test('two meias paletes fit a gôndola, one a meia gôndola', () {
+      final g = gondola(10, 10, 0);
+      double centreAt(double x, [MapaItem? on]) {
+        final s = snapToGondola(MapaItemKind.meiaPalete, 0, x, 12, [on ?? g])!;
+        return s.rect.x + s.rect.w / 2 + s.nudgeX;
+      }
+
+      expect(centreAt(10.2), closeTo(11, 1e-9));
+      expect(centreAt(11.9), closeTo(11, 1e-9));
+      expect(centreAt(12.1), closeTo(13, 1e-9));
+      expect(centreAt(13.8), closeTo(13, 1e-9));
+      final left = snapToGondola(MapaItemKind.meiaPalete, 0, 11, 12, [g])!;
+      final right = snapToGondola(MapaItemKind.meiaPalete, 0, 13, 12, [g])!;
+      expect(rectsOverlap(left.rect, right.rect), isFalse);
+
+      final half = MapaItem.placed(MapaItemKind.meiaGondola, 10, 10);
+      expect(centreAt(10.2, half), closeTo(11, 1e-9));
+      expect(centreAt(11.8, half), closeTo(11, 1e-9));
+    });
+
+    test('snap points along a run of gôndolas', () {
+      // 12 m: a meia palete on each metre, a palete on each 2 m.
+      expect(gondolaSlots(MapaItemKind.meiaPalete, 0, 24).length, 12);
+      expect(gondolaSlots(MapaItemKind.palete, 0, 24), [
+        for (var k = 0; k < 6; k++) 2.0 + 4 * k,
+      ]);
+      // Shorter than 2 m: a palete in its middle.
+      expect(gondolaSlots(MapaItemKind.palete, 0, 2), [1.0]);
     });
 
     test('only near the front, and only paletes', () {

@@ -13,8 +13,8 @@ const releaseNotes = <ReleaseNote>[
           'refrigerado tem o tamanho de uma gôndola). As já desenhadas ficam '
           'como estão.',
       'Mapa da loja: ao colocar uma palete à frente de uma gôndola, ela fica '
-          'a meio da frente da gôndola, metade por baixo dela; uma meia palete '
-          'encosta-se à frente. Sempre ao centro.',
+          'a meio da frente da gôndola, metade por baixo dela, ao centro. As '
+          'meias paletes também, uma em cada metade da gôndola: cabem duas.',
     ],
   ),
   (

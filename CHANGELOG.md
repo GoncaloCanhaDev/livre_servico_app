@@ -7,6 +7,14 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.117.3] — 2026-12-12
+
+### Changed
+- A meia palete snapped to a gôndola sits half under it too, like a palete, but at one of
+  two snap points, the middle of each half, so two fit a gôndola (one, centred, a meia
+  gôndola; `gondolaSlots`: a meia palete every metre, a palete every 2 m along a longer run).
+  Undoes 0.117.2's meia palete touching the front. The release note and the tutorial say so.
+
 ## [0.117.2] — 2026-12-12
 
 ### Fixed
