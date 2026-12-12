@@ -32,7 +32,7 @@ enum MapaItemKind {
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
   ilha('Ilha', 5, 4, (w: 2.4, d: 1.6), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
-  mural('Mural refrigerado', 2, 2, (w: 1.0, d: 0.9)),
+  mural('Mural refrigerado', 2, 1, (w: 1.0, d: 0.5)),
   caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
   porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
   coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
@@ -70,6 +70,11 @@ enum MapaItemKind {
 
   /// A gôndola, whole or half.
   bool get isGondola => this == gondola || this == meiaGondola;
+
+  /// Whether it faces one way (a gôndola's front, a mural's or an arca's
+  /// side for the customers, a door's opening), shown by an arrow while
+  /// placing; a palete, an ilha or a coluna is the same all round.
+  bool get hasFront => !const {coluna, palete, meiaPalete, ilha}.contains(this);
 
   /// Whether it may stand in a gôndola's cells, as a planograma sometimes
   /// asks (a meia palete on the gôndola's floor): drawn under it.

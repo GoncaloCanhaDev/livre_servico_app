@@ -899,6 +899,7 @@ class _MapaScreenState extends State<MapaScreen> {
                               except: moving ? sel : null,
                               kind: ghostKind,
                             ),
+                        ghostArrow: _placingMode,
                         wallPreview: _wallPreview,
                       ),
                     ),

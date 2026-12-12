@@ -325,7 +325,8 @@ multi-tenant product.
   palette; paper in the light theme, a blueprint in the dark one); tests find points with
   `MapaScreen.debugCellToGlobal`. "Editar planta" (level 3+, `StoreAccess.canEditMapa`,
   app-side): Ver, Parede, Colocar (its ghost follows the mouse, or shows under the finger),
-  Mover (drag, ◢ corner to resize, name), Rodar while placing or moving, mid-drag too (the
+  Mover (drag, ◢ corner to resize, name), Rodar while placing or moving (placing, an arrow shows the front of a kind that
+  `hasFront`), mid-drag too (the
   floating ↻, the R key, the right mouse button: `_rotateNow`), Apagar
   and Desfazer (this visit's changes). Items never overlap, but a meia palete may stand in a gôndola's cells
   (`canShareCells`; drawn under it, `drawOrder`). "Ajustar à grelha" (`MapaItem.fitsGrid`, the

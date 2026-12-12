@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.115.0] — 2026-12-12
+
+### Added
+- Mapa da loja: while placing, the ghost shows an arrow out of its front (`ghostArrow`,
+  `_drawFrontArrow`) for the kinds that face one way (`MapaItemKind.hasFront`: not the ilha,
+  coluna, palete or meia palete).
+
+### Changed
+- The mural refrigerado is a gôndola's size, 1 × 0,5 m in 2 × 1 cells (was 1 × 0,9 m in
+  2 × 2); murals already drawn keep their cells. The demo's murals are one cell deep.
+
 ## [0.114.1] — 2026-12-12
 
 ### Fixed

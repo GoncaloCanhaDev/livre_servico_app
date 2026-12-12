@@ -216,6 +216,7 @@ class _PlanPainter extends CustomPainter {
     this.ghostTurns = 0,
     this.ghostFitsGrid = false,
     this.ghostOk = true,
+    this.ghostArrow = false,
     this.wallPreview,
   });
 
@@ -241,6 +242,10 @@ class _PlanPainter extends CustomPainter {
   /// The moved item's [MapaItem.fitsGrid].
   final bool ghostFitsGrid;
   final bool ghostOk;
+
+  /// Points out of the ghost's front (placing only, a kind that
+  /// [MapaItemKind.hasFront]).
+  final bool ghostArrow;
   final WallLine? wallPreview;
 
   static const _wallWidth = _cell * 0.32;
@@ -275,6 +280,40 @@ class _PlanPainter extends CustomPainter {
       paper: colors.paper,
       wallWidth: _wallWidth,
       realSize: realSize,
+    );
+    canvas.restore();
+  }
+
+  /// An arrow out of the middle of [cells]' front edge (the bottom at 0
+  /// turns, turned [ghostTurns]), a cell long, in [color].
+  void _drawFrontArrow(Canvas canvas, CellRect cells, Color color) {
+    final r = _rect(cells);
+    final depth = ghostTurns.isOdd ? r.width : r.height;
+    // Thick enough to see zoomed out, never wider than the cell.
+    final width = math.min(_cell * 0.35, math.max(_cell * 0.12, 2.5 / zoom));
+    final start = depth / 2 + _cell * 0.2;
+    final length = _cell * 1.2;
+    final head = _cell * 0.45;
+    canvas
+      ..save()
+      ..translate(r.center.dx, r.center.dy)
+      ..rotate(ghostTurns * math.pi / 2);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(0, start),
+      Offset(0, start + length - head * 0.6),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-head * 0.7, start + length - head)
+        ..lineTo(head * 0.7, start + length - head)
+        ..lineTo(0, start + length)
+        ..close(),
+      Paint()..color = color,
     );
     canvas.restore();
   }
@@ -458,6 +497,7 @@ class _PlanPainter extends CustomPainter {
         stroke * 1.5,
         realSize: drawnAtRealSize(kind, g, fitsGrid: ghostFitsGrid),
       );
+      if (ghostArrow && kind.hasFront) _drawFrontArrow(canvas, g, tint);
     }
 
     if (wallPreview case final w?) {

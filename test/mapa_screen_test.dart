@@ -192,6 +192,41 @@ void main() {
     expect(at(502, 501), before);
   });
 
+  testWidgets('placing shows an arrow out of the front; moving does not', (
+    tester,
+  ) async {
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.gondola, 2, 2),
+      ),
+    );
+    await openMap(tester);
+    dynamic painter() =>
+        tester.widget<CustomPaint>(find.byKey(const Key('mapaCanvas'))).painter;
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tapAndSettle(tester, find.text('Mural refrigerado'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: at(10, 10));
+    await mouse.moveTo(at(10, 8));
+    await tester.pump();
+    expect(painter().ghostKind, MapaItemKind.mural);
+    expect(painter().ghostArrow, isTrue);
+
+    await tapAndSettle(tester, find.text('Mover'));
+    final g = await tester.startGesture(at(3, 2.5));
+    await g.moveTo(at(5, 4.5));
+    await tester.pump();
+    await g.moveTo(at(6, 5.5));
+    await tester.pump();
+    expect(painter().ghostKind, MapaItemKind.gondola);
+    expect(painter().ghostArrow, isFalse);
+    await g.up();
+    await settle(tester);
+  });
+
   testWidgets('the middle button moves the plan and never places', (
     tester,
   ) async {

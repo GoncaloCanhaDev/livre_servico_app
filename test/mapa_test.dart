@@ -144,9 +144,13 @@ void main() {
     expect(itemSizeText(arca..rect = (x: 0, y: 0, w: 8, h: 2)), '4 × 1 m');
     expect(arca.realSize, isFalse);
     expect(MapaItemKind.gondola.offGrid, isFalse);
-    expect(MapaItemKind.mural.offGrid, isTrue);
-    // As long as a gôndola module.
-    expect(kindSizeText(MapaItemKind.mural), '1 × 0,9 m');
+    // The size of a gôndola module.
+    expect(MapaItemKind.mural.offGrid, isFalse);
+    expect(kindSizeText(MapaItemKind.mural), '1 × 0,5 m');
+    expect(
+      (MapaItemKind.mural.w, MapaItemKind.mural.d),
+      (MapaItemKind.gondola.w, MapaItemKind.gondola.d),
+    );
     expect(kindSizeText(MapaItemKind.caixa), '2,4 × 1 m');
     expect(MapaItemKind.gondola.resizable, isTrue);
     expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 1 m');
@@ -224,5 +228,20 @@ void main() {
     expect(gridStep(1.6), (step: 10, strong: 20));
     expect(gridStep(0.4), (step: 20, strong: 100));
     expect(gridStep(0.01), (step: 200, strong: 600));
+  });
+
+  test('the kinds that face one way', () {
+    expect(
+      [
+        for (final k in MapaItemKind.values)
+          if (!k.hasFront) k,
+      ],
+      [
+        MapaItemKind.ilha,
+        MapaItemKind.coluna,
+        MapaItemKind.palete,
+        MapaItemKind.meiaPalete,
+      ],
+    );
   });
 }

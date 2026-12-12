@@ -500,7 +500,7 @@ Future<String> seedDemo({DateTime? now}) async {
   final mapaItems = [
     item(
       MapaItemKind.mural,
-      (x: 4, y: 2, w: 18, h: 2),
+      (x: 4, y: 2, w: 18, h: 1),
       name: 'Mural Lacticínios',
       planogramas: [feito('Iogurtes', 'Sofia Almeida', 4)],
     ),
@@ -508,7 +508,7 @@ Future<String> seedDemo({DateTime? now}) async {
       x: 24,
       y: 2,
       w: 20,
-      h: 2,
+      h: 1,
     ), name: 'Mural Charcutaria'),
     ...gondolas(8, 'Corredor 1 · Mercearia', [
       feito('Massas', 'Inês Rodrigues', 3),
