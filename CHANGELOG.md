@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.116.1] — 2026-12-12
+
+### Changed
+- The presentation page's features also list the Mapa da loja and Informações with the
+  fornecedores.
+
 ## [0.116.0] — 2026-12-12
 
 ### Added

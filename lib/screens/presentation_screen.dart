@@ -439,6 +439,17 @@ class _Features extends StatelessWidget {
       'Avisos',
       'Uma mensagem para a equipa ou para uma pessoa, com "Visto".',
     ),
+    (
+      Icons.map_outlined,
+      'Mapa da loja',
+      'A planta da loja com gôndolas, murais e paletes, e os planogramas '
+          'feitos e por fazer.',
+    ),
+    (
+      Icons.info_outline,
+      'Informações e fornecedores',
+      'Protocolos, contactos úteis e os fornecedores com os seus códigos.',
+    ),
   ];
 
   @override

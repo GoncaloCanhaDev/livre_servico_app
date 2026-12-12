@@ -26,6 +26,10 @@ void main() {
     expect(find.text('Experimentar a demo'), findsWidgets);
     expect(find.text('Criar conta'), findsWidgets);
     expect(find.text('Entrar'), findsWidgets);
+    for (final feature in ['Mapa da loja', 'Informações e fornecedores']) {
+      await scrollTo(tester, find.text(feature));
+      expect(find.text(feature), findsOneWidget);
+    }
     await scrollTo(tester, find.textContaining('não oficial'));
     expect(find.textContaining('não oficial'), findsOneWidget);
   });
