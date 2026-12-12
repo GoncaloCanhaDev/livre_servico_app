@@ -31,6 +31,8 @@ enum MapaItemKind {
   meiaGondola('Meia gôndola', 2, 1, (w: 1.0, d: 0.5), fixed: true),
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
   ilha('Ilha', 6, 4, (w: 2.9, d: 1.6), fixed: true),
+  // A long, narrow ilha, about 4 × 1 m; resized to the store's own.
+  ilhaLonga('Ilha longa', 8, 2, (w: 4.0, d: 1.0)),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
   mural('Mural refrigerado', 4, 1, (w: 2.0, d: 0.5)),
   // A mural refrigerado the size of a topo, at the end of an aisle.
@@ -81,10 +83,16 @@ enum MapaItemKind {
 
   /// Whether it faces one way (a gôndola's front, a mural's or an arca's
   /// side for the customers, a door's opening), shown by an arrow while
-  /// placing; a palete, an ilha, a coluna or an expositor is the same all
-  /// round.
-  bool get hasFront =>
-      !const {coluna, palete, meiaPalete, ilha, expositor}.contains(this);
+  /// placing; a palete, an ilha (long or not), a coluna or an expositor is
+  /// the same all round.
+  bool get hasFront => !const {
+    coluna,
+    palete,
+    meiaPalete,
+    ilha,
+    ilhaLonga,
+    expositor,
+  }.contains(this);
 
   /// Whether it may stand in a gôndola's cells, as a planograma sometimes
   /// asks (a meia palete on the gôndola's floor) and as a palete snapped to

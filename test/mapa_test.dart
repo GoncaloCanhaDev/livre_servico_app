@@ -109,6 +109,11 @@ void main() {
     expect(itemSizeText(ilha..fitsGrid = true), '3 × 2 m');
     expect(MapaItem.fromJson(ilha.toJson()).fitsGrid, isTrue);
     expect(MapaItem.fromJson({'kind': 'ilha'}).fitsGrid, isFalse);
+    // The ilha longa, 4 × 1 m, fills its cells and can be resized.
+    final longa = MapaItem.placed(MapaItemKind.ilhaLonga, 0, 0);
+    expect(longa.rect, (x: 0, y: 0, w: 8, h: 2));
+    expect(itemSizeText(longa), '4 × 1 m');
+    expect(MapaItemKind.ilhaLonga.resizable, isTrue);
   });
 
   test('plan bounds, sizes and a new item', () {
@@ -252,6 +257,7 @@ void main() {
       ],
       [
         MapaItemKind.ilha,
+        MapaItemKind.ilhaLonga,
         MapaItemKind.coluna,
         MapaItemKind.palete,
         MapaItemKind.meiaPalete,
