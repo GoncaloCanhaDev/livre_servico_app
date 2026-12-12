@@ -33,17 +33,18 @@ class _PlanColors {
       : (Colors.green.shade200, Colors.green.shade900);
 
   /// The fill and outline of [item] (by its planogramas, then its kind).
-  (Color, Color) of(MapaItem item) => switch (itemState(item)) {
-    ItemState.porFazer => (
-      dark ? const Color(0xFF4A3215) : Colors.orange.shade100,
-      dark ? Colors.orange.shade300 : Colors.orange.shade800,
-    ),
-    ItemState.feito => (
-      dark ? const Color(0xFF1E3D24) : Colors.green.shade100,
-      dark ? Colors.green.shade300 : Colors.green.shade700,
-    ),
-    ItemState.empty => kindColors(item.kind),
-  };
+  (Color, Color) of(MapaItem item, List<MapaPlanograma> pdf) =>
+      switch (itemState(item, pdf: pdf)) {
+        ItemState.porFazer => (
+          dark ? const Color(0xFF4A3215) : Colors.orange.shade100,
+          dark ? Colors.orange.shade300 : Colors.orange.shade800,
+        ),
+        ItemState.feito => (
+          dark ? const Color(0xFF1E3D24) : Colors.green.shade100,
+          dark ? Colors.green.shade300 : Colors.green.shade700,
+        ),
+        ItemState.empty => kindColors(item.kind),
+      };
 
   (Color, Color) kindColors(MapaItemKind kind) => switch (kind) {
     MapaItemKind.arca ||
@@ -216,6 +217,7 @@ class _PlanPainter extends CustomPainter {
     required this.zoom,
     required this.pan,
     required this.labelOf,
+    required this.pdfOf,
     this.selected,
     this.hidden,
     this.hovered,
@@ -238,6 +240,9 @@ class _PlanPainter extends CustomPainter {
   final List<MapaItem> items;
   final List<MapaParede> walls;
   final _PlanColors colors;
+
+  /// The PDF planogramas an item is in, for its colour.
+  final List<MapaPlanograma> Function(String uuid) pdfOf;
   final double zoom;
   final Offset pan;
   final String? Function(MapaItem) labelOf;
@@ -465,7 +470,7 @@ class _PlanPainter extends CustomPainter {
           ? (badFill, colors.bad)
           : hover
           ? colors.hover
-          : colors.of(i);
+          : colors.of(i, pdfOf(i.syncUuid));
       _drawItem(
         canvas,
         i.kind,

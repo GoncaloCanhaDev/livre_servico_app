@@ -364,12 +364,13 @@ class _NameDialogState extends State<_NameDialog> {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.items});
+  const _Summary({required this.items, required this.pdf});
   final List<MapaItem> items;
+  final List<MapaPlanograma> pdf;
 
   @override
   Widget build(BuildContext context) {
-    final s = mapaSummary(items);
+    final s = mapaSummary(items, pdf: pdf);
     Widget item(String text, {bool warn = false}) => Text(
       text,
       style: TextStyle(
@@ -425,7 +426,12 @@ class _Summary extends StatelessWidget {
 
 /// The items that hold planogramas, as a list: easier on a small phone.
 class _ItemList extends StatelessWidget {
-  const _ItemList({required this.items, required this.onOpen});
+  const _ItemList({
+    required this.items,
+    required this.pdfOf,
+    required this.onOpen,
+  });
+  final List<MapaPlanograma> Function(String uuid) pdfOf;
   final List<MapaItem> items;
   final ValueChanged<MapaItem> onOpen;
 
@@ -448,26 +454,27 @@ class _ItemList extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         children: [
           for (final i in shown)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: itemStateColors(context, itemState(i)).$1,
-                  child: Icon(switch (itemState(i)) {
-                    ItemState.empty => Icons.crop_square,
-                    ItemState.porFazer => Icons.pending_outlined,
-                    ItemState.feito => Icons.check,
-                  }, color: itemStateColors(context, itemState(i)).$2),
+            if (itemState(i, pdf: pdfOf(i.syncUuid)) case final state)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: itemStateColors(context, state).$1,
+                    child: Icon(switch (state) {
+                      ItemState.empty => Icons.crop_square,
+                      ItemState.porFazer => Icons.pending_outlined,
+                      ItemState.feito => Icons.check,
+                    }, color: itemStateColors(context, state).$2),
+                  ),
+                  title: Text(
+                    i.title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(itemLine(i)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => onOpen(i),
                 ),
-                title: Text(
-                  i.title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(itemLine(i)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onOpen(i),
               ),
-            ),
         ],
       ),
     );

@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/mapa.dart';
+import '../models/mapa_planograma.dart';
 import '../services/account_service.dart';
+import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
 import '../theme.dart';
 import 'mapa_item_screen.dart';
@@ -60,6 +62,9 @@ class MapaScreen extends StatefulWidget {
 class _MapaScreenState extends State<MapaScreen> {
   List<MapaItem>? _items;
   List<MapaParede> _walls = const [];
+
+  /// The PDF planogramas ([MapaPlanograma]), for the items' colours.
+  List<MapaPlanograma> _planogramas = const [];
   bool _editing = false;
   bool _asList = false;
   _Tool _tool = _Tool.ver;
@@ -134,11 +139,13 @@ class _MapaScreenState extends State<MapaScreen> {
     MapaService.instance.dropOldZones();
     _load();
     MapaService.instance.addListener(_load);
+    MapaPlanogramaService.instance.addListener(_load);
   }
 
   @override
   void dispose() {
     MapaService.instance.removeListener(_load);
+    MapaPlanogramaService.instance.removeListener(_load);
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
     if (MapaScreen.debugCellToGlobal == _cellToGlobal) {
       MapaScreen.debugCellToGlobal = null;
@@ -149,10 +156,12 @@ class _MapaScreenState extends State<MapaScreen> {
   Future<void> _load() async {
     final items = await MapaService.instance.items();
     final walls = await MapaService.instance.walls();
+    final planogramas = await MapaPlanogramaService.instance.all();
     if (!mounted) return;
     setState(() {
       _items = items;
       _walls = walls;
+      _planogramas = planogramas;
       if (_selected != null && !items.any((i) => i.syncUuid == _selected)) {
         _selected = null;
       }
@@ -167,6 +176,9 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   bool get _canEdit => AccountService.instance.access.canEditMapa;
+
+  /// The PDF planogramas the item [uuid] is in.
+  List<MapaPlanograma> _pdfOf(String uuid) => planogramasOf(uuid, _planogramas);
 
   List<MapaItem> get _itemsNow => _items ?? const [];
 
@@ -1005,7 +1017,7 @@ class _MapaScreenState extends State<MapaScreen> {
           child: items == null
               ? const Center(child: CircularProgressIndicator())
               : _asList
-              ? _ItemList(items: items, onOpen: _open)
+              ? _ItemList(items: items, pdfOf: _pdfOf, onOpen: _open)
               : Column(
                   children: [
                     if (_editing)
@@ -1062,7 +1074,7 @@ class _MapaScreenState extends State<MapaScreen> {
                         onDelete: _deleteItem,
                       )
                     else if (!_editing)
-                      _Summary(items: items),
+                      _Summary(items: items, pdf: _planogramas),
                   ],
                 ),
         ),
@@ -1121,6 +1133,7 @@ class _MapaScreenState extends State<MapaScreen> {
                         zoom: _zoom,
                         pan: _pan,
                         labelOf: _labelOf,
+                        pdfOf: _pdfOf,
                         selected: _editing && _tool == _Tool.mover
                             ? _selected
                             : null,

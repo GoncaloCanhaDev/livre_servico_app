@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/models/mapa.dart';
+import 'package:livre_servico_app/models/mapa_planograma.dart';
 
 MapaItem _item(CellRect r, {List<Planograma> p = const []}) => MapaItem()
   ..rect = r
@@ -432,6 +433,52 @@ void main() {
         ..remove('nudgeX')
         ..remove('nudgeY');
       expect(MapaItem.fromJson(old).nudgeX, 0);
+    });
+  });
+
+  group('PDF planogramas', () {
+    MapaPlanograma pdf(List<String> items) =>
+        MapaPlanograma()
+          ..gondolas = [for (final i in items) PlanogramaGondola(item: i)];
+    MapaItem item(String uuid) =>
+        _item((x: 0, y: 0, w: 4, h: 1))..syncUuid = uuid;
+    final at = DateTime(2026, 12, 12);
+
+    test('an item with only a PDF planograma por fazer is orange', () {
+      expect(
+        itemState(
+          item('a'),
+          pdf: [
+            pdf(['a']),
+          ],
+        ),
+        ItemState.porFazer,
+      );
+    });
+
+    test('in two PDF planogramas, one not done keeps it orange', () {
+      final a = pdf(['a']);
+      final b = pdf(['a', 'b']);
+      markWhole(a, ['Ana'], at);
+      expect(itemState(item('a'), pdf: [a, b]), ItemState.porFazer);
+      markWhole(b, ['Ana'], at);
+      expect(itemState(item('a'), pdf: [a, b]), ItemState.feito);
+    });
+
+    test('partly done: its own gôndola done is enough', () {
+      final p = pdf(['a', 'b']);
+      markGondola(p, 'a', true, ['Ana'], at);
+      expect(itemState(item('a'), pdf: [p]), ItemState.feito);
+      expect(itemState(item('b'), pdf: [p]), ItemState.porFazer);
+    });
+
+    test('the totals count a PDF planograma once, whatever its gôndolas', () {
+      final p = pdf(['a', 'b', 'c']);
+      final done = pdf(['a']);
+      markWhole(done, ['Ana'], at);
+      final s = mapaSummary([item('a'), item('b'), item('c')], pdf: [p, done]);
+      expect(s.porFazer, 1);
+      expect(s.feitos, 1);
     });
   });
 }

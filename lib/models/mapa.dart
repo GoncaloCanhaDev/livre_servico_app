@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'local_row.dart';
+import 'mapa_planograma.dart';
 
 /// The Mapa da loja is a floor plan on a grid of [mapaCols] × [mapaRows]
 /// cells of [mapaCellMeters] each (300 × 300 m; 80 × 60 m before
@@ -642,16 +643,29 @@ enum ItemState {
   feito,
 }
 
-ItemState itemState(MapaItem i) => i.planogramas.isEmpty
+/// By its typed planogramas and the PDF ones it is in ([pdf], see
+/// [planogramasOf]): orange while any is por fazer for it.
+ItemState itemState(MapaItem i, {Iterable<MapaPlanograma> pdf = const []}) =>
+    i.planogramas.isEmpty && pdf.isEmpty
     ? ItemState.empty
-    : i.planogramasPorFazer > 0
+    : i.planogramasPorFazer > 0 || pdf.any((p) => !gondolaDone(p, i.syncUuid))
     ? ItemState.porFazer
     : ItemState.feito;
 
 /// The whole plan's totals, shown under it.
 ({int porFazer, int feitos, int expositores, int paletes, int meiasPaletes})
-mapaSummary(Iterable<MapaItem> items) {
+mapaSummary(
+  Iterable<MapaItem> items, {
+  Iterable<MapaPlanograma> pdf = const [],
+}) {
   var porFazer = 0, feitos = 0, expositores = 0, paletes = 0, meias = 0;
+  for (final p in pdf) {
+    if (planogramaState(p) == PlanogramaState.feito) {
+      feitos++;
+    } else {
+      porFazer++;
+    }
+  }
   for (final i in items) {
     porFazer += i.planogramasPorFazer;
     feitos += i.planogramas.length - i.planogramasPorFazer;
