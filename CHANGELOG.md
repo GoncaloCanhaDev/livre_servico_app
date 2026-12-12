@@ -7,6 +7,20 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.110.0] — 2026-12-12
+
+### Added
+
+- Mapa da loja: "Ajustar à grelha" in Mover's selection bar, for the kinds made in one size:
+  the item fills its cells instead of being drawn at its real size (`MapaItem.fitsGrid`,
+  `realSize`; Desfazer undoes it; "Tamanho real" turns it back).
+
+### Changed
+
+- Mapa da loja: the ilha is four paletes, 2,4 × 1,6 m (`real`, 5 × 4 cells, no longer
+  resized). Gôndolas show over the meias paletes standing in them and are picked first
+  there (`drawOrder`).
+
 ## [0.109.1] — 2026-12-12
 
 ### Changed

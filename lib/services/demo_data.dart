@@ -547,7 +547,7 @@ Future<String> seedDemo({DateTime? now}) async {
       ),
     item(
       MapaItemKind.ilha,
-      (x: 46, y: 36, w: 4, h: 4),
+      (x: 46, y: 36, w: 5, h: 4),
       name: 'Ilha Bazar',
       planogramas: [feito('Bazar Natal', 'Sofia Almeida', 1)],
     ),

@@ -222,12 +222,14 @@ class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
     required this.item,
     required this.onRename,
+    required this.onFitsGrid,
     required this.onOpen,
     required this.onDelete,
   });
 
   final MapaItem? item;
   final ValueChanged<MapaItem> onRename;
+  final ValueChanged<MapaItem> onFitsGrid;
   final ValueChanged<MapaItem> onOpen;
   final ValueChanged<MapaItem> onDelete;
 
@@ -275,6 +277,12 @@ class _SelectionBar extends StatelessWidget {
                   tooltip: 'Mudar o nome',
                   onPressed: () => onRename(i),
                 ),
+                if (i.kind.real != null)
+                  IconButton(
+                    icon: Icon(i.fitsGrid ? Icons.grid_off : Icons.grid_on),
+                    tooltip: i.fitsGrid ? 'Tamanho real' : 'Ajustar à grelha',
+                    onPressed: () => onFitsGrid(i),
+                  ),
                 if (i.kind.details)
                   IconButton(
                     icon: const Icon(Icons.open_in_new),

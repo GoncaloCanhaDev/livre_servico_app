@@ -59,11 +59,12 @@ void _drawSymbol(
   double stroke, {
   Color? paper,
   double wallWidth = 0,
+  bool realSize = true,
 }) {
   var r = Rect.fromCenter(center: Offset.zero, width: w, height: d);
   // A kind made in one size is drawn at it, centred in its cells (never
   // past them, on a row saved smaller).
-  if (kind.real case final real?) {
+  if (kind.real case final real? when realSize) {
     final unit = math.min(w / kind.w, d / kind.d);
     r = Rect.fromCenter(
       center: Offset.zero,
@@ -205,6 +206,7 @@ class _PlanPainter extends CustomPainter {
     this.ghost,
     this.ghostKind,
     this.ghostTurns = 0,
+    this.ghostFitsGrid = false,
     this.ghostOk = true,
     this.wallPreview,
   });
@@ -224,6 +226,9 @@ class _PlanPainter extends CustomPainter {
   final CellRect? ghost;
   final MapaItemKind? ghostKind;
   final int ghostTurns;
+
+  /// The moved item's [MapaItem.fitsGrid].
+  final bool ghostFitsGrid;
   final bool ghostOk;
   final WallLine? wallPreview;
 
@@ -239,8 +244,9 @@ class _PlanPainter extends CustomPainter {
     int turns,
     Color fill,
     Color ink,
-    double stroke,
-  ) {
+    double stroke, {
+    bool realSize = true,
+  }) {
     final r = _rect(cells);
     final sideways = turns.isOdd;
     canvas
@@ -257,6 +263,7 @@ class _PlanPainter extends CustomPainter {
       stroke,
       paper: colors.paper,
       wallWidth: _wallWidth,
+      realSize: realSize,
     );
     canvas.restore();
   }
@@ -365,7 +372,16 @@ class _PlanPainter extends CustomPainter {
     for (final i in shown) {
       if (i.kind == MapaItemKind.porta) continue;
       final (fill, ink) = colors.of(i);
-      _drawItem(canvas, i.kind, i.rect, i.turns, fill, ink, stroke);
+      _drawItem(
+        canvas,
+        i.kind,
+        i.rect,
+        i.turns,
+        fill,
+        ink,
+        stroke,
+        realSize: !i.fitsGrid,
+      );
     }
 
     final wallPaint = Paint()
@@ -428,6 +444,7 @@ class _PlanPainter extends CustomPainter {
         tint.withValues(alpha: 0.25),
         tint,
         stroke * 1.5,
+        realSize: !ghostFitsGrid,
       );
     }
 

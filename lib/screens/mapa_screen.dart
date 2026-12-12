@@ -575,14 +575,21 @@ class _MapaScreenState extends State<MapaScreen> {
     CellRect? rect,
     int? turns,
     String? name,
+    bool? fitsGrid,
   }) async {
     final next = rect ?? item.rect;
     if (!_fits(next, item.kind, except: item)) return;
-    final (oldRect, oldTurns, oldName) = (item.rect, item.turns, item.name);
+    final (oldRect, oldTurns, oldName, oldFits) = (
+      item.rect,
+      item.turns,
+      item.name,
+      item.fitsGrid,
+    );
     item
       ..rect = next
       ..turns = turns ?? item.turns
-      ..name = name ?? item.name;
+      ..name = name ?? item.name
+      ..fitsGrid = fitsGrid ?? item.fitsGrid;
     await MapaService.instance.saveItem(item);
     final uuid = item.syncUuid;
     _undo.add(() async {
@@ -591,11 +598,15 @@ class _MapaScreenState extends State<MapaScreen> {
       fresh
         ..rect = oldRect
         ..turns = oldTurns
-        ..name = oldName;
+        ..name = oldName
+        ..fitsGrid = oldFits;
       await MapaService.instance.saveItem(fresh);
     });
     setState(() {});
   }
+
+  Future<void> _toggleFitsGrid(MapaItem item) =>
+      _change(item, fitsGrid: !item.fitsGrid);
 
   Future<void> _turn(MapaItem item) =>
       _change(item, rect: turnedRect(item.rect), turns: (item.turns + 1) % 4);
@@ -735,6 +746,7 @@ class _MapaScreenState extends State<MapaScreen> {
                       _SelectionBar(
                         item: _selectedItem,
                         onRename: _rename,
+                        onFitsGrid: _toggleFitsGrid,
                         onOpen: _open,
                         onDelete: _deleteItem,
                       )
@@ -805,6 +817,8 @@ class _MapaScreenState extends State<MapaScreen> {
                         ghostTurns: _placingMode
                             ? _placingTurns
                             : ((sel?.turns ?? 0) + _moveTurns) % 4,
+                        ghostFitsGrid:
+                            !_placingMode && (sel?.fitsGrid ?? false),
                         ghostOk:
                             ghost == null ||
                             !overlapsItem(

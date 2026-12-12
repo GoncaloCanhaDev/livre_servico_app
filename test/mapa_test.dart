@@ -93,10 +93,19 @@ void main() {
     expect(overlapsItem(inG, [g], kind: MapaItemKind.palete), isTrue);
     expect(overlapsItem(inG, [g, mp], kind: MapaItemKind.meiaPalete), isTrue);
     expect(overlapsItem(g.rect, [mp], kind: MapaItemKind.gondola), isFalse);
-    // Drawn over the gôndola and picked first, whatever was placed first.
-    expect(drawOrder([mp, g]), [g, mp]);
-    expect(itemAt([mp, g], 1, 10), same(mp));
-    expect(itemAt([mp, g], 0, 10), same(g));
+    // The gôndola shows over it and is picked first, whatever was placed
+    // first; the meia palete where it sticks out.
+    expect(drawOrder([g, mp]), [mp, g]);
+    expect(itemAt([g, mp], 1, 10), same(g));
+    expect(itemAt([g, mp], 1, 11), same(mp));
+
+    // The ilha is four paletes; Ajustar à grelha shows an item's cells.
+    final ilha = MapaItem.placed(MapaItemKind.ilha, 0, 0);
+    expect(ilha.rect, (x: 0, y: 0, w: 5, h: 4));
+    expect(itemSizeText(ilha), '2,4 × 1,6 m');
+    expect(itemSizeText(ilha..fitsGrid = true), '2,5 × 2 m');
+    expect(MapaItem.fromJson(ilha.toJson()).fitsGrid, isTrue);
+    expect(MapaItem.fromJson({'kind': 'ilha'}).fitsGrid, isFalse);
   });
 
   test('plan bounds, sizes and a new item', () {

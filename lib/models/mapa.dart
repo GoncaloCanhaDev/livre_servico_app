@@ -16,7 +16,7 @@ enum MapaItemKind {
   gondola('Gôndola', 4, 1),
   meiaGondola('Meia gôndola', 2, 1),
   topo('Topo', 2, 1),
-  ilha('Ilha', 4, 4),
+  ilha('Ilha', 5, 4, real: (w: 2.4, d: 1.6)),
   arca('Arca', 4, 2),
   mural('Mural refrigerado', 4, 2),
   caixa('Caixa', 3, 2),
@@ -37,8 +37,9 @@ enum MapaItemKind {
   final int d;
 
   /// The real size in metres of a kind made in one size (a palete is
-  /// 1,2 × 0,8 m, a meia palete 0,8 × 0,6 m): it covers the fewest cells
-  /// that hold it ([w] × [d]), is drawn at its real size inside them and
+  /// 1,2 × 0,8 m, a meia palete 0,8 × 0,6 m, an ilha four paletes,
+  /// 2,4 × 1,6 m): it covers the fewest cells that hold it ([w] × [d]), is
+  /// drawn at its real size inside them (unless [MapaItem.fitsGrid]) and
   /// can't be resized.
   final ({double w, double d})? real;
 
@@ -48,7 +49,7 @@ enum MapaItemKind {
   bool get isGondola => this == gondola || this == meiaGondola;
 
   /// Whether it may stand in a gôndola's cells, as a planograma sometimes
-  /// asks (a meia palete on the gôndola's floor): drawn over it.
+  /// asks (a meia palete on the gôndola's floor): drawn under it.
   bool get sitsInGondola => this == meiaPalete;
 
   /// Whether it holds planogramas, expositores and paletes (a door or a
@@ -112,6 +113,7 @@ class MapaItem with SyncFields {
       ..w = intFromJson(j['w'], fallback: 1)
       ..h = intFromJson(j['h'], fallback: 1)
       ..turns = intFromJson(j['turns']) % 4
+      ..fitsGrid = boolFromJson(j['fitsGrid'])
       ..planogramas = [
         for (final p in mapsFromJson(j['planogramas'])) Planograma.fromJson(p),
       ]
@@ -132,6 +134,10 @@ class MapaItem with SyncFields {
   int w = 1;
   int h = 1;
   int turns = 0;
+
+  /// For a kind with a [MapaItemKind.real] size: drawn filling its cells
+  /// ("Ajustar à grelha") instead of at its real size.
+  bool fitsGrid = false;
   List<Planograma> planogramas = [];
 
   /// One line per expositor ("Expositor Coca-Cola").
@@ -145,6 +151,9 @@ class MapaItem with SyncFields {
   String get title => name.isEmpty ? kind.label : name;
 
   CellRect get rect => (x: x, y: y, w: w, h: h);
+
+  /// Whether it is drawn at its kind's real size, inside its cells.
+  bool get realSize => kind.real != null && !fitsGrid;
 
   set rect(CellRect r) {
     x = r.x;
@@ -168,6 +177,7 @@ class MapaItem with SyncFields {
     'w': w,
     'h': h,
     'turns': turns,
+    'fitsGrid': fitsGrid,
     'planogramas': [for (final p in planogramas) p.toJson()],
     'expositores': expositores,
     'paletes': paletes,
@@ -369,13 +379,13 @@ bool overlapsItem(
       rectsOverlap(r, i.rect),
 );
 
-/// [items] in the order they are drawn: those that sit in a gôndola last,
-/// over it.
+/// [items] in the order they are drawn: those that sit in a gôndola first,
+/// so the gôndola shows over them.
 List<MapaItem> drawOrder(Iterable<MapaItem> items) => [
   for (final i in items)
-    if (!i.kind.sitsInGondola) i,
-  for (final i in items)
     if (i.kind.sitsInGondola) i,
+  for (final i in items)
+    if (!i.kind.sitsInGondola) i,
 ];
 
 /// The item covering cell ([x], [y]), the last drawn first.
@@ -420,10 +430,10 @@ String kindSizeText(MapaItemKind kind, [int turns = 0]) {
       : sizeText((x: 0, y: 0, w: kind.w, h: kind.d));
 }
 
-/// [i]'s size: [kindSizeText] for a kind with a real size, its cells'
+/// [i]'s size: [kindSizeText] when drawn at its real size, its cells'
 /// otherwise.
 String itemSizeText(MapaItem i) =>
-    i.kind.real != null ? kindSizeText(i.kind, i.turns) : sizeText(i.rect);
+    i.realSize ? kindSizeText(i.kind, i.turns) : sizeText(i.rect);
 
 String _metres(double w, double h) {
   String m(double v) => v == v.roundToDouble()

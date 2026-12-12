@@ -239,6 +239,31 @@ void main() {
     expect(rectsOverlap(all[0].rect, all[1].rect), isTrue);
   });
 
+  testWidgets('Ajustar à grelha fills a palete\'s cells; Desfazer undoes it', (
+    tester,
+  ) async {
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.palete, 2, 2),
+      ),
+    );
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Mover'));
+    await tester.tapAt(at(3.5, 3));
+    await settle(tester);
+    expect(find.text('1,2 × 0,8 m'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byTooltip('Ajustar à grelha'));
+    expect((await items(tester)).single.fitsGrid, isTrue);
+    expect(find.text('1,5 × 1 m'), findsOneWidget);
+    expect(find.byTooltip('Tamanho real'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    expect((await items(tester)).single.fitsGrid, isFalse);
+  });
+
   testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (
     tester,
   ) async {
