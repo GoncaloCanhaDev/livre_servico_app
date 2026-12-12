@@ -45,6 +45,14 @@ class PhotoStore {
     return '$_prefix$name';
   }
 
+  /// Saves a PDF (a Mapa da loja planograma) like a photo; returns its
+  /// reference, `photo:<uuid>.pdf`.
+  Future<String> addPdf(Uint8List bytes) async {
+    final name = '${const Uuid().v4()}.pdf';
+    await _db.putPhoto(name, bytes, uploaded: false);
+    return '$_prefix$name';
+  }
+
   /// The photo's bytes: from here, or downloaded from the store (and kept);
   /// null when neither has it.
   Future<Uint8List?> load(String ref) async {

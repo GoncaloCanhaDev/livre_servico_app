@@ -103,7 +103,7 @@ class SupabasePhotoRemote implements PhotoRemote {
     bytes,
     fileOptions: FileOptions(
       upsert: true,
-      contentType: name.endsWith('.png') ? 'image/png' : 'image/jpeg',
+      contentType: storageContentType(name),
     ),
   );
 
@@ -160,3 +160,11 @@ class SupabaseDocumentRemote implements DocumentRemote {
     await _bucket.remove([doc.fileName]);
   }
 }
+
+/// The type a file of the store's `photos` bucket is uploaded as: photos,
+/// and the Mapa da loja's planograma PDFs.
+String storageContentType(String name) => name.endsWith('.pdf')
+    ? 'application/pdf'
+    : name.endsWith('.png')
+    ? 'image/png'
+    : 'image/jpeg';
