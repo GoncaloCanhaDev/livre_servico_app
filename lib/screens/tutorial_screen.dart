@@ -473,16 +473,17 @@ const tutorialSections = [
   TutorialSection(
     id: 'mapa',
     title: 'Mapa da loja',
-    version: 4,
+    version: 5,
     steps: [
       TutorialStep(
         icon: Icons.map_outlined,
         title: 'Mapa da loja',
         intro:
             'A planta da loja, em Loja → Mapa da loja, desenhada como a de um '
-            'arquiteto: paredes, gôndolas (inteiras ou meias), topos, ilhas, arcas, murais, '
-            'caixas, portas, colunas, paletes e meias paletes, numa grelha de quadrados de '
-            '50 cm.',
+            'arquiteto: paredes, gôndolas (inteiras ou meias), topos, ilhas, arcas, murais e '
+            'topos refrigerados, '
+            'caixas, portas, colunas, paletes, meias paletes e expositores '
+            '(0,5 × 0,5 m), numa grelha de quadrados de 50 cm.',
         diagram: _MapaDiagram(),
         steps: [
           'Os chefes desenham em ✎ Editar planta, com as ferramentas de '

@@ -159,7 +159,7 @@ void main() {
           )
           .first,
     );
-    final centre = at(402.5, 452);
+    final centre = at(403, 452);
     expect((centre - canvas.center).distance, lessThan(2));
   });
 

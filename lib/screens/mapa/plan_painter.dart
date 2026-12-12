@@ -46,7 +46,9 @@ class _PlanColors {
   };
 
   (Color, Color) kindColors(MapaItemKind kind) => switch (kind) {
-    MapaItemKind.arca || MapaItemKind.mural => (cold, coldInk),
+    MapaItemKind.arca ||
+    MapaItemKind.mural ||
+    MapaItemKind.topoRefrigerado => (cold, coldInk),
     MapaItemKind.palete || MapaItemKind.meiaPalete => (wood, ink),
     MapaItemKind.coluna => (wall, wall),
     _ => (itemFill, ink),
@@ -123,7 +125,7 @@ void _drawSymbol(
       canvas.drawRect(f, thin);
       canvas.drawLine(f.topLeft, f.bottomRight, thin);
       canvas.drawLine(f.topRight, f.bottomLeft, thin);
-    case MapaItemKind.mural:
+    case MapaItemKind.mural || MapaItemKind.topoRefrigerado:
       canvas.drawRect(r, fillPaint);
       canvas.drawRect(r, line);
       // The machine at the back, shelves towards the open front.
@@ -198,6 +200,11 @@ void _drawSymbol(
         final y = r.top + r.height * t;
         canvas.drawLine(Offset(r.left, y), Offset(r.right, y), thin);
       }
+    case MapaItemKind.expositor:
+      // A free-standing stand, seen from every side: a square with a ring.
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      canvas.drawCircle(Offset.zero, math.min(r.width, r.height) * 0.28, thin);
   }
 }
 

@@ -102,11 +102,11 @@ void main() {
     expect(itemAt([g, mp], 1, 10), same(g));
     expect(itemAt([g, mp], 1, 11), same(mp));
 
-    // The ilha is four paletes; Ajustar à grelha shows an item's cells.
+    // The ilha is four paletes and 0,5 m; Ajustar à grelha shows its cells.
     final ilha = MapaItem.placed(MapaItemKind.ilha, 0, 0);
-    expect(ilha.rect, (x: 0, y: 0, w: 5, h: 4));
-    expect(itemSizeText(ilha), '2,4 × 1,6 m');
-    expect(itemSizeText(ilha..fitsGrid = true), '2,5 × 2 m');
+    expect(ilha.rect, (x: 0, y: 0, w: 6, h: 4));
+    expect(itemSizeText(ilha), '2,9 × 1,6 m');
+    expect(itemSizeText(ilha..fitsGrid = true), '3 × 2 m');
     expect(MapaItem.fromJson(ilha.toJson()).fitsGrid, isTrue);
     expect(MapaItem.fromJson({'kind': 'ilha'}).fitsGrid, isFalse);
   });
@@ -158,6 +158,13 @@ void main() {
       (MapaItemKind.mural.w, MapaItemKind.mural.d),
       (MapaItemKind.gondola.w, MapaItemKind.gondola.d),
     );
+    // A topo refrigerado is a mural the size of a topo.
+    expect(kindSizeText(MapaItemKind.topoRefrigerado), '1 × 0,5 m');
+    expect(
+      (MapaItemKind.topoRefrigerado.w, MapaItemKind.topoRefrigerado.d),
+      (MapaItemKind.topo.w, MapaItemKind.topo.d),
+    );
+    expect(MapaItemKind.topoRefrigerado.hasFront, isTrue);
     expect(kindSizeText(MapaItemKind.caixa), '2,4 × 1 m');
     expect(MapaItemKind.gondola.resizable, isTrue);
     expect(kindSizeText(MapaItemKind.gondola, 1), '0,5 × 2 m');
@@ -248,6 +255,7 @@ void main() {
         MapaItemKind.coluna,
         MapaItemKind.palete,
         MapaItemKind.meiaPalete,
+        MapaItemKind.expositor,
       ],
     );
   });

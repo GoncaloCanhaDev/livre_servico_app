@@ -30,14 +30,17 @@ enum MapaItemKind {
   gondola('Gôndola', 4, 1, (w: 2.0, d: 0.5)),
   meiaGondola('Meia gôndola', 2, 1, (w: 1.0, d: 0.5), fixed: true),
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
-  ilha('Ilha', 5, 4, (w: 2.4, d: 1.6), fixed: true),
+  ilha('Ilha', 6, 4, (w: 2.9, d: 1.6), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
   mural('Mural refrigerado', 4, 1, (w: 2.0, d: 0.5)),
+  // A mural refrigerado the size of a topo, at the end of an aisle.
+  topoRefrigerado('Topo refrigerado', 2, 1, (w: 1.0, d: 0.5)),
   caixa('Caixa', 5, 2, (w: 2.4, d: 1.0)),
   porta('Porta', 2, 2, (w: 1.0, d: 1.0), details: false),
   coluna('Coluna', 1, 1, (w: 0.5, d: 0.5), details: false),
   palete('Palete', 3, 2, (w: 1.2, d: 0.8), fixed: true),
-  meiaPalete('Meia palete', 2, 2, (w: 0.8, d: 0.6), fixed: true);
+  meiaPalete('Meia palete', 2, 2, (w: 0.8, d: 0.6), fixed: true),
+  expositor('Expositor', 1, 1, (w: 0.5, d: 0.5), fixed: true);
 
   const MapaItemKind(
     this.label,
@@ -52,12 +55,13 @@ enum MapaItemKind {
   final int d;
 
   /// Its real size in metres (a palete is 1,2 × 0,8 m, an ilha four
-  /// paletes, 2,4 × 1,6 m): an item of [w] × [d] cells is drawn at it,
+  /// paletes and half a metre more, 2,9 × 1,6 m): an item of [w] × [d] cells is drawn at it,
   /// centred in them, unless [MapaItem.fitsGrid]; one resized fills its
   /// cells.
   final ({double w, double d}) real;
 
-  /// Made in one size (paletes, the ilha, the meia gôndola): never resized.
+  /// Made in one size (paletes, the ilha, the meia gôndola, the
+  /// expositor): never resized.
   final bool fixed;
 
   bool get resizable => !fixed;
@@ -77,8 +81,10 @@ enum MapaItemKind {
 
   /// Whether it faces one way (a gôndola's front, a mural's or an arca's
   /// side for the customers, a door's opening), shown by an arrow while
-  /// placing; a palete, an ilha or a coluna is the same all round.
-  bool get hasFront => !const {coluna, palete, meiaPalete, ilha}.contains(this);
+  /// placing; a palete, an ilha, a coluna or an expositor is the same all
+  /// round.
+  bool get hasFront =>
+      !const {coluna, palete, meiaPalete, ilha, expositor}.contains(this);
 
   /// Whether it may stand in a gôndola's cells, as a planograma sometimes
   /// asks (a meia palete on the gôndola's floor) and as a palete snapped to

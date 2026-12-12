@@ -7,6 +7,20 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.118.0] — 2026-12-12
+
+### Added
+- Mapa da loja: a new item kind, Expositor (`MapaItemKind.expositor`), 0,5 × 0,5 m, one
+  cell, made in one size (`fixed`), the same all round (no front arrow), drawn as a square
+  with a ring; it holds planogramas like the others.
+- Mapa da loja: a Topo refrigerado (`MapaItemKind.topoRefrigerado`), a mural refrigerado the
+  size of a topo, 1 × 0,5 m (2 × 1 cells), drawn and coloured like the mural. The release
+  note and the tutorial (section version 5) say so.
+
+### Changed
+- Mapa da loja: the ilha is half a metre longer, 2,9 × 1,6 m (6 × 4 cells). Ilhas already
+  drawn keep their cells (drawn at the new size where it fits them).
+
 ## [0.117.3] — 2026-12-12
 
 ### Changed
