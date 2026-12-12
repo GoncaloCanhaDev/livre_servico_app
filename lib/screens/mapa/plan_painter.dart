@@ -71,7 +71,7 @@ void _drawSymbol(
     ..strokeWidth = stroke * 0.7;
   final fillPaint = Paint()..color = fill;
   switch (kind) {
-    case MapaItemKind.gondola:
+    case MapaItemKind.gondola || MapaItemKind.meiaGondola:
       // One-sided: the back is the thick edge, one module a metre. Two
       // placed back to back make a double-sided aisle.
       canvas.drawRect(r, fillPaint);

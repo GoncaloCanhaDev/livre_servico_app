@@ -88,6 +88,9 @@ void main() {
     expect(g.rect, (x: 3, y: 4, w: 3, h: 2));
     expect(g.title, 'Caixa');
     expect(MapaItemKind.porta.details, isFalse);
+    final half = MapaItem.placed(MapaItemKind.meiaGondola, 0, 0);
+    expect(sizeText(half.rect), '1 × 0,5 m');
+    expect(half.title, 'Meia gôndola');
   });
 
   test('state and summary', () {
