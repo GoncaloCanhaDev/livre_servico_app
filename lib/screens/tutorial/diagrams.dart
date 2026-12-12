@@ -878,6 +878,8 @@ class _Listas2Diagram extends StatelessWidget {
               _Line('Artigos na lista', trailing: _Field('20')),
               _Line('Por tratar', trailing: _Field('2')),
               _Line('Sem stock', trailing: _Field('1')),
+              _Line('Houve acertos de stock?', trailing: _Field('Sim')),
+              _Line('Acertos de stock', trailing: _Field('3')),
               SizedBox(height: 4),
               _Button('Enviar Mercearia', icon: Icons.send, filled: true),
             ],

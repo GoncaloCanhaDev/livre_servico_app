@@ -169,6 +169,7 @@ class Auto2ItemStat {
   int value = 0;
   int porTratar = 0;
   int semStock = 0;
+  int acertos = 0;
 }
 
 /// Everything Estatísticas shows for one [period] (see [computeStats]).
@@ -197,6 +198,7 @@ class StoreStats {
   int get auto2Value => auto2Items.fold(0, (s, i) => s + i.value);
   int get auto2PorTratar => auto2Items.fold(0, (s, i) => s + i.porTratar);
   int get auto2SemStock => auto2Items.fold(0, (s, i) => s + i.semStock);
+  int get auto2Acertos => auto2Items.fold(0, (s, i) => s + i.acertos);
 
   int visivelCount = 0;
   int visivelItens = 0;
@@ -496,7 +498,8 @@ StoreStats computeStats(
       ..sends += 1
       ..value += e.value
       ..porTratar += e.porTratar
-      ..semStock += e.semStock;
+      ..semStock += e.semStock
+      ..acertos += e.acertos ?? 0;
     for (final n in e.byNames) {
       person(n).auto2++;
     }
@@ -591,7 +594,8 @@ String statsText(StoreStats s) {
     out.writeln(
       '*Listas 2.0:* ${s.auto2Sends} Automáticas '
       '(${s.auto2Value} artigos, ${s.auto2PorTratar} por tratar, '
-      '${s.auto2SemStock} sem stock) · ${s.visivelCount} Visível '
+      '${s.auto2SemStock} sem stock, ${s.auto2Acertos} acertos de stock) · '
+      '${s.visivelCount} Visível '
       '(${s.visivelItens} itens)',
     );
     out.writeln();

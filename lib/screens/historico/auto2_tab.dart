@@ -74,6 +74,7 @@ class _Auto2TabState extends State<_Auto2Tab>
                       value: a.value,
                       porTratar: a.porTratar,
                       semStock: a.semStock,
+                      acertos: a.acertos,
                       byNames: joinNames(a.byNames),
                       dayNote: ' ($when)',
                     ),
@@ -92,6 +93,8 @@ class _Auto2TabState extends State<_Auto2Tab>
                           '${a.tratados} tratados · ${a.porTratar} por tratar'
                           ' · ${a.semStock} sem stock',
                         ),
+                      if ((a.acertos ?? 0) > 0)
+                        Text(auto2AcertosText(a.acertos!)),
                       if (a.backdated) const _BackdatedRow(),
                     ],
                   ),

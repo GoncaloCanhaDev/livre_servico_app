@@ -10,12 +10,14 @@ import '../../services/whatsapp_service.dart';
 import '../../theme.dart';
 import '../widgets/person_picker.dart';
 
-/// What is typed for each item: the artigos on its list, and of those how
-/// many were left for later and how many were out of stock.
+/// What is typed for each item: the artigos on its list, of those how many
+/// were left for later and how many were out of stock, and the acertos de
+/// stock made (asked once "Houve acertos de stock?" is answered Sim).
 enum _Count {
   total(''),
   porTratar(':porTratar'),
-  semStock(':semStock');
+  semStock(':semStock'),
+  acertos(':acertos');
 
   const _Count(this.draftSuffix);
   final String draftSuffix;
@@ -44,10 +46,38 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
   static String _key(Auto2Item i, _Count c) =>
       'auto2:${i.name}${c.draftSuffix}';
 
+  /// "Houve acertos de stock?" for each item: null until answered.
+  final _houveAcertos = {
+    for (final i in Auto2Item.values)
+      i: switch (SettingsService.instance.draft(_houveKey(i))) {
+        'sim' => true,
+        'nao' => false,
+        _ => null,
+      },
+  };
+  static String _houveKey(Auto2Item i) => 'auto2:${i.name}:houveAcertos';
+
   void _changed(Auto2Item i, _Count c) {
     SettingsService.instance.setDraft(_key(i, c), _ctrls[(i, c)]!.text);
     setState(() {});
   }
+
+  void _answerAcertos(Auto2Item i, bool? houve) {
+    _houveAcertos[i] = houve;
+    SettingsService.instance.setDraft(_houveKey(i), switch (houve) {
+      true => 'sim',
+      false => 'nao',
+      null => '',
+    });
+    setState(() {});
+  }
+
+  /// The acertos de stock to save: 0 when answered Não, null unanswered.
+  int? _acertos(Auto2Item i) => switch (_houveAcertos[i]) {
+    true => _get(i, _Count.acertos),
+    false => 0,
+    null => null,
+  };
 
   @override
   void dispose() {
@@ -75,13 +105,27 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
     return null;
   }
 
-  bool _canSend(Auto2Item i) => _get(i) > 0 && _problem(i) == null;
+  /// What is still to answer for [i] before it can be sent, or null.
+  String? _missing(Auto2Item i) {
+    if (_get(i) == 0) return null;
+    return switch (_houveAcertos[i]) {
+      null => 'Falta responder se houve acertos de stock.',
+      true when _get(i, _Count.acertos) == 0 =>
+        'Escreve quantos acertos de stock houve.',
+      _ => null,
+    };
+  }
 
-  /// "2 por tratar · 1 sem stock" as typed for [i], or ''.
+  bool _canSend(Auto2Item i) =>
+      _get(i) > 0 && _problem(i) == null && _missing(i) == null;
+
+  /// "2 por tratar · 1 sem stock · 3 acertos de stock" as typed for [i],
+  /// or ''.
   String _extras(Auto2Item i) => [
     if (_get(i, _Count.porTratar) > 0)
       '${_get(i, _Count.porTratar)} por tratar',
     if (_get(i, _Count.semStock) > 0) '${_get(i, _Count.semStock)} sem stock',
+    if ((_acertos(i) ?? 0) > 0) auto2AcertosText(_acertos(i)!),
   ].join(' · ');
 
   Future<void> _send(Auto2Item item) async {
@@ -89,13 +133,14 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
     final value = _get(item);
     final porTratar = _get(item, _Count.porTratar);
     final semStock = _get(item, _Count.semStock);
+    final acertos = _acertos(item);
     final today = currentServiceDay();
     final result = await pickPeopleAndDay(
       context,
       title: 'Quem fez ${item.label}?',
       subtitle:
           'Automáticas · ${item.label}: '
-          '${auto2Summary(value, porTratar, semStock)}',
+          '${auto2Summary(value, porTratar, semStock, acertos: acertos ?? 0)}',
       initialDay: today,
     );
     if (result == null || !mounted) return;
@@ -107,6 +152,7 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
       value: value,
       porTratar: porTratar,
       semStock: semStock,
+      acertos: acertos,
       names: names,
       serviceDay: isToday ? null : day,
     );
@@ -122,6 +168,7 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
         value: value,
         porTratar: porTratar,
         semStock: semStock,
+        acertos: acertos,
         byNames: joinNames(names),
         dayNote: dayNote,
       ),
@@ -132,6 +179,7 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
         _ctrls[(item, c)]!.clear();
       }
     });
+    _answerAcertos(item, null);
     for (final c in _Count.values) {
       await SettingsService.instance.setDraft(_key(item, c), '');
     }
@@ -155,6 +203,7 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
           }
 
           final problem = _problem(item);
+          final missing = _missing(item);
           return Padding(
             // Above the keyboard.
             padding: EdgeInsets.fromLTRB(
@@ -196,12 +245,55 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
                     _Count.semStock,
                     onChanged: changed,
                   ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Houve acertos de stock?',
+                            style: TextStyle(fontSize: 15),
+                          ),
+                        ),
+                        SegmentedButton<bool>(
+                          key: const ValueKey('auto2:houveAcertos'),
+                          segments: const [
+                            ButtonSegment(value: false, label: Text('Não')),
+                            ButtonSegment(value: true, label: Text('Sim')),
+                          ],
+                          selected: {?_houveAcertos[item]},
+                          emptySelectionAllowed: true,
+                          showSelectedIcon: false,
+                          onSelectionChanged: (s) {
+                            _answerAcertos(item, s.firstOrNull);
+                            setSheet(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_houveAcertos[item] == true)
+                    _field(
+                      item,
+                      'Acertos de stock',
+                      _Count.acertos,
+                      hint: 'Quantos',
+                      onChanged: changed,
+                    ),
                   if (problem != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         problem,
                         style: TextStyle(color: context.colors.error),
+                      ),
+                    )
+                  else if (missing != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        missing,
+                        style: TextStyle(color: context.muted),
                       ),
                     )
                   else if (_get(item) > 0)
@@ -293,7 +385,8 @@ class _Automaticas2TabState extends State<Automaticas2Tab> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               'Toca na secção, escreve os artigos da lista (e quantos '
-              'ficaram por tratar ou sem stock) e envia quando estiver feita. '
+              'ficaram por tratar ou sem stock), diz se houve acertos de '
+              'stock e envia quando estiver feita. '
               'Os números ficam guardados até serem enviados.',
               style: TextStyle(fontSize: 12, color: context.muted),
             ),

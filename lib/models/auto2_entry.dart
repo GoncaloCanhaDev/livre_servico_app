@@ -40,6 +40,7 @@ class Auto2Entry with SyncFields {
       ..value = intFromJson(j['value'])
       ..porTratar = intFromJson(j['porTratar'])
       ..semStock = intFromJson(j['semStock'])
+      ..acertos = j['acertos'] == null ? null : intFromJson(j['acertos'])
       ..byNames = stringsFromJson(j['byNames'])
       ..backdated = boolFromJson(j['backdated']);
     syncFieldsFromJson(e, j);
@@ -61,6 +62,10 @@ class Auto2Entry with SyncFields {
   /// Of [value], those out of stock; 0 on rows from before 0.86.0.
   int semStock = 0;
 
+  /// The stock adjustments (acertos de stock) made while doing it: 0 when
+  /// there were none, null on rows from before 0.112.0, which never asked.
+  int? acertos;
+
   /// Those dealt with: [value] less [porTratar].
   int get tratados => value - porTratar;
 
@@ -72,8 +77,10 @@ class Auto2Entry with SyncFields {
   /// The item's name, or what was stored for an item no longer listed.
   String get label => Auto2Item.byName(item)?.label ?? item;
 
-  /// "12", or "12 · 2 por tratar · 1 sem stock" when those were counted.
-  String get summary => auto2Summary(value, porTratar, semStock);
+  /// "12", or "12 · 2 por tratar · 1 sem stock · 3 acertos de stock" when
+  /// those were counted.
+  String get summary =>
+      auto2Summary(value, porTratar, semStock, acertos: acertos ?? 0);
 
   @override
   Map<String, dynamic> toJson() => {
@@ -83,17 +90,29 @@ class Auto2Entry with SyncFields {
     'value': value,
     'porTratar': porTratar,
     'semStock': semStock,
+    'acertos': acertos,
     'byNames': byNames,
     'backdated': backdated,
   };
 }
 
-/// [value] artigos, then the [porTratar] and [semStock] of them, if any.
-String auto2Summary(int value, int porTratar, int semStock) => [
+/// [value] artigos, then the [porTratar] and [semStock] of them and the
+/// [acertos] de stock, if any.
+String auto2Summary(
+  int value,
+  int porTratar,
+  int semStock, {
+  int acertos = 0,
+}) => [
   '$value',
   if (porTratar > 0) '$porTratar por tratar',
   if (semStock > 0) '$semStock sem stock',
+  if (acertos > 0) auto2AcertosText(acertos),
 ].join(' · ');
+
+/// "1 acerto de stock", "3 acertos de stock".
+String auto2AcertosText(int acertos) =>
+    '$acertos ${acertos == 1 ? 'acerto' : 'acertos'} de stock';
 
 /// The WhatsApp message for one send ([dayNote] names an earlier day).
 String auto2Message({
@@ -101,6 +120,7 @@ String auto2Message({
   required int value,
   required int porTratar,
   required int semStock,
+  int? acertos,
   required String byNames,
   String dayNote = '',
 }) => [
@@ -108,5 +128,7 @@ String auto2Message({
   if (porTratar > 0 || semStock > 0)
     'Tratados: ${value - porTratar} · Por tratar: $porTratar · '
         'Sem stock: $semStock',
+  if (acertos != null)
+    'Acertos de stock: ${acertos > 0 ? '$acertos' : 'não houve'}',
   'Por: $byNames',
 ].join('\n');

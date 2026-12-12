@@ -169,7 +169,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'listas2',
     title: 'Listas 2.0',
-    version: 6,
+    version: 7,
     steps: [
       TutorialStep(
         icon: Icons.checklist,
@@ -185,8 +185,9 @@ const tutorialSections = [
           'Toque na secção. O número que já tem aparece ao lado do nome e '
               'fica guardado até ser enviado, mesmo que saia da aplicação.',
           'Na janela que abre, escreva os artigos da lista e, se houver, '
-              'quantos ficaram por tratar e quantos estavam sem stock. Toque '
-              'em Enviar: escolha '
+              'quantos ficaram por tratar e quantos estavam sem stock. Diga '
+              'se houve acertos de stock (Sim ou Não) e, se houve, quantos. '
+              'Toque em Enviar: escolha '
               'quem o fez (e o dia, se foi noutro) e envie a mensagem por '
               'WhatsApp. Fica no Histórico (Automáticas 2.0) e os campos '
               'voltam a ficar vazios.',

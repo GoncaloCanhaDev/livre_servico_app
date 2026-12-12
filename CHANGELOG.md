@@ -7,6 +7,14 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.112.0] — 2026-12-12
+
+### Added
+- Listas 2.0 → Automáticas asks, for each item sent, "Houve acertos de stock?" (Não / Sim);
+  Sim asks how many. Kept in `Auto2Entry.acertos` (0 for Não, null on older rows), kept as
+  a draft until sent, and shown in the WhatsApp message, Histórico, the search text and
+  Estatísticas (`auto2Acertos`). The tutorial's Listas 2.0 section is at version 7.
+
 ## [0.111.2] — 2026-12-12
 
 ### Changed

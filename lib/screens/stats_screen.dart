@@ -506,7 +506,8 @@ class _ListasCard extends StatelessWidget {
         if (s.auto2Sends > 0) ...[
           Text(
             '${s.auto2Sends} Automáticas · ${s.auto2Value} artigos, '
-            '${s.auto2PorTratar} por tratar, ${s.auto2SemStock} sem stock',
+            '${s.auto2PorTratar} por tratar, ${s.auto2SemStock} sem stock, '
+            '${s.auto2Acertos} acertos de stock',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),

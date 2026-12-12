@@ -249,6 +249,7 @@ void main() {
           ..value = 30
           ..porTratar = 4
           ..semStock = 2
+          ..acertos = 3
           ..byNames = ['Ana'],
         Auto2Entry()
           ..createdAt = DateTime(2026, 11, 18, 10)
@@ -311,6 +312,7 @@ void main() {
       expect(s.validadesNoiteLeft, 12);
       expect(s.auto2Sends, 2);
       expect(s.auto2Value, 40);
+      expect(s.auto2Acertos, 3, reason: 'a row without the answer counts 0');
       expect(s.auto2Items.single.label, 'Bebidas');
       expect(s.visivelItens, 7);
       expect(s.trucks, 1);
@@ -326,6 +328,7 @@ void main() {
       expect(text, contains('16 a 22 de novembro'));
       expect(text, contains('*Camiões:* 1 (10 paletes, 2 mistas'));
       expect(text, contains('2 Automáticas (40 artigos'));
+      expect(text, contains('2 sem stock, 3 acertos de stock)'));
       expect(text, contains('Validades · Noite'));
     });
 

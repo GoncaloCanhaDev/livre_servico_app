@@ -16,7 +16,7 @@ class Auto2Service extends ChangeNotifier {
   LocalDb get _db => LocalDb.instance;
 
   /// Saves [item] as [value] artigos ([porTratar] of them left for later,
-  /// [semStock] out of stock), done by [names]: now, or on [serviceDay]
+  /// [semStock] out of stock, [acertos] stock adjustments), done by [names]: now, or on [serviceDay]
   /// (then at noon, flagged backdated) when it was an earlier day. It
   /// ticks that day's Lista Automática (`DailyTasksService.tickList`).
   Future<Auto2Entry> send({
@@ -24,6 +24,7 @@ class Auto2Service extends ChangeNotifier {
     required int value,
     int porTratar = 0,
     int semStock = 0,
+    int? acertos,
     required List<String> names,
     DateTime? serviceDay,
   }) async {
@@ -35,6 +36,7 @@ class Auto2Service extends ChangeNotifier {
       ..value = value
       ..porTratar = porTratar
       ..semStock = semStock
+      ..acertos = acertos
       ..byNames = names
       ..backdated = serviceDay != null;
     SyncMeta.stamp(entry);

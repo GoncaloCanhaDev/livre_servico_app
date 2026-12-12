@@ -28,7 +28,7 @@ void main() {
 
   Finder tile(Auto2Item item) => find.widgetWithText(ListTile, item.label);
 
-  /// In the open sheet: 'total', 'porTratar' or 'semStock'.
+  /// In the open sheet: 'total', 'porTratar', 'semStock' or 'acertos'.
   Finder field(String count) => find.byKey(ValueKey('auto2:$count'));
 
   String textOf(WidgetTester tester, String count) =>
@@ -58,19 +58,36 @@ void main() {
     await settle(tester);
   }
 
+  /// Answers "Houve acertos de stock?" in the open sheet.
+  Future<void> answer(WidgetTester tester, String label) => tapAndSettle(
+    tester,
+    find.descendant(
+      of: find.byKey(const ValueKey('auto2:houveAcertos')),
+      matching: find.text(label),
+    ),
+  );
+
   /// Opens [item], types its counts, sends it as done by Ana and returns
-  /// the WhatsApp message offered, declining to send it.
+  /// the WhatsApp message offered, declining to send it. No [acertos]
+  /// answers Não.
   Future<String> send(
     WidgetTester tester,
     Auto2Item item,
     String value, {
     String porTratar = '',
     String semStock = '',
+    String acertos = '',
   }) async {
     await pick(tester, item);
     await type(tester, 'total', value);
     if (porTratar.isNotEmpty) await type(tester, 'porTratar', porTratar);
     if (semStock.isNotEmpty) await type(tester, 'semStock', semStock);
+    if (acertos.isEmpty) {
+      await answer(tester, 'Não');
+    } else {
+      await answer(tester, 'Sim');
+      await type(tester, 'acertos', acertos);
+    }
     await tapAndSettle(tester, sendButton(item));
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Quem fez ${item.label}?'), findsOneWidget);
@@ -136,6 +153,7 @@ void main() {
     final message = await send(tester, Auto2Item.mercearia, '12');
     expect(message, contains('Automáticas · Mercearia: 12 artigos'));
     expect(message, isNot(contains('Por tratar')));
+    expect(message, contains('Acertos de stock: não houve'));
     expect(message, contains('Por: Ana Silva'));
     await pick(tester, Auto2Item.mercearia);
     expect(textOf(tester, 'total'), '');
@@ -148,6 +166,57 @@ void main() {
       [('mercearia', 4, 'Ana Silva'), ('mercearia', 12, 'Ana Silva')],
     );
     expect(rows.every((r) => !r.backdated), isTrue);
+    expect([for (final r in rows) r.acertos], [0, 0]);
+  });
+
+  testWidgets('it asks whether there were acertos de stock, and how many', (
+    tester,
+  ) async {
+    await open(tester);
+    await pick(tester, Auto2Item.bazar);
+    await type(tester, 'total', '8');
+    bool canSend() =>
+        tester
+            .widget<ButtonStyleButton>(sendButton(Auto2Item.bazar))
+            .onPressed !=
+        null;
+    expect(
+      find.text('Falta responder se houve acertos de stock.'),
+      findsOneWidget,
+    );
+    expect(canSend(), isFalse, reason: 'not answered yet');
+    expect(field('acertos'), findsNothing);
+
+    await answer(tester, 'Sim');
+    expect(field('acertos'), findsOneWidget);
+    expect(
+      find.text('Escreve quantos acertos de stock houve.'),
+      findsOneWidget,
+    );
+    expect(canSend(), isFalse, reason: 'Sim without how many');
+    await type(tester, 'acertos', '3');
+    expect(canSend(), isTrue);
+
+    await answer(tester, 'Não');
+    expect(field('acertos'), findsNothing);
+    expect(canSend(), isTrue);
+    await close(tester);
+
+    final message = await send(tester, Auto2Item.bazar, '8', acertos: '3');
+    expect(message, contains('Acertos de stock: 3'));
+    final row = (await history(tester)).single;
+    expect(row.acertos, 3);
+    expect(row.summary, '8 · 3 acertos de stock');
+
+    // The answer clears with the rest.
+    await pick(tester, Auto2Item.bazar);
+    expect(field('acertos'), findsNothing);
+    await type(tester, 'total', '1');
+    expect(
+      find.text('Falta responder se houve acertos de stock.'),
+      findsOneWidget,
+    );
+    await close(tester);
   });
 
   testWidgets('por tratar and sem stock are sent with the total', (
@@ -196,6 +265,8 @@ void main() {
     await pick(tester, Auto2Item.bebidas);
     await type(tester, 'total', '20');
     await type(tester, 'semStock', '1');
+    await answer(tester, 'Sim');
+    await type(tester, 'acertos', '2');
     await close(tester);
     expect(
       find.descendant(of: tile(Auto2Item.bebidas), matching: find.text('20')),
@@ -204,7 +275,7 @@ void main() {
     expect(
       find.descendant(
         of: tile(Auto2Item.bebidas),
-        matching: find.text('1 sem stock'),
+        matching: find.text('1 sem stock · 2 acertos de stock'),
       ),
       findsOneWidget,
     );
@@ -220,6 +291,7 @@ void main() {
     await pick(tester, Auto2Item.bebidas);
     expect(textOf(tester, 'total'), '20');
     expect(textOf(tester, 'semStock'), '1');
+    expect(textOf(tester, 'acertos'), '2');
     await close(tester);
 
     await pick(tester, Auto2Item.mercearia);
