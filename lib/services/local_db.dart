@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/dia_loja.dart';
 import '../models/mapa.dart';
+import '../models/mapa_planograma.dart';
 import '../models/auto2_entry.dart';
 import '../models/auto_list.dart';
 import '../models/aviso.dart';
@@ -80,6 +81,10 @@ class LocalDb {
   final mapaParedes = LocalCollection<MapaParede>._(
     'MapaParede',
     MapaParede.fromJson,
+  );
+  final mapaPlanogramas = LocalCollection<MapaPlanograma>._(
+    'MapaPlanograma',
+    MapaPlanograma.fromJson,
   );
 
   /// The first map's zones, only to delete them (`MapaService`).
@@ -173,6 +178,7 @@ class LocalDb {
     diasLoja,
     mapaItems,
     mapaParedes,
+    mapaPlanogramas,
     oldMapaZonas,
   ];
 

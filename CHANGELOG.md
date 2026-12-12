@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.121.1] — 2026-12-12
+
+### Added
+
+- Mapa da loja: the `MapaPlanograma` model for planogramas kept as the store's PDF (`lib/models/mapa_planograma.dart`): the gôndolas in order with their pages from a start page, done as a whole or gôndola by gôndola, earlier PDFs kept in its history. Not shown in the app yet.
+
 ## [0.121.0] — 2026-12-12
 
 ### Removed
