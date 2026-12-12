@@ -9,6 +9,7 @@ import '../services/mapa_service.dart';
 import '../services/server_clock.dart';
 import '../theme.dart';
 import 'mapa_screen.dart';
+import 'planograma_pages_screen.dart';
 import 'planogramas_screen.dart';
 import 'widgets/person_picker.dart';
 import 'widgets/wide_layout.dart';
@@ -232,6 +233,15 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
       appBar: AppBar(
         title: Text(p.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            tooltip: 'Ver PDF completo',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PlanogramaPagesScreen(uuid: p.syncUuid),
+              ),
+            ),
+          ),
           if (canEdit)
             PopupMenuButton<VoidCallback>(
               tooltip: 'Mais',
@@ -330,7 +340,7 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
                     title: Text('Gôndola ${i + 1} de ${p.gondolas.length}'),
                     subtitle: Text(
                       '${gondolaTitle(_items[g.item])} · '
-                      '${_pagesText(pagesFor(p, g.item))}',
+                      '${pagesText(pagesFor(p, g.item))}',
                       style: TextStyle(
                         color: _items.containsKey(g.item)
                             ? context.muted
@@ -346,8 +356,3 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
     );
   }
 }
-
-/// "pág. 5" or "pág. 5–6".
-String _pagesText(List<int> pages) => pages.length == 1
-    ? 'pág. ${pages.single}'
-    : 'pág. ${pages.first}–${pages.last}';

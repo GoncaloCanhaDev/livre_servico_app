@@ -160,6 +160,13 @@ List<int> pagesFor(MapaPlanograma p, String itemUuid) {
   return const [];
 }
 
+/// "pág. 5" or "pág. 5–6"; "sem página" when none.
+String pagesText(List<int> pages) => pages.isEmpty
+    ? 'sem página'
+    : pages.length == 1
+    ? 'pág. ${pages.single}'
+    : 'pág. ${pages.first}–${pages.last}';
+
 /// The pages its gôndolas take.
 int assignedPages(MapaPlanograma p) =>
     p.gondolas.fold(0, (sum, g) => sum + g.pages);

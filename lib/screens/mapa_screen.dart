@@ -1027,8 +1027,7 @@ class _MapaScreenState extends State<MapaScreen> {
       final n = p.gondolas.indexWhere((g) => g.item == i.syncUuid);
       if (n < 0) return i.name.isEmpty ? null : i.title;
       final pages = pagesFor(p, i.syncUuid);
-      return '${n + 1}\n'
-          '${pages.length == 1 ? 'pág. ${pages.single}' : 'pág. ${pages.first}–${pages.last}'}';
+      return '${n + 1}\n${pagesText(pages)}';
     }
     final porFazer = i.planogramasPorFazer;
     if (i.name.isEmpty && porFazer == 0) return null;

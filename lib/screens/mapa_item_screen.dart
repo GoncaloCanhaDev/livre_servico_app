@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/mapa.dart';
+import '../models/mapa_planograma.dart';
 import '../services/account_service.dart';
+import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
 import '../theme.dart';
+import 'planograma_pages_screen.dart';
+import 'planograma_screen.dart';
 import 'widgets/person_picker.dart';
 import 'widgets/wide_layout.dart';
 
@@ -23,6 +27,9 @@ class MapaItemScreen extends StatefulWidget {
 
 class _MapaItemScreenState extends State<MapaItemScreen> {
   MapaItem? _item;
+
+  /// The PDF planogramas this item is in.
+  List<MapaPlanograma> _pdf = const [];
   bool _loaded = false;
 
   @override
@@ -30,19 +37,26 @@ class _MapaItemScreenState extends State<MapaItemScreen> {
     super.initState();
     _load();
     MapaService.instance.addListener(_load);
+    MapaPlanogramaService.instance.addListener(_load);
   }
 
   @override
   void dispose() {
     MapaService.instance.removeListener(_load);
+    MapaPlanogramaService.instance.removeListener(_load);
     super.dispose();
   }
 
   Future<void> _load() async {
     final z = await MapaService.instance.byUuid(widget.uuid);
+    final pdf = planogramasOf(
+      widget.uuid,
+      await MapaPlanogramaService.instance.all(),
+    );
     if (!mounted) return;
     setState(() {
       _item = z;
+      _pdf = pdf;
       _loaded = true;
     });
   }
@@ -209,6 +223,44 @@ class _MapaItemScreenState extends State<MapaItemScreen> {
                   style: TextStyle(color: context.muted),
                 ),
               ),
+              if (_pdf.isNotEmpty)
+                _Section(
+                  title: 'Planogramas em PDF',
+                  children: [
+                    for (final p in _pdf)
+                      ListTile(
+                        leading: Icon(
+                          gondolaDone(p, z.syncUuid)
+                              ? Icons.check_circle
+                              : Icons.description_outlined,
+                          color: gondolaDone(p, z.syncUuid)
+                              ? Colors.green
+                              : context.warningText,
+                        ),
+                        title: Text(p.name),
+                        subtitle: Text(
+                          [
+                            gondolaDone(p, z.syncUuid) ? 'Feito' : 'Por fazer',
+                            pagesText(pagesFor(p, z.syncUuid)),
+                          ].join(' · '),
+                          style: TextStyle(color: context.muted),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.info_outline),
+                          tooltip: 'Abrir o planograma',
+                          onPressed: () => openPlanograma(context, p.syncUuid),
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PlanogramaPagesScreen(
+                              uuid: p.syncUuid,
+                              itemUuid: z.syncUuid,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               _Section(
                 title: 'Planogramas',
                 action: TextButton.icon(
