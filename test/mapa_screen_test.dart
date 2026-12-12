@@ -136,6 +136,62 @@ void main() {
     expect(arca.rect, (x: 9, y: 8, w: 2, h: 4));
   });
 
+  testWidgets('the map opens on the store, wherever it is drawn', (
+    tester,
+  ) async {
+    bool onScreen(Offset p) => p.dx > 0 && p.dy > 0 && p.dx < 800 && p.dy < 600;
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.ilha, 400, 450),
+      ),
+    );
+    await openMap(tester);
+    expect(onScreen(at(400, 450)), isTrue);
+    expect(onScreen(at(405, 454)), isTrue);
+    // Framed: the ilha is in the middle of the plan's box.
+    final canvas = tester.getRect(
+      find
+          .byWidgetPredicate(
+            (w) =>
+                w is CustomPaint &&
+                w.painter.runtimeType.toString() == '_PlanPainter',
+          )
+          .first,
+    );
+    final centre = at(402.5, 452);
+    expect((centre - canvas.center).distance, lessThan(2));
+  });
+
+  testWidgets('rows that arrive after it opens are framed, until it is moved', (
+    tester,
+  ) async {
+    bool onScreen(Offset p) => p.dx > 0 && p.dy > 0 && p.dx < 800 && p.dy < 600;
+    await openMap(tester);
+    // As a sync would bring them.
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.arca, 500, 500),
+      ),
+    );
+    await settle(tester);
+    expect(onScreen(at(502, 501)), isTrue);
+
+    // Moved by hand: the view stays.
+    final from = at(502, 501);
+    await drag(tester, from, from + const Offset(40, 30));
+    final before = at(502, 501);
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.arca, 100, 100),
+      ),
+    );
+    await settle(tester);
+    expect(at(502, 501), before);
+  });
+
   testWidgets('the middle button moves the plan and never places', (
     tester,
   ) async {

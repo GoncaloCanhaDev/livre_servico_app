@@ -79,6 +79,10 @@ class _MapaScreenState extends State<MapaScreen> {
   Size _viewSize = Size.zero;
   bool _fitted = false;
 
+  /// The view was moved or zoomed by hand since the map opened: until it
+  /// is, it keeps framing the plan as rows arrive (a sync, another phone).
+  bool _viewTouched = false;
+
   // Pointers down on the plan, and the gesture they make.
   final _pointers = <int, Offset>{};
   Offset _downAt = Offset.zero;
@@ -135,6 +139,8 @@ class _MapaScreenState extends State<MapaScreen> {
       if (_selected != null && !items.any((i) => i.syncUuid == _selected)) {
         _selected = null;
       }
+      // Never while editing: the view would jump at each change.
+      if (_fitted && !_viewTouched && !_editing) _fit();
     });
   }
 
@@ -215,6 +221,7 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   void _zoomAround(Offset focal, double zoom) {
+    _viewTouched = true;
     final plan = (focal - _pan) / _zoom;
     _zoom = zoom.clamp(_minZoom, _maxZoom);
     _pan = focal - plan * _zoom;
@@ -325,6 +332,7 @@ class _MapaScreenState extends State<MapaScreen> {
         _zoom = (_pinchZoom * (pts[0] - pts[1]).distance / _pinchDistance)
             .clamp(_minZoom, _maxZoom);
         _pan = centre - _pinchPlan * _zoom;
+        _viewTouched = true;
         _clampPan();
       });
       return;
@@ -420,6 +428,7 @@ class _MapaScreenState extends State<MapaScreen> {
       switch (_gesture) {
         case _Gesture.pan:
           _pan += at - _lastAt;
+          _viewTouched = true;
           _clampPan();
         case _Gesture.wall:
           _wallPreview = snapWall(_wallFrom!, c.dx, c.dy);

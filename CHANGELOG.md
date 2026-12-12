@@ -7,6 +7,13 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.114.1] — 2026-12-12
+
+### Fixed
+- Mapa da loja keeps framing the store as its rows arrive after it opens (the first sync,
+  another phone), until the view is moved or zoomed by hand (`_viewTouched`); never while
+  editing. On the 300 × 300 m plan the store could be out of view.
+
 ## [0.114.0] — 2026-12-12
 
 ### Added

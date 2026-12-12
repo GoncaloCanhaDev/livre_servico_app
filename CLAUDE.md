@@ -319,7 +319,8 @@ multi-tenant product.
   `wallCovered`, `cellRectBetween`, `movedRect`, `resizedRect`, `turnedRect`,
   `rectCentredOn`, `overlapsItem`, `itemAt`, `planBounds`) is pure and tested. The screen
   reads raw pointers (`Listener`: one finger works the tool, two pan and zoom, the wheel
-  zooms, the middle mouse button pans with any tool; no `InteractiveViewer`, whose pan fought the tools) and paints everything in
+  zooms, the middle mouse button pans with any tool; it opens framing what is drawn, `_fit`,
+  and refits as rows arrive until moved by hand; no `InteractiveViewer`, whose pan fought the tools) and paints everything in
   `_PlanPainter` (`lib/screens/mapa/`: the symbols in `_drawSymbol`, shared with the
   palette; paper in the light theme, a blueprint in the dark one); tests find points with
   `MapaScreen.debugCellToGlobal`. "Editar planta" (level 3+, `StoreAccess.canEditMapa`,
