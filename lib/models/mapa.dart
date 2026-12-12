@@ -32,8 +32,7 @@ enum MapaItemKind {
   topo('Topo', 2, 1, (w: 1.0, d: 0.5)),
   ilha('Ilha', 6, 4, (w: 2.9, d: 1.6), fixed: true),
   // A long, narrow ilha, about 4 × 1 m; resized to the store's own.
-  ilhaLonga('Ilha longa', 8, 2, (w: 4.0, d: 1.0)),
-  ilhaPequena('Ilha pequena', 4, 4, (w: 2.0, d: 2.0), fixed: true),
+  ilhaPequena('Ilha pequena', 2, 2, (w: 1.0, d: 1.0), fixed: true),
   arca('Arca', 4, 2, (w: 2.0, d: 0.9)),
   mural('Mural refrigerado', 4, 1, (w: 2.0, d: 0.5)),
   // A mural refrigerado the size of a topo, at the end of an aisle.
@@ -91,7 +90,6 @@ enum MapaItemKind {
     palete,
     meiaPalete,
     ilha,
-    ilhaLonga,
     ilhaPequena,
     expositor,
   }.contains(this);

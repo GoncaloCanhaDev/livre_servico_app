@@ -109,15 +109,10 @@ void main() {
     expect(itemSizeText(ilha..fitsGrid = true), '3 × 2 m');
     expect(MapaItem.fromJson(ilha.toJson()).fitsGrid, isTrue);
     expect(MapaItem.fromJson({'kind': 'ilha'}).fitsGrid, isFalse);
-    // The ilha longa, 4 × 1 m, fills its cells and can be resized.
-    final longa = MapaItem.placed(MapaItemKind.ilhaLonga, 0, 0);
-    expect(longa.rect, (x: 0, y: 0, w: 8, h: 2));
-    expect(itemSizeText(longa), '4 × 1 m');
-    expect(MapaItemKind.ilhaLonga.resizable, isTrue);
-    // The ilha pequena, 2 × 2 m, has one size.
+    // The ilha pequena, 1 × 1 m, has one size.
     final pequena = MapaItem.placed(MapaItemKind.ilhaPequena, 0, 0);
-    expect(pequena.rect, (x: 0, y: 0, w: 4, h: 4));
-    expect(itemSizeText(pequena), '2 × 2 m');
+    expect(pequena.rect, (x: 0, y: 0, w: 2, h: 2));
+    expect(itemSizeText(pequena), '1 × 1 m');
     expect(MapaItemKind.ilhaPequena.resizable, isFalse);
   });
 
@@ -262,7 +257,6 @@ void main() {
       ],
       [
         MapaItemKind.ilha,
-        MapaItemKind.ilhaLonga,
         MapaItemKind.ilhaPequena,
         MapaItemKind.coluna,
         MapaItemKind.palete,
