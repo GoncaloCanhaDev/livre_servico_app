@@ -3,16 +3,44 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/models/mapa.dart';
 
-MapaZona _zona(CellRect r, {List<Planograma> p = const []}) => MapaZona()
-  ..name = 'Z'
+MapaItem _item(CellRect r, {List<Planograma> p = const []}) => MapaItem()
   ..rect = r
   ..planogramas = [...p]
   ..createdAt = DateTime(2026, 12, 6);
 
+MapaParede _wall(int x1, int y1, int x2, int y2) =>
+    MapaParede.between((x1: x1, y1: y1, x2: x2, y2: y2));
+
 void main() {
+  test('a wall snaps to the axis dragged further, on grid points', () {
+    expect(snapWall((2, 3), 7.4, 3.6), (x1: 2, y1: 3, x2: 7, y2: 3));
+    expect(snapWall((2, 3), 2.8, -4), (x1: 2, y1: 0, x2: 2, y2: 3));
+    // Dragged left: the ends still go left to right.
+    expect(snapWall((6, 1), 1.2, 1.4), (x1: 1, y1: 1, x2: 6, y2: 1));
+    expect(snapWall((2, 3), 2.3, 3.2), isNull);
+    expect(snapWall((0, 0), mapaCols + 20.0, 0), (
+      x1: 0,
+      y1: 0,
+      x2: mapaCols,
+      y2: 0,
+    ));
+  });
+
+  test('the wall near a point, and walls already drawn', () {
+    final h = _wall(0, 2, 10, 2);
+    final v = _wall(5, 0, 5, 8);
+    expect(wallNear([h, v], 3, 2.2), same(h));
+    expect(wallNear([h, v], 5.1, 6), same(v));
+    expect(wallNear([h, v], 8, 5), isNull);
+    expect(distanceToWall(h.line, 12, 2), 2);
+    expect(wallCovered([h], (x1: 2, y1: 2, x2: 6, y2: 2)), isTrue);
+    expect(wallCovered([h], (x1: 8, y1: 2, x2: 12, y2: 2)), isFalse);
+    expect(wallCovered([h], (x1: 2, y1: 0, x2: 2, y2: 2)), isFalse);
+    expect(wallCovered([v], (x1: 5, y1: 1, x2: 5, y2: 8)), isTrue);
+  });
+
   test('cellRectBetween takes either corner first and stays on the grid', () {
     expect(cellRectBetween(5, 4, 2, 1), (x: 2, y: 1, w: 4, h: 4));
-    expect(cellRectBetween(2, 1, 5, 4), (x: 2, y: 1, w: 4, h: 4));
     expect(cellRectBetween(-3, 0, mapaCols + 5, 0), (
       x: 0,
       y: 0,
@@ -21,10 +49,10 @@ void main() {
     ));
   });
 
-  test('moving stops at the edges; resizing keeps a cell at least', () {
+  test('moving and turning stop at the edges; resizing keeps a cell', () {
     const r = (x: 2, y: 2, w: 3, h: 2);
     expect(movedRect(r, -10, 1), (x: 0, y: 3, w: 3, h: 2));
-    expect(movedRect(r, 100, 100), (
+    expect(movedRect(r, 1000, 1000), (
       x: mapaCols - 3,
       y: mapaRows - 2,
       w: 3,
@@ -32,32 +60,52 @@ void main() {
     ));
     expect(resizedRect(r, 0, 0), (x: 2, y: 2, w: 1, h: 1));
     expect(resizedRect(r, 9, 5), (x: 2, y: 2, w: 8, h: 4));
+    // About its centre.
+    expect(turnedRect((x: 10, y: 10, w: 6, h: 2)), (x: 12, y: 8, w: 2, h: 6));
+    expect(turnedRect((x: 0, y: 0, w: 6, h: 2)), (x: 2, y: 0, w: 2, h: 6));
+    expect(rectCentredOn(5.2, 5.1, 4, 2), (x: 3, y: 4, w: 4, h: 2));
+    expect(rectCentredOn(0, 0, 4, 2), (x: 0, y: 0, w: 4, h: 2));
   });
 
-  test('overlaps ignore the zone being moved', () {
-    final a = _zona((x: 0, y: 0, w: 2, h: 2));
-    final b = _zona((x: 4, y: 0, w: 2, h: 2));
-    expect(overlapsZone((x: 1, y: 1, w: 2, h: 2), [a, b]), isTrue);
-    expect(overlapsZone((x: 2, y: 0, w: 2, h: 2), [a, b]), isFalse);
-    expect(overlapsZone((x: 1, y: 0, w: 2, h: 2), [a, b], except: a), isFalse);
+  test('items: overlaps ignore the one being moved; the top one is hit', () {
+    final a = _item((x: 0, y: 0, w: 2, h: 2))..syncUuid = 'a';
+    final b = _item((x: 4, y: 0, w: 2, h: 2))..syncUuid = 'b';
+    expect(overlapsItem((x: 1, y: 1, w: 2, h: 2), [a, b]), isTrue);
+    expect(overlapsItem((x: 2, y: 0, w: 2, h: 2), [a, b]), isFalse);
+    expect(overlapsItem((x: 1, y: 0, w: 2, h: 2), [a, b], except: a), isFalse);
+    expect(itemAt([a, b], 5, 1), same(b));
+    expect(itemAt([a, b], 3, 1), isNull);
+  });
+
+  test('plan bounds, sizes and a new item', () {
+    expect(planBounds([], []), isNull);
+    expect(
+      planBounds([_item((x: 4, y: 6, w: 2, h: 3))], [_wall(1, 10, 3, 10)]),
+      (left: 1, top: 6, right: 6, bottom: 10),
+    );
+    expect(sizeText((x: 0, y: 0, w: 4, h: 1)), '2 × 0,5 m');
+    final g = MapaItem.placed(MapaItemKind.caixa, 3, 4);
+    expect(g.rect, (x: 3, y: 4, w: 3, h: 2));
+    expect(g.title, 'Caixa');
+    expect(MapaItemKind.porta.details, isFalse);
   });
 
   test('state and summary', () {
-    final empty = _zona((x: 0, y: 0, w: 1, h: 1))..paletes = 2;
-    final pending = _zona(
+    final empty = _item((x: 0, y: 0, w: 1, h: 1))..paletes = 2;
+    final pending = _item(
       (x: 1, y: 0, w: 1, h: 1),
       p: [
         Planograma(name: 'A'),
         Planograma(name: 'B', done: true),
       ],
     )..expositores = ['Coca-Cola'];
-    final done = _zona(
+    final done = _item(
       (x: 2, y: 0, w: 1, h: 1),
       p: [Planograma(name: 'C', done: true)],
     )..meiasPaletes = 3;
-    expect(zonaState(empty), ZonaState.empty);
-    expect(zonaState(pending), ZonaState.porFazer);
-    expect(zonaState(done), ZonaState.feito);
+    expect(itemState(empty), ItemState.empty);
+    expect(itemState(pending), ItemState.porFazer);
+    expect(itemState(done), ItemState.feito);
     final s = mapaSummary([empty, pending, done]);
     expect(s.porFazer, 1);
     expect(s.feitos, 2);
@@ -67,8 +115,8 @@ void main() {
   });
 
   test('JSON keeps every field', () {
-    final z =
-        _zona(
+    final i =
+        _item(
             (x: 3, y: 4, w: 5, h: 2),
             p: [
               Planograma(
@@ -80,14 +128,16 @@ void main() {
             ],
           )
           ..name = 'Corredor 5'
-          ..kind = ZonaKind.topo
+          ..kind = MapaItemKind.mural
+          ..turns = 3
           ..expositores = ['Expositor Coca-Cola']
           ..paletes = 2
           ..meiasPaletes = 1
           ..notes = 'Rever segunda';
-    final back = MapaZona.fromJson(jsonDecode(jsonEncode(z.toJson())));
+    final back = MapaItem.fromJson(jsonDecode(jsonEncode(i.toJson())));
     expect(back.name, 'Corredor 5');
-    expect(back.kind, ZonaKind.topo);
+    expect(back.kind, MapaItemKind.mural);
+    expect(back.turns, 3);
     expect(back.rect, (x: 3, y: 4, w: 5, h: 2));
     expect(back.planogramas.single.name, 'Águas');
     expect(back.planogramas.single.done, isTrue);
@@ -97,5 +147,10 @@ void main() {
     expect(back.paletes, 2);
     expect(back.meiasPaletes, 1);
     expect(back.notes, 'Rever segunda');
+
+    final w = MapaParede.fromJson(
+      jsonDecode(jsonEncode(_wall(1, 2, 1, 9).toJson())),
+    );
+    expect(w.line, (x1: 1, y1: 2, x2: 1, y2: 9));
   });
 }

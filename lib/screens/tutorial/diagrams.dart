@@ -1601,19 +1601,22 @@ class _MapaDiagram extends StatelessWidget {
     return _Screen(
       title: 'Mapa da loja',
       children: [
+        const _Box(
+          marker: 1,
+          child: _Line(
+            'Parede · Colocar · Mover · Apagar · Desfazer',
+            icon: Icons.edit,
+          ),
+        ),
+        _gap,
         Row(
           children: [
             zone('Corredor 1\n2 por fazer', Colors.orange, marker: 2),
             const SizedBox(width: 6),
             zone('Corredor 2', Colors.green),
             const SizedBox(width: 6),
-            zone('Topo', Colors.blueGrey),
+            zone('Arca', Colors.blue),
           ],
-        ),
-        _gap,
-        const _Box(
-          marker: 1,
-          child: _Line('Editar planta: manter e arrastar', icon: Icons.edit),
         ),
         _gap,
         const _Box(

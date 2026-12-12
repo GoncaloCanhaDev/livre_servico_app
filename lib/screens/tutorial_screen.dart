@@ -467,29 +467,33 @@ const tutorialSections = [
   TutorialSection(
     id: 'mapa',
     title: 'Mapa da loja',
-    version: 1,
+    version: 2,
     steps: [
       TutorialStep(
         icon: Icons.map_outlined,
         title: 'Mapa da loja',
         intro:
-            'A planta da loja, em Loja → Mapa da loja, com os planogramas '
-            'feitos e por fazer, os expositores e as paletes de cada zona.',
+            'A planta da loja, em Loja → Mapa da loja, desenhada como a de um '
+            'arquiteto: paredes, gôndolas, topos, ilhas, arcas, murais, '
+            'caixas, portas, colunas e paletes, numa grelha de quadrados de '
+            '50 cm.',
         diagram: _MapaDiagram(),
         steps: [
-          'Os chefes desenham a planta em ✎ Editar planta: mantenham o dedo '
-              'num sítio vazio e arrastem para criar um corredor, topo, ilha '
-              'ou câmara. Mantenham numa zona para a mover, ou no canto para '
-              'mudar o tamanho.',
-          'Toque numa zona para a abrir: marque os planogramas feitos (com '
+          'Os chefes desenham em ✎ Editar planta, com as ferramentas de '
+              'cima: Parede (arraste ao longo das linhas), Colocar (escolha '
+              'um item em baixo e toque ou arraste até ao sítio), Mover '
+              '(arraste o item, ou o canto ◢ para o aumentar; Rodar vira-o) e '
+              'Apagar. Desfazer anula o último passo.',
+          'Toque num item para o abrir: marque os planogramas feitos (com '
               'quem os fez), junte expositores e conte as paletes e meias '
               'paletes.',
-          'As cores dizem como está cada zona: laranja com planogramas por '
+          'As cores dizem como está cada item: laranja com planogramas por '
               'fazer, verde com tudo feito. Por baixo ficam os totais.',
         ],
         tip:
-            'No telemóvel, afaste dois dedos para aumentar o mapa, ou toque '
-            'no botão de lista para ver as zonas uma por baixo da outra.',
+            'Arraste com um dedo para andar pela planta e afaste dois dedos '
+            'para a aumentar; ⛶ mostra a planta toda e o botão de lista mostra '
+            'os itens um por baixo do outro.',
       ),
     ],
   ),

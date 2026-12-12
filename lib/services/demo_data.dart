@@ -453,19 +453,22 @@ Future<String> seedDemo({DateTime? now}) async {
         ..finishedAt = day(-7, 10),
     ),
   ];
-  MapaZona zona(
-    String name,
-    ZonaKind kind,
+  // The plan: a 30 × 22 m store (cells of 50 cm), the armazém top right.
+  MapaItem item(
+    MapaItemKind kind,
     CellRect rect, {
+    String name = '',
+    int turns = 0,
     List<Planograma> planogramas = const [],
     List<String> expositores = const [],
     int paletes = 0,
     int meias = 0,
   }) => stamped(
-    MapaZona()
+    MapaItem()
       ..name = name
       ..kind = kind
       ..rect = rect
+      ..turns = turns
       ..planogramas = [...planogramas]
       ..expositores = [...expositores]
       ..paletes = paletes
@@ -478,50 +481,91 @@ Future<String> seedDemo({DateTime? now}) async {
     doneByNames: [who],
     doneAt: day(-daysAgo, 10),
   );
-  final zonas = [
-    zona(
-      'Corredor 1 · Mercearia',
-      ZonaKind.corredor,
-      (x: 4, y: 3, w: 2, h: 12),
-      planogramas: [
-        feito('Massas', 'Inês Rodrigues', 3),
-        Planograma(name: 'Arroz'),
-        Planograma(name: 'Azeites'),
-      ],
-      meias: 2,
+  MapaItem gondola(int x, String name, List<Planograma> planogramas) => item(
+    MapaItemKind.gondola,
+    (x: x, y: 10, w: 2, h: 24),
+    name: name,
+    turns: 1,
+    planogramas: planogramas,
+  );
+  final mapaItems = [
+    item(
+      MapaItemKind.mural,
+      (x: 4, y: 2, w: 18, h: 2),
+      name: 'Mural Lacticínios',
+      planogramas: [feito('Iogurtes', 'Sofia Almeida', 4)],
     ),
-    zona(
-      'Corredor 2 · Bebidas',
-      ZonaKind.corredor,
-      (x: 9, y: 3, w: 2, h: 12),
-      planogramas: [
-        feito('Águas', 'João Pereira', 2),
-        feito('Refrigerantes', 'João Pereira', 2),
-      ],
-      expositores: ['Expositor Coca-Cola'],
-      paletes: 3,
+    item(MapaItemKind.mural, (
+      x: 24,
+      y: 2,
+      w: 20,
+      h: 2,
+    ), name: 'Mural Charcutaria'),
+    gondola(8, 'Corredor 1 · Mercearia', [
+      feito('Massas', 'Inês Rodrigues', 3),
+      Planograma(name: 'Arroz'),
+      Planograma(name: 'Azeites'),
+    ]),
+    gondola(14, 'Corredor 2 · Bebidas', [
+      feito('Águas', 'João Pereira', 2),
+      feito('Refrigerantes', 'João Pereira', 2),
+    ]),
+    gondola(20, 'Corredor 3 · Limpeza', [
+      Planograma(name: 'Detergentes roupa'),
+    ]),
+    gondola(26, 'Corredor 4 · Higiene', const []),
+    gondola(32, 'Corredor 5 · Pequeno-almoço', [
+      feito('Cereais', 'Inês Rodrigues', 6),
+    ]),
+    gondola(38, 'Corredor 6 · Bazar', const []),
+    item(
+      MapaItemKind.topo,
+      (x: 8, y: 34, w: 2, h: 1),
+      name: 'Topo Promoções',
+      expositores: ['Expositor Natal'],
+      paletes: 1,
     ),
-    zona(
-      'Corredor 3 · Limpeza',
-      ZonaKind.corredor,
-      (x: 14, y: 3, w: 2, h: 12),
-      planogramas: [Planograma(name: 'Detergentes roupa')],
-    ),
-    zona(
-      'Topo Promoções',
-      ZonaKind.topo,
-      (x: 4, y: 16, w: 12, h: 2),
-      expositores: ['Expositor Natal', 'Expositor Bolachas'],
-      paletes: 2,
+    item(
+      MapaItemKind.topo,
+      (x: 14, y: 34, w: 2, h: 1),
+      expositores: ['Expositor Bolachas'],
       meias: 1,
     ),
-    zona(
-      'Ilha Bazar',
-      ZonaKind.ilha,
-      (x: 20, y: 6, w: 4, h: 4),
+    item(MapaItemKind.topo, (x: 20, y: 34, w: 2, h: 1)),
+    item(MapaItemKind.topo, (x: 26, y: 34, w: 2, h: 1)),
+    for (final y in const [18, 22, 26, 30])
+      item(
+        MapaItemKind.arca,
+        (x: 58, y: y, w: 2, h: 4),
+        name: y == 18 ? 'Congelados' : '',
+        turns: 1,
+        planogramas: y == 18 ? [Planograma(name: 'Gelados')] : const [],
+      ),
+    item(
+      MapaItemKind.ilha,
+      (x: 46, y: 36, w: 4, h: 4),
+      name: 'Ilha Bazar',
       planogramas: [feito('Bazar Natal', 'Sofia Almeida', 1)],
     ),
-    zona('Câmara Congelados', ZonaKind.camara, (x: 28, y: 2, w: 8, h: 4)),
+    for (final x in const [8, 13, 18, 23])
+      item(MapaItemKind.caixa, (x: x, y: 40, w: 3, h: 2)),
+    for (final x in const [11, 23, 35])
+      item(MapaItemKind.coluna, (x: x, y: 21, w: 1, h: 1)),
+    item(MapaItemKind.porta, (x: 30, y: 44, w: 2, h: 2), turns: 2),
+    item(MapaItemKind.porta, (x: 32, y: 44, w: 2, h: 2), turns: 2),
+    item(MapaItemKind.porta, (x: 52, y: 12, w: 2, h: 2), turns: 2),
+    for (final x in const [50, 53, 56])
+      item(MapaItemKind.palete, (x: x, y: 4, w: 2, h: 2), paletes: 1),
+  ];
+  MapaParede wall(int x1, int y1, int x2, int y2) =>
+      stamped(MapaParede.between((x1: x1, y1: y1, x2: x2, y2: y2)));
+  final mapaParedes = [
+    wall(2, 2, 62, 2),
+    wall(62, 2, 62, 46),
+    wall(2, 46, 62, 46),
+    wall(2, 2, 2, 46),
+    wall(48, 2, 48, 14),
+    wall(48, 14, 62, 14),
   ];
   InfoEntry info(
     String bucket,
@@ -696,7 +740,8 @@ Future<String> seedDemo({DateTime? now}) async {
     await db.truckReceptions.putAll(trucks);
     await db.inventories.putAll(inventories);
     await db.pedidos.putAll(pedidos);
-    await db.mapaZonas.putAll(zonas);
+    await db.mapaItems.putAll(mapaItems);
+    await db.mapaParedes.putAll(mapaParedes);
     await db.infoEntries.putAll(infos);
     await db.avisos.putAll([received, sent]);
     await db.avisoVistos.putAll(vistos);

@@ -76,7 +76,17 @@ class LocalDb {
     VisualList.fromJson,
   );
   final diasLoja = LocalCollection<DiaLoja>._('DiaLoja', DiaLoja.fromJson);
-  final mapaZonas = LocalCollection<MapaZona>._('MapaZona', MapaZona.fromJson);
+  final mapaItems = LocalCollection<MapaItem>._('MapaItem', MapaItem.fromJson);
+  final mapaParedes = LocalCollection<MapaParede>._(
+    'MapaParede',
+    MapaParede.fromJson,
+  );
+
+  /// The first map's zones, only to delete them (`MapaService`).
+  final oldMapaZonas = LocalCollection<OldMapaZona>._(
+    'MapaZona',
+    OldMapaZona.fromJson,
+  );
   final visivel2Entries = LocalCollection<Visivel2Entry>._(
     'Visivel2Entry',
     Visivel2Entry.fromJson,
@@ -161,7 +171,9 @@ class LocalDb {
     horarioAlteracoes,
     taskWindows,
     diasLoja,
-    mapaZonas,
+    mapaItems,
+    mapaParedes,
+    oldMapaZonas,
   ];
 
   /// How many rows, in every collection, wait to be pushed.

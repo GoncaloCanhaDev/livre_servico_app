@@ -40,7 +40,7 @@ multi-tenant product.
   `lib/models/today.dart`, `lib/models/historico_search.dart`, `lib/models/store_access.dart`,
   `lib/models/auto_mark.dart` and `lib/models/task_window.dart`, `lib/models/diagnostic.dart`, `lib/models/stats.dart`, `lib/services/auto_mark_service.dart`
   (`test/auto_mark_service_test.dart`),
-  `lib/models/teams.dart`, `lib/models/aviso.dart`, `lib/models/horario.dart` and
+  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/aviso.dart`, `lib/models/horario.dart` and
   `lib/models/horario_xlsx.dart` (on xlsx files built by `test/helpers/xlsx_fixture.dart`), `lib/models/release_notes.dart`, `lib/services/document_service.dart`,
   `lib/screens/widgets/browser_safe_area.dart` and `lib/theme.dart`, plus a
   few widget tests: `test/home_screen_test.dart` opens every screen and tab from Home,
@@ -302,17 +302,27 @@ multi-tenant product.
   PDF exists; reading the image was declined). Level 3+ adds and removes them
   (`StoreAccess.canManageDiaLoja`, app-side); every member reads them. No demo rows (they'd
   need a real report image).
-- Mapa da loja (since 0.104.0, `MapaScreen`, in Loja): the store drawn on a `mapaCols` ×
-  `mapaRows` grid, each zone a synced `MapaZona` (`lib/models/mapa.dart`: name, `ZonaKind` by
-  name, its cell rectangle, embedded `Planograma`s done or not with who and when, expositores,
-  paletes, meias paletes, notes; one row per zone, so two phones editing one zone keep the
-  last save). Colour by `zonaState` (orange with planogramas por fazer, green all done),
-  totals by `mapaSummary`; the rectangle helpers (`cellRectBetween`, `movedRect`,
-  `resizedRect`, `overlapsZone`) are pure and tested. "Editar planta" (level 3+,
-  `StoreAccess.canEditMapa`, app-side): long-press and drag on an empty spot draws a zone,
-  on a zone moves it, on its bottom-right cell resizes it; tap renames or removes. Everyone
-  opens a zone (`MapaZonaScreen`) to mark planogramas, add expositores and count paletes.
-  A list view shows the zones on a small phone.
+- Mapa da loja (since 0.104.0, a floor plan since 0.107.0, `MapaScreen`, in Loja): drawn
+  like an architect's plan on a `mapaCols` × `mapaRows` grid of 50 cm cells
+  (`lib/models/mapa.dart`). Walls run on the grid lines, one synced `MapaParede` per straight
+  wall (grid points, x1 <= x2, y1 <= y2); items cover cells, one synced `MapaItem` each
+  (`MapaItemKind` by name, never rename one: its label, default size and whether it has
+  `details`; the cell rectangle, `turns` quarter turns with the front at the bottom at 0,
+  an optional name, embedded `Planograma`s done or not with who and when, expositores,
+  paletes, meias paletes, notes). Colour by `itemState` (orange with planogramas por fazer,
+  green all done), totals by `mapaSummary`; the geometry (`snapWall`, `wallNear`,
+  `wallCovered`, `cellRectBetween`, `movedRect`, `resizedRect`, `turnedRect`,
+  `rectCentredOn`, `overlapsItem`, `itemAt`, `planBounds`) is pure and tested. The screen
+  reads raw pointers (`Listener`: one finger works the tool, two pan and zoom, the wheel
+  zooms; no `InteractiveViewer`, whose pan fought the tools) and paints everything in
+  `_PlanPainter` (`lib/screens/mapa/`: the symbols in `_drawSymbol`, shared with the
+  palette; paper in the light theme, a blueprint in the dark one); tests find points with
+  `MapaScreen.debugCellToGlobal`. "Editar planta" (level 3+, `StoreAccess.canEditMapa`,
+  app-side): Ver, Parede, Colocar, Mover (drag, ◢ corner to resize, Rodar, name), Apagar
+  and Desfazer (this visit's changes). Items never overlap. Everyone opens an item with
+  `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
+  list view shows the items on a small phone. The first map's zones (collection
+  `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).
 - Erros e sugestões (`lib/screens/feedback_screen.dart`, a Home button, `feedbackDestination`,
   not in the demo; its app bar opens the inbox for the admin): `FeedbackScreen` has two tabs,
   Escrever and Todos (`feedbackPublicList`: everyone signed in reads the public messages and

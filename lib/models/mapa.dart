@@ -1,23 +1,39 @@
+import 'dart:math' as math;
+
 import 'local_row.dart';
 
-/// The Mapa da loja is a grid of [mapaCols] × [mapaRows] cells; each zone
-/// covers a rectangle of them.
-const mapaCols = 40;
-const mapaRows = 24;
+/// The Mapa da loja is a floor plan on a grid of [mapaCols] × [mapaRows]
+/// cells of [mapaCellMeters] each (80 × 60 m). Walls ([MapaParede]) run on
+/// the grid lines, between cells; items ([MapaItem]) cover a rectangle of
+/// cells.
+const mapaCols = 160;
+const mapaRows = 120;
+const mapaCellMeters = 0.5;
 
-/// What a zone of the store is (by name in the JSON: never rename one).
-enum ZonaKind {
-  corredor('Corredor'),
-  topo('Topo'),
-  ilha('Ilha'),
-  camara('Câmara'),
-  outro('Outro');
+/// What an item of the plan is (by name in the JSON: never rename one),
+/// with its size when placed, in cells ([w] along the front, [d] deep).
+enum MapaItemKind {
+  gondola('Gôndola', 4, 2),
+  topo('Topo', 2, 1),
+  ilha('Ilha', 4, 4),
+  arca('Arca', 4, 2),
+  mural('Mural refrigerado', 4, 2),
+  caixa('Caixa', 3, 2),
+  porta('Porta', 2, 2, details: false),
+  coluna('Coluna', 1, 1, details: false),
+  palete('Palete', 2, 2);
 
-  const ZonaKind(this.label);
+  const MapaItemKind(this.label, this.w, this.d, {this.details = true});
   final String label;
+  final int w;
+  final int d;
+
+  /// Whether it holds planogramas, expositores and paletes (a door or a
+  /// column only marks the plan).
+  final bool details;
 }
 
-/// A planograma in a zone: done (by whom, when) or still to do.
+/// A planograma on an item: done (by whom, when) or still to do.
 class Planograma {
   Planograma({
     required this.name,
@@ -46,24 +62,33 @@ class Planograma {
   };
 }
 
-/// A cell rectangle on the map: [x], [y] its top-left cell, [w] × [h] cells.
+/// A cell rectangle on the plan: [x], [y] its top-left cell, [w] × [h] cells.
 typedef CellRect = ({int x, int y, int w, int h});
 
-/// One zone of the Mapa da loja (a corredor, topo, ilha...) where it sits
-/// on the grid, with its planogramas, expositores, paletes and meias
-/// paletes. Kept as one synced row: two phones editing the same zone at
-/// once keep the last save.
-class MapaZona with SyncFields {
-  MapaZona();
+/// One item of the plan (a gôndola, arca, caixa...): where it sits, which
+/// way it faces ([turns] quarter turns clockwise; at 0 its front is the
+/// bottom edge) and, for the kinds with [MapaItemKind.details], its
+/// planogramas, expositores, paletes and meias paletes. One synced row per
+/// item: two phones editing the same item keep the last save.
+class MapaItem with SyncFields {
+  MapaItem();
 
-  factory MapaZona.fromJson(Map<String, dynamic> j) {
-    final z = MapaZona()
+  /// A new [kind] at cell ([x], [y]), facing down.
+  factory MapaItem.placed(MapaItemKind kind, int x, int y) => MapaItem()
+    ..kind = kind
+    ..rect = (x: x, y: y, w: kind.w, h: kind.d)
+    ..createdAt = DateTime.now();
+
+  factory MapaItem.fromJson(Map<String, dynamic> j) {
+    final i = MapaItem()
       ..name = stringFromJson(j['name'])
-      ..kind = enumFromJson(ZonaKind.values, j['kind']) ?? ZonaKind.outro
+      ..kind =
+          enumFromJson(MapaItemKind.values, j['kind']) ?? MapaItemKind.gondola
       ..x = intFromJson(j['x'])
       ..y = intFromJson(j['y'])
       ..w = intFromJson(j['w'], fallback: 1)
       ..h = intFromJson(j['h'], fallback: 1)
+      ..turns = intFromJson(j['turns']) % 4
       ..planogramas = [
         for (final p in mapsFromJson(j['planogramas'])) Planograma.fromJson(p),
       ]
@@ -72,16 +97,18 @@ class MapaZona with SyncFields {
       ..meiasPaletes = intFromJson(j['meiasPaletes'])
       ..notes = stringOrNull(j['notes'])
       ..createdAt = dateFromJsonOr(j['createdAt'], noDate);
-    syncFieldsFromJson(z, j);
-    return z;
+    syncFieldsFromJson(i, j);
+    return i;
   }
 
+  /// Empty for most items: the plan shows [title].
   String name = '';
-  ZonaKind kind = ZonaKind.corredor;
+  MapaItemKind kind = MapaItemKind.gondola;
   int x = 0;
   int y = 0;
   int w = 1;
   int h = 1;
+  int turns = 0;
   List<Planograma> planogramas = [];
 
   /// One line per expositor ("Expositor Coca-Cola").
@@ -91,6 +118,9 @@ class MapaZona with SyncFields {
   String? notes;
   late DateTime createdAt;
 
+  /// The name, or the kind when it has none.
+  String get title => name.isEmpty ? kind.label : name;
+
   CellRect get rect => (x: x, y: y, w: w, h: h);
 
   set rect(CellRect r) {
@@ -99,6 +129,9 @@ class MapaZona with SyncFields {
     w = r.w;
     h = r.h;
   }
+
+  bool contains(int cx, int cy) =>
+      cx >= x && cx < x + w && cy >= y && cy < y + h;
 
   int get planogramasPorFazer => planogramas.where((p) => !p.done).length;
 
@@ -111,6 +144,7 @@ class MapaZona with SyncFields {
     'y': y,
     'w': w,
     'h': h,
+    'turns': turns,
     'planogramas': [for (final p in planogramas) p.toJson()],
     'expositores': expositores,
     'paletes': paletes,
@@ -119,6 +153,128 @@ class MapaZona with SyncFields {
     'createdAt': dateToJson(createdAt),
   };
 }
+
+/// A straight wall on the grid lines, from point ([x1], [y1]) to ([x2],
+/// [y2]) (points run 0..[mapaCols] and 0..[mapaRows]), either horizontal
+/// or vertical, [x1] <= [x2] and [y1] <= [y2]. One synced row per wall.
+class MapaParede with SyncFields {
+  MapaParede();
+
+  factory MapaParede.between(WallLine l) => MapaParede()
+    ..x1 = l.x1
+    ..y1 = l.y1
+    ..x2 = l.x2
+    ..y2 = l.y2
+    ..createdAt = DateTime.now();
+
+  factory MapaParede.fromJson(Map<String, dynamic> j) {
+    final p = MapaParede()
+      ..x1 = intFromJson(j['x1'])
+      ..y1 = intFromJson(j['y1'])
+      ..x2 = intFromJson(j['x2'])
+      ..y2 = intFromJson(j['y2'])
+      ..createdAt = dateFromJsonOr(j['createdAt'], noDate);
+    syncFieldsFromJson(p, j);
+    return p;
+  }
+
+  int x1 = 0;
+  int y1 = 0;
+  int x2 = 0;
+  int y2 = 0;
+  late DateTime createdAt;
+
+  WallLine get line => (x1: x1, y1: y1, x2: x2, y2: y2);
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ...syncFieldsToJson(this),
+    'x1': x1,
+    'y1': y1,
+    'x2': x2,
+    'y2': y2,
+    'createdAt': dateToJson(createdAt),
+  };
+}
+
+/// A wall's ends on the grid points.
+typedef WallLine = ({int x1, int y1, int x2, int y2});
+
+/// The zones of the first Mapa da loja (0.104.0), kept only so they can be
+/// deleted everywhere (`MapaService.dropOldZones`): the row as it came.
+class OldMapaZona with SyncFields {
+  OldMapaZona(this._data);
+
+  factory OldMapaZona.fromJson(Map<String, dynamic> j) {
+    final z = OldMapaZona(j);
+    syncFieldsFromJson(z, j);
+    return z;
+  }
+
+  final Map<String, dynamic> _data;
+
+  @override
+  Map<String, dynamic> toJson() => {..._data, ...syncFieldsToJson(this)};
+}
+
+/// The nearest grid point to a position given in cells.
+(int, int) nearestPoint(double cx, double cy) =>
+    (cx.round().clamp(0, mapaCols), cy.round().clamp(0, mapaRows));
+
+/// The straight wall dragged from grid point [from] towards a position
+/// given in cells: along whichever axis the drag went further, ending on
+/// the nearest grid point, inside the grid. Null while it has no length.
+WallLine? snapWall((int, int) from, double cx, double cy) {
+  final (ax, ay) = from;
+  final (bx, by) = nearestPoint(cx, cy);
+  final horizontal = (cx - ax).abs() >= (cy - ay).abs();
+  final (ex, ey) = horizontal ? (bx, ay) : (ax, by);
+  if (ex == ax && ey == ay) return null;
+  return (
+    x1: math.min(ax, ex),
+    y1: math.min(ay, ey),
+    x2: math.max(ax, ex),
+    y2: math.max(ay, ey),
+  );
+}
+
+/// How far a position given in cells is from [l], in cells.
+double distanceToWall(WallLine l, double cx, double cy) {
+  final px = cx.clamp(l.x1.toDouble(), l.x2.toDouble());
+  final py = cy.clamp(l.y1.toDouble(), l.y2.toDouble());
+  return math.sqrt((cx - px) * (cx - px) + (cy - py) * (cy - py));
+}
+
+/// The wall nearest a position given in cells, if one is within [reach]
+/// cells.
+MapaParede? wallNear(
+  Iterable<MapaParede> walls,
+  double cx,
+  double cy, {
+  double reach = 0.4,
+}) {
+  MapaParede? best;
+  var bestDistance = reach;
+  for (final w in walls) {
+    final d = distanceToWall(w.line, cx, cy);
+    if (d <= bestDistance) {
+      best = w;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+/// Whether [walls] already have one covering [l] whole.
+bool wallCovered(Iterable<MapaParede> walls, WallLine l) => walls.any(
+  (w) => w.x1 == w.x2 && l.x1 == l.x2 && w.x1 == l.x1
+      ? w.y1 <= l.y1 && w.y2 >= l.y2
+      : w.y1 == w.y2 &&
+            l.y1 == l.y2 &&
+            w.y1 == l.y1 &&
+            w.x1 <= l.x1 &&
+            w.x2 >= l.x2,
+);
 
 /// The rectangle between two cells dragged across (either corner first),
 /// kept inside the grid.
@@ -149,20 +305,81 @@ CellRect resizedRect(CellRect r, int x2, int y2) => (
   h: (y2 - r.y + 1).clamp(1, mapaRows - r.y),
 );
 
+/// [r] turned a quarter about its centre (width and height swapped), kept
+/// inside the grid.
+CellRect turnedRect(CellRect r) {
+  final x = r.x + (r.w - r.h) ~/ 2;
+  final y = r.y + (r.h - r.w) ~/ 2;
+  return movedRect((x: x, y: y, w: r.h, h: r.w), 0, 0);
+}
+
+/// A [w] × [h] rectangle centred on a position given in cells, inside the
+/// grid: where an item being placed goes under the finger.
+CellRect rectCentredOn(double cx, double cy, int w, int h) => movedRect(
+  (x: (cx - w / 2).round(), y: (cy - h / 2).round(), w: w, h: h),
+  0,
+  0,
+);
+
 bool rectsOverlap(CellRect a, CellRect b) =>
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/// Whether [r] overlaps a zone in [zones] other than [except].
-bool overlapsZone(CellRect r, Iterable<MapaZona> zones, {MapaZona? except}) =>
-    zones.any(
-      (z) =>
-          !identical(z, except) &&
-          (except == null || z.syncUuid != except.syncUuid) &&
-          rectsOverlap(r, z.rect),
+/// Whether [r] overlaps an item in [items] other than [except].
+bool overlapsItem(CellRect r, Iterable<MapaItem> items, {MapaItem? except}) =>
+    items.any(
+      (i) =>
+          !identical(i, except) &&
+          (except == null ||
+              except.syncUuid.isEmpty ||
+              i.syncUuid != except.syncUuid) &&
+          rectsOverlap(r, i.rect),
     );
 
-/// How a zone shows on the map.
-enum ZonaState {
+/// The item covering cell ([x], [y]), the last drawn first.
+MapaItem? itemAt(List<MapaItem> items, int x, int y) {
+  for (final i in items.reversed) {
+    if (i.contains(x, y)) return i;
+  }
+  return null;
+}
+
+/// The grid points around everything drawn, or null on an empty plan.
+({int left, int top, int right, int bottom})? planBounds(
+  Iterable<MapaItem> items,
+  Iterable<MapaParede> walls,
+) {
+  int? l, t, r, b;
+  void add(int x1, int y1, int x2, int y2) {
+    l = math.min(l ?? x1, x1);
+    t = math.min(t ?? y1, y1);
+    r = math.max(r ?? x2, x2);
+    b = math.max(b ?? y2, y2);
+  }
+
+  for (final i in items) {
+    add(i.x, i.y, i.x + i.w, i.y + i.h);
+  }
+  for (final w in walls) {
+    add(w.x1, w.y1, w.x2, w.y2);
+  }
+  if (l == null) return null;
+  return (left: l!, top: t!, right: r!, bottom: b!);
+}
+
+/// "2 × 1 m": an item's size.
+String sizeText(CellRect r) {
+  String m(int cells) {
+    final v = cells * mapaCellMeters;
+    return v == v.roundToDouble()
+        ? v.toStringAsFixed(0)
+        : v.toStringAsFixed(1).replaceAll('.', ',');
+  }
+
+  return '${m(r.w)} × ${m(r.h)} m';
+}
+
+/// How an item shows on the plan.
+enum ItemState {
   /// No planogramas recorded.
   empty,
 
@@ -173,22 +390,22 @@ enum ZonaState {
   feito,
 }
 
-ZonaState zonaState(MapaZona z) => z.planogramas.isEmpty
-    ? ZonaState.empty
-    : z.planogramasPorFazer > 0
-    ? ZonaState.porFazer
-    : ZonaState.feito;
+ItemState itemState(MapaItem i) => i.planogramas.isEmpty
+    ? ItemState.empty
+    : i.planogramasPorFazer > 0
+    ? ItemState.porFazer
+    : ItemState.feito;
 
-/// The whole map's totals, shown under it.
+/// The whole plan's totals, shown under it.
 ({int porFazer, int feitos, int expositores, int paletes, int meiasPaletes})
-mapaSummary(Iterable<MapaZona> zones) {
+mapaSummary(Iterable<MapaItem> items) {
   var porFazer = 0, feitos = 0, expositores = 0, paletes = 0, meias = 0;
-  for (final z in zones) {
-    porFazer += z.planogramasPorFazer;
-    feitos += z.planogramas.length - z.planogramasPorFazer;
-    expositores += z.expositores.length;
-    paletes += z.paletes;
-    meias += z.meiasPaletes;
+  for (final i in items) {
+    porFazer += i.planogramasPorFazer;
+    feitos += i.planogramas.length - i.planogramasPorFazer;
+    expositores += i.expositores.length;
+    paletes += i.paletes;
+    meias += i.meiasPaletes;
   }
   return (
     porFazer: porFazer,

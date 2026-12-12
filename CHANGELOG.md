@@ -7,6 +7,26 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.107.0] — 2026-12-12
+
+### Changed
+
+- Mapa da loja is now a floor plan drawn like an architect's: a 160 × 120 grid of 50 cm
+  cells (`mapaCols`, `mapaRows`, `mapaCellMeters`), walls on the grid lines (`MapaParede`,
+  one synced row per wall) and items on the cells (`MapaItem`: `MapaItemKind` gôndola,
+  topo, ilha, arca, mural refrigerado, caixa, porta, coluna, palete, each with its own
+  symbol, size and `turns`; the kinds with `details` keep the planogramas, expositores,
+  paletes and notes the zones had, in `MapaItemScreen`). Editar planta has tools like a
+  building game: Parede (drag along the lines, `snapWall`), Colocar (a palette; tap or drag
+  a ghost, red where it won't fit), Mover (drag, resize by the ◢ corner, Rodar,
+  `turnedRect`, rename), Apagar (`wallNear`) and Desfazer for the visit's changes. One
+  finger works the tool, two pan and zoom (raw pointers, no long press); the mouse wheel
+  zooms and ⛶ fits the plan. Light theme on paper, dark theme as a blueprint. Items never
+  overlap.
+- The first map's zones (`MapaZona`) are deleted everywhere when the map opens
+  (`MapaService.dropOldZones`, through the `OldMapaZona` stand-in); the demo has a whole
+  store plan.
+
 ## [0.106.0] — 2026-12-11
 
 ### Added

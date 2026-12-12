@@ -8,20 +8,21 @@ import '../theme.dart';
 import 'widgets/person_picker.dart';
 import 'widgets/wide_layout.dart';
 
-/// One zone of the Mapa da loja: its planogramas (anyone marks them done,
-/// with who), expositores, paletes, meias paletes and notes.
-class MapaZonaScreen extends StatefulWidget {
-  const MapaZonaScreen({super.key, required this.uuid});
+/// One item of the Mapa da loja (a gôndola, arca...): its planogramas
+/// (anyone marks them done, with who), expositores, paletes, meias paletes
+/// and notes. Level 3+ also renames it here.
+class MapaItemScreen extends StatefulWidget {
+  const MapaItemScreen({super.key, required this.uuid});
 
-  /// The zone's `syncUuid`.
+  /// The item's `syncUuid`.
   final String uuid;
 
   @override
-  State<MapaZonaScreen> createState() => _MapaZonaScreenState();
+  State<MapaItemScreen> createState() => _MapaItemScreenState();
 }
 
-class _MapaZonaScreenState extends State<MapaZonaScreen> {
-  MapaZona? _zona;
+class _MapaItemScreenState extends State<MapaItemScreen> {
+  MapaItem? _item;
   bool _loaded = false;
 
   @override
@@ -41,16 +42,16 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
     final z = await MapaService.instance.byUuid(widget.uuid);
     if (!mounted) return;
     setState(() {
-      _zona = z;
+      _item = z;
       _loaded = true;
     });
   }
 
   Future<void> _save() async {
-    final z = _zona;
+    final z = _item;
     if (z == null) return;
     setState(() {});
-    await MapaService.instance.save(z);
+    await MapaService.instance.saveItem(z);
   }
 
   Future<String?> _askText(
@@ -93,7 +94,7 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
   Future<void> _addPlanograma() async {
     final name = await _askText('Novo planograma', 'Nome');
     if (name == null || name.isEmpty) return;
-    _zona!.planogramas = [..._zona!.planogramas, Planograma(name: name)];
+    _item!.planogramas = [..._item!.planogramas, Planograma(name: name)];
     await _save();
   }
 
@@ -123,8 +124,8 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
 
   Future<void> _removePlanograma(Planograma p) async {
     if (!await _confirm('Remover o planograma ${p.name}?', 'Remover')) return;
-    _zona!.planogramas = [
-      for (final q in _zona!.planogramas)
+    _item!.planogramas = [
+      for (final q in _item!.planogramas)
         if (!identical(q, p)) q,
     ];
     await _save();
@@ -136,14 +137,25 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
       'Descrição (ex.: Expositor Coca-Cola)',
     );
     if (name == null || name.isEmpty) return;
-    _zona!.expositores = [..._zona!.expositores, name];
+    _item!.expositores = [..._item!.expositores, name];
     await _save();
   }
 
   Future<void> _removeExpositor(int index) async {
-    final name = _zona!.expositores[index];
+    final name = _item!.expositores[index];
     if (!await _confirm('Remover $name?', 'Remover')) return;
-    _zona!.expositores = [..._zona!.expositores]..removeAt(index);
+    _item!.expositores = [..._item!.expositores]..removeAt(index);
+    await _save();
+  }
+
+  Future<void> _rename() async {
+    final name = await _askText(
+      'Nome',
+      'Nome (ex.: Corredor 5 · Bebidas)',
+      initial: _item!.name,
+    );
+    if (name == null) return;
+    _item!.name = name;
     await _save();
   }
 
@@ -151,30 +163,40 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
     final notes = await _askText(
       'Notas',
       'Notas',
-      initial: _zona!.notes ?? '',
+      initial: _item!.notes ?? '',
       multiline: true,
     );
     if (notes == null) return;
-    _zona!.notes = notes.isEmpty ? null : notes;
+    _item!.notes = notes.isEmpty ? null : notes;
     await _save();
   }
 
   @override
   Widget build(BuildContext context) {
-    final z = _zona;
+    final z = _item;
     if (!_loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (z == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Esta zona foi removida.')),
+        body: const Center(child: Text('Este item foi removido do mapa.')),
       );
     }
     final canEdit = AccountService.instance.access.canEditMapa;
     final dateFmt = DateFormat("d/M 'às' HH:mm");
     return Scaffold(
-      appBar: AppBar(title: Text(z.name)),
+      appBar: AppBar(
+        title: Text(z.title),
+        actions: [
+          if (canEdit)
+            IconButton(
+              icon: const Icon(Icons.drive_file_rename_outline),
+              tooltip: 'Mudar o nome',
+              onPressed: _rename,
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ReadableWidth(
           child: ListView(
@@ -183,7 +205,7 @@ class _MapaZonaScreenState extends State<MapaZonaScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                 child: Text(
-                  z.kind.label,
+                  '${z.kind.label} · ${sizeText(z.rect)}',
                   style: TextStyle(color: context.muted),
                 ),
               ),

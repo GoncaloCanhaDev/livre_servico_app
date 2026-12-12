@@ -1,0 +1,481 @@
+part of '../mapa_screen.dart';
+
+/// The tools of Editar planta, and Desfazer.
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.tool,
+    required this.canUndo,
+    required this.onTool,
+    required this.onUndo,
+  });
+
+  final _Tool tool;
+  final bool canUndo;
+  final ValueChanged<_Tool> onTool;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button({
+      required IconData icon,
+      required String label,
+      required bool selected,
+      VoidCallback? onTap,
+    }) {
+      final fg = onTap == null
+          ? context.faint
+          : selected
+          ? context.colors.onPrimary
+          : context.colors.onSurface;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Material(
+            color: selected ? context.colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: Tooltip(
+                message: label,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: fg, size: 22),
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: TextStyle(fontSize: 11, color: fg),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(bottom: BorderSide(color: context.hairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      child: Row(
+        children: [
+          for (final t in _Tool.values)
+            button(
+              icon: t.icon,
+              label: t.label,
+              selected: t == tool,
+              onTap: () => onTool(t),
+            ),
+          button(
+            icon: Icons.undo,
+            label: 'Desfazer',
+            selected: false,
+            onTap: canUndo ? onUndo : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Hint extends StatelessWidget {
+  const _Hint(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: context.tint(Colors.blue),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Text(text, style: const TextStyle(fontSize: 13)),
+  );
+}
+
+/// The items to place, each with its symbol, and the turn of the next one.
+class _Palette extends StatelessWidget {
+  const _Palette({
+    required this.selected,
+    required this.turns,
+    required this.colors,
+    required this.onPick,
+    required this.onTurn,
+  });
+
+  final MapaItemKind selected;
+  final int turns;
+  final _PlanColors colors;
+  final ValueChanged<MapaItemKind> onPick;
+  final VoidCallback onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    final (w, d) = turns.isOdd
+        ? (selected.d, selected.w)
+        : (selected.w, selected.d);
+    return Container(
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.hairline)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 74,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+              children: [
+                for (final k in MapaItemKind.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _PaletteTile(
+                      kind: k,
+                      selected: k == selected,
+                      colors: colors,
+                      onTap: () => onPick(k),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${selected.label} · '
+                    '${sizeText((x: 0, y: 0, w: w, h: d))}',
+                    style: TextStyle(color: context.muted, fontSize: 13),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onTurn,
+                  icon: const Icon(Icons.rotate_right),
+                  label: const Text('Rodar'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaletteTile extends StatelessWidget {
+  const _PaletteTile({
+    required this.kind,
+    required this.selected,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final MapaItemKind kind;
+  final bool selected;
+  final _PlanColors colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: colors.paper,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(
+        color: selected ? context.colors.primary : context.hairline,
+        width: selected ? 2.5 : 1,
+      ),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: SizedBox(
+        width: 78,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _KindIcon(kind, colors: colors),
+            const SizedBox(height: 4),
+            Text(
+              kind.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: colors.ink,
+                fontWeight: selected ? FontWeight.bold : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// What Mover does to the item picked: turn, rename, open, delete.
+class _SelectionBar extends StatelessWidget {
+  const _SelectionBar({
+    required this.item,
+    required this.onTurn,
+    required this.onRename,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  final MapaItem? item;
+  final ValueChanged<MapaItem> onTurn;
+  final ValueChanged<MapaItem> onRename;
+  final ValueChanged<MapaItem> onOpen;
+  final ValueChanged<MapaItem> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = item;
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 56),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.hairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+      child: i == null
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Nenhum item escolhido.',
+                style: TextStyle(color: context.muted),
+              ),
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        i.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        sizeText(i.rect),
+                        style: TextStyle(color: context.muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.rotate_right),
+                  tooltip: 'Rodar',
+                  onPressed: () => onTurn(i),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.drive_file_rename_outline),
+                  tooltip: 'Mudar o nome',
+                  onPressed: () => onRename(i),
+                ),
+                if (i.kind.details)
+                  IconButton(
+                    icon: const Icon(Icons.open_in_new),
+                    tooltip: 'Abrir',
+                    onPressed: () => onOpen(i),
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Apagar item',
+                  onPressed: () => onDelete(i),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Asks for an item's name (empty: shown by its kind).
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial, required this.kind});
+  final String initial;
+  final MapaItemKind kind;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _ctrl = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.kind.label),
+    content: TextField(
+      controller: _ctrl,
+      autofocus: true,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(
+        labelText: 'Nome',
+        hintText: 'Ex.: Corredor 5 · Bebidas',
+        border: OutlineInputBorder(),
+      ),
+      onSubmitted: (v) => Navigator.pop(context, v.trim()),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+        child: const Text('Guardar'),
+      ),
+    ],
+  );
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.items});
+  final List<MapaItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = mapaSummary(items);
+    Widget item(String text, {bool warn = false}) => Text(
+      text,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: warn ? FontWeight.w600 : null,
+        color: warn ? context.warningText : context.muted,
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.hairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          item(
+            '${s.porFazer} planograma${s.porFazer == 1 ? '' : 's'} por fazer',
+            warn: s.porFazer > 0,
+          ),
+          item('${s.feitos} feito${s.feitos == 1 ? '' : 's'}'),
+          item('${s.expositores} expositor${s.expositores == 1 ? '' : 'es'}'),
+          item('${s.paletes} palete${s.paletes == 1 ? '' : 's'}'),
+          item(
+            '${s.meiasPaletes} meia${s.meiasPaletes == 1 ? '' : 's'} '
+            'palete${s.meiasPaletes == 1 ? '' : 's'}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The background and border of an item's badge in the list, by its
+/// planogramas.
+(Color, Color) itemStateColors(BuildContext context, ItemState state) =>
+    switch (state) {
+      ItemState.empty => (
+        context.tint(Colors.blueGrey, 100),
+        context.isDark ? Colors.blueGrey.shade300 : Colors.blueGrey.shade400,
+      ),
+      ItemState.porFazer => (
+        context.tint(Colors.orange, 200),
+        context.isDark ? Colors.orange.shade300 : Colors.orange.shade800,
+      ),
+      ItemState.feito => (
+        context.tint(Colors.green, 200),
+        context.isDark ? Colors.green.shade300 : Colors.green.shade700,
+      ),
+    };
+
+/// The items that hold planogramas, as a list: easier on a small phone.
+class _ItemList extends StatelessWidget {
+  const _ItemList({required this.items, required this.onOpen});
+  final List<MapaItem> items;
+  final ValueChanged<MapaItem> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final i in items)
+        if (i.kind.details) i,
+    ]..sort((a, b) => a.title.compareTo(b.title));
+    if (shown.isEmpty) {
+      return Center(
+        child: Text(
+          'Ainda não há itens na planta.',
+          style: TextStyle(color: context.muted),
+        ),
+      );
+    }
+    return ReadableWidth(
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          for (final i in shown)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: itemStateColors(context, itemState(i)).$1,
+                  child: Icon(switch (itemState(i)) {
+                    ItemState.empty => Icons.crop_square,
+                    ItemState.porFazer => Icons.pending_outlined,
+                    ItemState.feito => Icons.check,
+                  }, color: itemStateColors(context, itemState(i)).$2),
+                ),
+                title: Text(
+                  i.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(itemLine(i)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => onOpen(i),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Gôndola · 2 por fazer · 3 paletes".
+String itemLine(MapaItem i) => [
+  if (i.name.isNotEmpty) i.kind.label,
+  if (i.planogramas.isNotEmpty)
+    i.planogramasPorFazer > 0
+        ? '${i.planogramasPorFazer} por fazer'
+        : 'planogramas feitos',
+  if (i.expositores.isNotEmpty)
+    '${i.expositores.length} expositor${i.expositores.length == 1 ? '' : 'es'}',
+  if (i.paletes > 0) '${i.paletes} palete${i.paletes == 1 ? '' : 's'}',
+  if (i.meiasPaletes > 0)
+    '${i.meiasPaletes} meia${i.meiasPaletes == 1 ? '' : 's'} '
+        'palete${i.meiasPaletes == 1 ? '' : 's'}',
+  if (i.name.isEmpty && i.planogramas.isEmpty) sizeText(i.rect),
+].join(' · ');

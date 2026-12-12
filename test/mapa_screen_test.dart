@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/main.dart';
 import 'package:livre_servico_app/models/mapa.dart';
-import 'package:livre_servico_app/screens/mapa_zona_screen.dart';
+import 'package:livre_servico_app/screens/mapa_item_screen.dart';
+import 'package:livre_servico_app/screens/mapa_screen.dart';
+import 'package:livre_servico_app/services/local_db.dart';
 import 'package:livre_servico_app/services/mapa_service.dart';
+import 'package:livre_servico_app/services/sync_meta.dart';
 
 import 'helpers/app_db.dart';
 import 'helpers/pump.dart';
@@ -12,126 +15,143 @@ void main() {
   setUp(openAppDb);
   tearDown(closeAppDb);
 
-  /// The centre of cell ([x], [y]) on screen.
-  Offset cell(WidgetTester tester, int x, int y) {
-    final canvas = find.byKey(const Key('mapaCanvas'));
-    final tl = tester.getTopLeft(canvas);
-    final br = tester.getBottomRight(canvas);
-    final w = (br.dx - tl.dx) / mapaCols;
-    final h = (br.dy - tl.dy) / mapaRows;
-    return Offset(tl.dx + (x + 0.5) * w, tl.dy + (y + 0.5) * h);
-  }
+  /// Where the point ([cx], [cy]), in cells, is on screen.
+  Offset at(double cx, double cy) => MapaScreen.debugCellToGlobal!(cx, cy);
 
-  testWidgets('draw a zone, then mark a planograma and count paletes', (
-    tester,
-  ) async {
+  Future<void> openMap(WidgetTester tester) async {
     await pumpApp(tester, const LivreServicoApp());
     await tapAndSettle(tester, find.text('Loja'));
     await tapAndSettle(tester, find.text('Mapa da loja'));
-    expect(find.textContaining('A planta ainda está vazia'), findsOneWidget);
+  }
 
-    await tapAndSettle(tester, find.byTooltip('Editar planta'));
-    final g = await tester.startGesture(cell(tester, 2, 1));
-    await tester.pump(const Duration(milliseconds: 700));
-    await g.moveTo(cell(tester, 4, 6));
+  Future<void> drag(WidgetTester tester, Offset from, Offset to) async {
+    final g = await tester.startGesture(from);
+    await g.moveTo(Offset.lerp(from, to, 0.5)!);
+    await tester.pump();
+    await g.moveTo(to);
     await tester.pump();
     await g.up();
     await settle(tester);
+  }
 
-    expect(find.text('Nova zona'), findsOneWidget);
+  Future<List<MapaItem>> items(WidgetTester tester) =>
+      dbCall(tester, () => MapaService.instance.items());
+
+  testWidgets('draw walls, place an item, then mark its planograma', (
+    tester,
+  ) async {
+    await openMap(tester);
+    expect(find.textContaining('A planta ainda está vazia'), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+
+    // Parede: dragged a little off the line, it still snaps to it.
+    await tapAndSettle(tester, find.text('Parede'));
+    await drag(tester, at(2, 2), at(12.3, 2.4));
+    await drag(tester, at(12, 2), at(11.8, 9));
+    final walls = await dbCall(tester, () => MapaService.instance.walls());
+    expect(walls.map((w) => w.line), [
+      (x1: 2, y1: 2, x2: 12, y2: 2),
+      (x1: 12, y1: 2, x2: 12, y2: 9),
+    ]);
+
+    // Colocar: a gôndola (the first in the palette), by tapping.
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tester.tapAt(at(6, 5));
+    await settle(tester);
+    var item = (await items(tester)).single;
+    expect(item.kind, MapaItemKind.gondola);
+    expect(item.rect, (x: 4, y: 4, w: 4, h: 2));
+
+    // Not over another one.
+    await tester.tapAt(at(7, 5));
+    await settle(tester);
+    expect(find.text('Fica por cima de outro item.'), findsOneWidget);
+    expect(await items(tester), hasLength(1));
+
+    // Mover: pick it, drag it, turn it, name it.
+    await tapAndSettle(tester, find.text('Mover'));
+    await tester.tapAt(at(5.5, 4.5));
+    await settle(tester);
+    await drag(tester, at(5.5, 4.5), at(7.5, 6.5));
+    item = (await items(tester)).single;
+    expect(item.rect, (x: 6, y: 6, w: 4, h: 2));
+    await tapAndSettle(tester, find.byTooltip('Rodar'));
+    item = (await items(tester)).single;
+    expect(item.rect, (x: 7, y: 5, w: 2, h: 4));
+    expect(item.turns, 1);
+    await tapAndSettle(tester, find.byTooltip('Mudar o nome'));
     await tester.enterText(find.byType(TextField), 'Corredor 5');
     await tapAndSettle(tester, find.text('Guardar'));
+    expect((await items(tester)).single.title, 'Corredor 5');
 
-    final zones = await dbCall(tester, () => MapaService.instance.zones());
-    expect(zones.single.name, 'Corredor 5');
-    expect(zones.single.rect, (x: 2, y: 1, w: 3, h: 6));
+    // Desfazer: the name, then the turn.
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    item = (await items(tester)).single;
+    expect(item.name, '');
+    expect(item.rect, (x: 6, y: 6, w: 4, h: 2));
 
-    // Out of the editing, tapping the zone opens it.
+    // Out of the editing, tapping the item opens it.
     await tapAndSettle(tester, find.byTooltip('Concluir'));
-    await tester.tapAt(cell(tester, 3, 3));
+    await tester.tapAt(at(7, 7));
     await settle(tester);
-    expect(find.byType(MapaZonaScreen), findsOneWidget);
-
+    expect(find.byType(MapaItemScreen), findsOneWidget);
     await tapAndSettle(tester, find.text('Adicionar').first);
     await tester.enterText(find.byType(TextField), 'Águas');
     await tapAndSettle(tester, find.text('Guardar'));
-    expect(find.text('Por fazer'), findsOneWidget);
-
     await tapAndSettle(tester, find.byTooltip('Mais Paletes'));
-    await tapAndSettle(tester, find.byTooltip('Mais Paletes'));
-    await tapAndSettle(tester, find.byTooltip('Mais Meias paletes'));
-
     await tapAndSettle(tester, find.text('Águas'));
     await tapAndSettle(tester, find.text('Alguém'));
     await tapAndSettle(tester, find.text('Confirmar (1)'));
-
-    final z = (await dbCall(tester, () => MapaService.instance.zones())).single;
-    expect(z.paletes, 2);
-    expect(z.meiasPaletes, 1);
-    expect(z.planogramas.single.done, isTrue);
-    expect(z.planogramas.single.doneByNames, ['Alguém']);
-    expect(zonaState(z), ZonaState.feito);
+    item = (await items(tester)).single;
+    expect(item.paletes, 1);
+    expect(item.planogramas.single.doneByNames, ['Alguém']);
+    expect(itemState(item), ItemState.feito);
   });
 
-  testWidgets('a zone can\'t be drawn over another', (tester) async {
-    await dbCall(
-      tester,
-      () => MapaService.instance.save(
-        MapaZona()
-          ..name = 'Topo A'
-          ..rect = (x: 0, y: 0, w: 4, h: 4)
-          ..createdAt = DateTime.now(),
-      ),
-    );
-    await pumpApp(tester, const LivreServicoApp());
-    await tapAndSettle(tester, find.text('Loja'));
-    await tapAndSettle(tester, find.text('Mapa da loja'));
-    expect(find.textContaining('Topo A'), findsOneWidget);
-
-    await tapAndSettle(tester, find.byTooltip('Editar planta'));
-    final g = await tester.startGesture(cell(tester, 6, 2));
-    await tester.pump(const Duration(milliseconds: 700));
-    await g.moveTo(cell(tester, 2, 2));
-    await tester.pump();
-    await g.up();
-    await settle(tester);
-    expect(find.text('Nova zona'), findsNothing);
-    expect(find.text('Fica por cima de outra zona.'), findsOneWidget);
-  });
-
-  testWidgets('hold a zone to move it, its corner to resize it', (
+  testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (
     tester,
   ) async {
-    await dbCall(
-      tester,
-      () => MapaService.instance.save(
-        MapaZona()
-          ..name = 'Ilha'
-          ..rect = (x: 1, y: 1, w: 3, h: 2)
-          ..createdAt = DateTime.now(),
-      ),
-    );
-    await pumpApp(tester, const LivreServicoApp());
-    await tapAndSettle(tester, find.text('Loja'));
-    await tapAndSettle(tester, find.text('Mapa da loja'));
+    await dbCall(tester, () async {
+      await MapaService.instance.saveWall(
+        MapaParede.between((x1: 0, y1: 10, x2: 20, y2: 10)),
+      );
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.arca, 2, 2),
+      );
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.palete, 10, 2),
+      );
+    });
+    await openMap(tester);
     await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Apagar'));
 
-    Future<void> holdAndDrag(Offset from, Offset to) async {
-      final g = await tester.startGesture(from);
-      await tester.pump(const Duration(milliseconds: 700));
-      await g.moveTo(to);
-      await tester.pump();
-      await g.up();
-      await settle(tester);
-    }
+    await tester.tapAt(at(5, 10.1));
+    await settle(tester);
+    expect(await dbCall(tester, () => MapaService.instance.walls()), isEmpty);
+    await tester.tapAt(at(3, 3));
+    await settle(tester);
+    expect((await items(tester)).single.kind, MapaItemKind.palete);
 
-    await holdAndDrag(cell(tester, 1, 1), cell(tester, 6, 3));
-    var z = (await dbCall(tester, () => MapaService.instance.zones())).single;
-    expect(z.rect, (x: 6, y: 3, w: 3, h: 2));
+    await tapAndSettle(tester, find.byTooltip('Desfazer'));
+    expect(await items(tester), hasLength(2));
+  });
 
-    // The bottom-right cell is the corner.
-    await holdAndDrag(cell(tester, 8, 4), cell(tester, 10, 8));
-    z = (await dbCall(tester, () => MapaService.instance.zones())).single;
-    expect(z.rect, (x: 6, y: 3, w: 5, h: 6));
+  testWidgets('the first map\'s zones are deleted', (tester) async {
+    await dbCall(tester, () async {
+      final old = OldMapaZona({'name': 'Corredor 1', 'x': 1, 'y': 1})
+        ..synced = true;
+      SyncMeta.stamp(old);
+      await LocalDb.instance.oldMapaZonas.put(old);
+    });
+    await openMap(tester);
+    final left = await dbCall(
+      tester,
+      () => LocalDb.instance.oldMapaZonas.all(includeDeleted: true),
+    );
+    expect(left.single.syncDeletedAt, isNotNull);
+    expect(left.single.synced, isFalse);
+    expect(left.single.toJson()['name'], 'Corredor 1');
   });
 }

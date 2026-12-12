@@ -1,0 +1,501 @@
+part of '../mapa_screen.dart';
+
+/// One grid cell, in the plan's own pixels (before zooming).
+const _cell = 16.0;
+
+/// The plan's colours: an architect's drawing on paper in the light theme,
+/// a blueprint in the dark one.
+class _PlanColors {
+  _PlanColors(BuildContext context, {required this.accent})
+    : dark = context.isDark;
+
+  final bool dark;
+  final Color accent;
+
+  Color get paper => dark ? const Color(0xFF10233A) : const Color(0xFFFBFAF5);
+  Color get outside => dark ? const Color(0xFF0B192A) : const Color(0xFFEDEBE4);
+  Color get gridMinor =>
+      dark ? const Color(0x10FFFFFF) : const Color(0x0D000000);
+  Color get gridMajor =>
+      dark ? const Color(0x24FFFFFF) : const Color(0x1F000000);
+  Color get ink => dark ? const Color(0xFFCFE0F2) : const Color(0xFF37474F);
+  Color get wall => dark ? const Color(0xFFEAF2FB) : const Color(0xFF1F2A30);
+  Color get itemFill => dark ? const Color(0xFF15304F) : Colors.white;
+  Color get cold => dark ? const Color(0xFF1B3A5C) : const Color(0xFFE3F2FD);
+  Color get coldInk => dark ? const Color(0xFF90CAF9) : const Color(0xFF1565C0);
+  Color get wood => dark ? const Color(0xFF3A3124) : const Color(0xFFF3E7D3);
+  Color get bad => dark ? const Color(0xFFEF9A9A) : const Color(0xFFD32F2F);
+
+  /// The fill and outline of [item] (by its planogramas, then its kind).
+  (Color, Color) of(MapaItem item) => switch (itemState(item)) {
+    ItemState.porFazer => (
+      dark ? const Color(0xFF4A3215) : Colors.orange.shade100,
+      dark ? Colors.orange.shade300 : Colors.orange.shade800,
+    ),
+    ItemState.feito => (
+      dark ? const Color(0xFF1E3D24) : Colors.green.shade100,
+      dark ? Colors.green.shade300 : Colors.green.shade700,
+    ),
+    ItemState.empty => kindColors(item.kind),
+  };
+
+  (Color, Color) kindColors(MapaItemKind kind) => switch (kind) {
+    MapaItemKind.arca || MapaItemKind.mural => (cold, coldInk),
+    MapaItemKind.palete => (wood, ink),
+    MapaItemKind.coluna => (wall, wall),
+    _ => (itemFill, ink),
+  };
+}
+
+/// Draws [kind]'s symbol centred on the origin, front facing +y: [w] wide
+/// (along its front), [d] deep, in the canvas' units, lines [stroke] wide.
+void _drawSymbol(
+  Canvas canvas,
+  MapaItemKind kind,
+  double w,
+  double d,
+  Color fill,
+  Color ink,
+  double stroke, {
+  Color? paper,
+  double wallWidth = 0,
+}) {
+  final r = Rect.fromCenter(center: Offset.zero, width: w, height: d);
+  final line = Paint()
+    ..color = ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = stroke;
+  final thin = Paint()
+    ..color = ink.withValues(alpha: 0.6)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = stroke * 0.7;
+  final fillPaint = Paint()..color = fill;
+  switch (kind) {
+    case MapaItemKind.gondola:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      // Back to back shelves, one module a metre.
+      canvas.drawLine(r.centerLeft, r.centerRight, thin);
+      final module = _cell * 2;
+      for (var x = r.left + module; x < r.right - 1; x += module) {
+        canvas.drawLine(Offset(x, r.top), Offset(x, r.bottom), thin);
+      }
+    case MapaItemKind.topo:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      final f = r.deflate(math.min(w, d) * 0.18);
+      canvas.drawLine(f.bottomLeft, f.bottomRight, thin);
+    case MapaItemKind.ilha:
+      final rr = RRect.fromRectAndRadius(r, Radius.circular(d * 0.2));
+      canvas.drawRRect(rr, fillPaint);
+      canvas.drawRRect(rr, line);
+      canvas.drawRRect(rr.deflate(math.min(w, d) * 0.15), thin);
+    case MapaItemKind.arca:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      final f = r.deflate(math.min(w, d) * 0.12);
+      canvas.drawRect(f, thin);
+      canvas.drawLine(f.topLeft, f.bottomRight, thin);
+      canvas.drawLine(f.topRight, f.bottomLeft, thin);
+    case MapaItemKind.mural:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      // The machine at the back, shelves towards the open front.
+      final back = r.top + d * 0.3;
+      canvas.drawRect(
+        Rect.fromLTRB(r.left, r.top, r.right, back),
+        Paint()..color = ink.withValues(alpha: 0.18),
+      );
+      canvas.drawLine(Offset(r.left, back), Offset(r.right, back), thin);
+      canvas.drawLine(
+        Offset(r.left, r.top + d * 0.65),
+        Offset(r.right, r.top + d * 0.65),
+        thin,
+      );
+      canvas.drawLine(
+        r.bottomLeft,
+        r.bottomRight,
+        Paint()
+          ..color = ink
+          ..strokeWidth = stroke * 2.2,
+      );
+    case MapaItemKind.caixa:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      // The belt, then the till at its end.
+      final belt = Rect.fromLTRB(
+        r.left + w * 0.06,
+        r.top + d * 0.15,
+        r.left + w * 0.66,
+        r.top + d * 0.55,
+      );
+      canvas.drawRect(belt, thin);
+      for (var x = belt.left + w * 0.1; x < belt.right; x += w * 0.1) {
+        canvas.drawLine(Offset(x, belt.top), Offset(x, belt.bottom), thin);
+      }
+      canvas.drawRect(
+        Rect.fromLTRB(
+          r.left + w * 0.72,
+          r.top + d * 0.15,
+          r.left + w * 0.92,
+          r.top + d * 0.55,
+        ),
+        line,
+      );
+    case MapaItemKind.porta:
+      // An opening in the wall along the back edge, the leaf swinging in.
+      if (paper != null) {
+        canvas.drawLine(
+          r.topLeft,
+          r.topRight,
+          Paint()
+            ..color = paper
+            ..strokeWidth = wallWidth + stroke * 2,
+        );
+      }
+      final hinge = r.topLeft;
+      canvas.drawLine(r.topLeft, r.topRight, thin);
+      canvas.drawLine(hinge, Offset(hinge.dx, hinge.dy + w), line);
+      canvas.drawArc(
+        Rect.fromCircle(center: hinge, radius: w),
+        0,
+        math.pi / 2,
+        false,
+        thin,
+      );
+    case MapaItemKind.coluna:
+      canvas.drawRect(r, Paint()..color = ink);
+    case MapaItemKind.palete:
+      canvas.drawRect(r, fillPaint);
+      canvas.drawRect(r, line);
+      for (final t in const [0.25, 0.5, 0.75]) {
+        final y = r.top + d * t;
+        canvas.drawLine(Offset(r.left, y), Offset(r.right, y), thin);
+      }
+  }
+}
+
+class _PlanPainter extends CustomPainter {
+  _PlanPainter({
+    required this.items,
+    required this.walls,
+    required this.colors,
+    required this.zoom,
+    required this.pan,
+    required this.labelOf,
+    this.selected,
+    this.hidden,
+    this.ghost,
+    this.ghostKind,
+    this.ghostTurns = 0,
+    this.ghostOk = true,
+    this.wallPreview,
+  });
+
+  final List<MapaItem> items;
+  final List<MapaParede> walls;
+  final _PlanColors colors;
+  final double zoom;
+  final Offset pan;
+  final String? Function(MapaItem) labelOf;
+
+  /// The item picked with Mover: outlined, with its corner handle.
+  final String? selected;
+
+  /// The item being moved, drawn as [ghost] instead.
+  final String? hidden;
+  final CellRect? ghost;
+  final MapaItemKind? ghostKind;
+  final int ghostTurns;
+  final bool ghostOk;
+  final WallLine? wallPreview;
+
+  static const _wallWidth = _cell * 0.32;
+
+  Rect _rect(CellRect r) =>
+      Rect.fromLTWH(r.x * _cell, r.y * _cell, r.w * _cell, r.h * _cell);
+
+  void _drawItem(
+    Canvas canvas,
+    MapaItemKind kind,
+    CellRect cells,
+    int turns,
+    Color fill,
+    Color ink,
+    double stroke,
+  ) {
+    final r = _rect(cells);
+    final sideways = turns.isOdd;
+    canvas
+      ..save()
+      ..translate(r.center.dx, r.center.dy)
+      ..rotate(turns * math.pi / 2);
+    _drawSymbol(
+      canvas,
+      kind,
+      sideways ? r.height : r.width,
+      sideways ? r.width : r.height,
+      fill,
+      ink,
+      stroke,
+      paper: colors.paper,
+      wallWidth: _wallWidth,
+    );
+    canvas.restore();
+  }
+
+  void _drawLabel(Canvas canvas, Rect r, String text, Color color) {
+    final long = math.max(r.width, r.height);
+    final short = math.min(r.width, r.height);
+    final size = math.min(9.0, short * 0.45).clamp(3.0, 9.0);
+    // Too small to read at this zoom.
+    if (size * zoom < 7) return;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: size,
+          height: 1.1,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: math.max(1, long - 4));
+    final vertical = r.height > r.width * 1.3;
+    canvas
+      ..save()
+      ..translate(r.center.dx, r.center.dy);
+    if (vertical) canvas.rotate(-math.pi / 2);
+    final box = Rect.fromCenter(
+      center: Offset.zero,
+      width: tp.width + 4,
+      height: tp.height + 2,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(2)),
+      Paint()..color = colors.paper.withValues(alpha: 0.75),
+    );
+    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    canvas.restore();
+    tp.dispose();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = colors.outside);
+    canvas
+      ..save()
+      ..translate(pan.dx, pan.dy)
+      ..scale(zoom);
+    final plan =
+        const Offset(0, 0) & const Size(mapaCols * _cell, mapaRows * _cell);
+    canvas.drawRect(plan, Paint()..color = colors.paper);
+
+    // The grid, only where it shows: every 50 cm, stronger every metre.
+    final hair = 1 / zoom;
+    final visible = Rect.fromLTWH(
+      -pan.dx / zoom,
+      -pan.dy / zoom,
+      size.width / zoom,
+      size.height / zoom,
+    ).intersect(plan);
+    if (!visible.isEmpty) {
+      final c0 = (visible.left / _cell).floor();
+      final c1 = (visible.right / _cell).ceil();
+      final r0 = (visible.top / _cell).floor();
+      final r1 = (visible.bottom / _cell).ceil();
+      final minor = Paint()
+        ..color = colors.gridMinor
+        ..strokeWidth = hair;
+      final major = Paint()
+        ..color = colors.gridMajor
+        ..strokeWidth = hair;
+      final showMinor = _cell * zoom >= 6;
+      for (var c = c0; c <= c1; c++) {
+        if (c.isOdd && !showMinor) continue;
+        canvas.drawLine(
+          Offset(c * _cell, visible.top),
+          Offset(c * _cell, visible.bottom),
+          c.isEven ? major : minor,
+        );
+      }
+      for (var r = r0; r <= r1; r++) {
+        if (r.isOdd && !showMinor) continue;
+        canvas.drawLine(
+          Offset(visible.left, r * _cell),
+          Offset(visible.right, r * _cell),
+          r.isEven ? major : minor,
+        );
+      }
+    }
+    canvas.drawRect(
+      plan,
+      Paint()
+        ..color = colors.gridMajor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = hair * 2,
+    );
+
+    final stroke = math.max(1.2, hair);
+    final shown = [
+      for (final i in items)
+        if (i.syncUuid != hidden) i,
+    ];
+    for (final i in shown) {
+      if (i.kind == MapaItemKind.porta) continue;
+      final (fill, ink) = colors.of(i);
+      _drawItem(canvas, i.kind, i.rect, i.turns, fill, ink, stroke);
+    }
+
+    final wallPaint = Paint()
+      ..color = colors.wall
+      ..strokeWidth = _wallWidth
+      ..strokeCap = StrokeCap.square;
+    for (final w in walls) {
+      canvas.drawLine(
+        Offset(w.x1 * _cell, w.y1 * _cell),
+        Offset(w.x2 * _cell, w.y2 * _cell),
+        wallPaint,
+      );
+    }
+    for (final i in shown) {
+      if (i.kind != MapaItemKind.porta) continue;
+      _drawItem(
+        canvas,
+        i.kind,
+        i.rect,
+        i.turns,
+        colors.paper,
+        colors.ink,
+        stroke,
+      );
+    }
+
+    for (final i in shown) {
+      final text = labelOf(i);
+      if (text != null) _drawLabel(canvas, _rect(i.rect), text, colors.ink);
+    }
+
+    for (final i in shown) {
+      if (i.syncUuid != selected) continue;
+      final r = _rect(i.rect);
+      canvas.drawRect(
+        r.inflate(2 * hair),
+        Paint()
+          ..color = colors.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * hair,
+      );
+      // The corner to drag to resize.
+      final handle = Rect.fromLTWH(
+        r.right - _cell,
+        r.bottom - _cell,
+        _cell,
+        _cell,
+      ).deflate(_cell * 0.2);
+      canvas.drawRect(handle, Paint()..color = colors.accent);
+    }
+
+    if ((ghost, ghostKind) case (final g?, final kind?)) {
+      final tint = ghostOk ? colors.accent : colors.bad;
+      _drawItem(
+        canvas,
+        kind,
+        g,
+        ghostTurns,
+        tint.withValues(alpha: 0.25),
+        tint,
+        stroke * 1.5,
+      );
+    }
+
+    if (wallPreview case final w?) {
+      final a = Offset(w.x1 * _cell, w.y1 * _cell);
+      final b = Offset(w.x2 * _cell, w.y2 * _cell);
+      canvas.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = colors.accent
+          ..strokeWidth = _wallWidth
+          ..strokeCap = StrokeCap.square,
+      );
+      final length = ((w.x2 - w.x1) + (w.y2 - w.y1)) * mapaCellMeters;
+      final tp = TextPainter(
+        text: TextSpan(
+          text:
+              '${length.toStringAsFixed(length % 1 == 0 ? 0 : 1).replaceAll('.', ',')} m',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 12 / zoom,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final at = (a + b) / 2 + Offset(0, -18 / zoom);
+      final box = Rect.fromCenter(
+        center: at,
+        width: tp.width + 10 / zoom,
+        height: tp.height + 4 / zoom,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, Radius.circular(4 / zoom)),
+        Paint()..color = colors.accent,
+      );
+      tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+      tp.dispose();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PlanPainter old) => true;
+}
+
+/// [kind]'s symbol, small, for the palette.
+class _KindIcon extends StatelessWidget {
+  const _KindIcon(this.kind, {required this.colors});
+  final MapaItemKind kind;
+  final _PlanColors colors;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(34, 24),
+    painter: _KindIconPainter(kind, colors),
+  );
+}
+
+class _KindIconPainter extends CustomPainter {
+  _KindIconPainter(this.kind, this.colors);
+  final MapaItemKind kind;
+  final _PlanColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = math.min(size.width / kind.w, size.height / kind.d) * 0.9;
+    final (fill, ink) = colors.kindColors(kind);
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(s / _cell);
+    _drawSymbol(
+      canvas,
+      kind,
+      kind.w * _cell,
+      kind.d * _cell,
+      fill,
+      ink,
+      1.4 * _cell / s,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_KindIconPainter old) =>
+      old.kind != kind || old.colors.dark != colors.dark;
+}
