@@ -102,21 +102,20 @@ class _Hint extends StatelessWidget {
   );
 }
 
-/// The items to place, each with its symbol, and the turn of the next one.
+/// The items to place, each with its symbol, and the size of the next one
+/// (turned with Rodar, over the plan).
 class _Palette extends StatelessWidget {
   const _Palette({
     required this.selected,
     required this.turns,
     required this.colors,
     required this.onPick,
-    required this.onTurn,
   });
 
   final MapaItemKind selected;
   final int turns;
   final _PlanColors colors;
   final ValueChanged<MapaItemKind> onPick;
-  final VoidCallback onTurn;
 
   @override
   Widget build(BuildContext context) {
@@ -160,11 +159,6 @@ class _Palette extends StatelessWidget {
                     '${sizeText((x: 0, y: 0, w: w, h: d))}',
                     style: TextStyle(color: context.muted, fontSize: 13),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: onTurn,
-                  icon: const Icon(Icons.rotate_right),
-                  label: const Text('Rodar'),
                 ),
               ],
             ),
@@ -225,18 +219,17 @@ class _PaletteTile extends StatelessWidget {
   );
 }
 
-/// What Mover does to the item picked: turn, rename, open, delete.
+/// What Mover does to the item picked: rename, open, delete (Rodar floats
+/// over the plan).
 class _SelectionBar extends StatelessWidget {
   const _SelectionBar({
     required this.item,
-    required this.onTurn,
     required this.onRename,
     required this.onOpen,
     required this.onDelete,
   });
 
   final MapaItem? item;
-  final ValueChanged<MapaItem> onTurn;
   final ValueChanged<MapaItem> onRename;
   final ValueChanged<MapaItem> onOpen;
   final ValueChanged<MapaItem> onDelete;
@@ -279,11 +272,6 @@ class _SelectionBar extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.rotate_right),
-                  tooltip: 'Rodar',
-                  onPressed: () => onTurn(i),
                 ),
                 IconButton(
                   icon: const Icon(Icons.drive_file_rename_outline),

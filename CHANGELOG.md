@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.107.2] — 2026-12-12
+
+### Changed
+
+- Mapa da loja: Rodar works while placing and while moving, mid-drag included
+  (`_rotateNow`): a ↻ button floats over the plan whenever there is something to turn (tap
+  it with another finger while one drags), the R key, and the mouse's right button (the
+  browser's menu is off while the map is open). A moved item keeps the turns given on the
+  way (`_moveTurns`). The palette's and the selection bar's own Rodar buttons are gone.
+
 ## [0.107.1] — 2026-12-12
 
 ### Changed

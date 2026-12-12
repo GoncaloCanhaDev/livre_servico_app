@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livre_servico_app/main.dart';
 import 'package:livre_servico_app/models/mapa.dart';
@@ -124,7 +125,7 @@ void main() {
     await mouse.moveTo(at(10, 10.3));
     await tester.pump();
     // Turned while the ghost waits under the mouse.
-    await tapAndSettle(tester, find.text('Rodar'));
+    await tapAndSettle(tester, find.byTooltip('Rodar'));
     await mouse.down(at(10, 10.3));
     await mouse.up();
     await settle(tester);
@@ -133,6 +134,67 @@ void main() {
     expect(arca.kind, MapaItemKind.arca);
     expect(arca.turns, 1);
     expect(arca.rect, (x: 9, y: 8, w: 2, h: 4));
+  });
+
+  testWidgets('Rodar mid-drag: ↻ with another finger, R, the right button', (
+    tester,
+  ) async {
+    await dbCall(
+      tester,
+      () => MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.gondola, 4, 4),
+      ),
+    );
+    await openMap(tester);
+    await tapAndSettle(tester, find.byTooltip('Editar planta'));
+    await tapAndSettle(tester, find.text('Mover'));
+    await tester.tapAt(at(5.5, 4.5));
+    await settle(tester);
+
+    // A finger drags the gôndola; another taps ↻ before it drops.
+    final finger = await tester.startGesture(at(5.5, 4.5));
+    await finger.moveTo(at(8.5, 6.5));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Rodar'));
+    await tester.pump();
+    await finger.moveTo(at(10.5, 10.5));
+    await tester.pump();
+    await finger.up();
+    await settle(tester);
+    var g = (await items(tester)).single;
+    expect(g.turns, 1);
+    expect(g.rect, (x: 10, y: 9, w: 1, h: 4));
+
+    // The R key turns the item picked.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await settle(tester);
+    g = (await items(tester)).single;
+    expect(g.turns, 2);
+    expect(g.rect.w, 4);
+
+    // Placing: the mouse's right button turns the ghost.
+    await tapAndSettle(tester, find.text('Colocar'));
+    await tapAndSettle(tester, find.text('Caixa'));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: at(3, 7));
+    await mouse.moveTo(at(3, 7));
+    await tester.pump();
+    final right = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await right.down(at(3, 7));
+    await right.up();
+    await tester.pump();
+    await mouse.down(at(3, 7));
+    await mouse.up();
+    await settle(tester);
+    final caixa = (await items(
+      tester,
+    )).firstWhere((i) => i.kind == MapaItemKind.caixa);
+    expect(caixa.turns, 1);
+    expect((caixa.rect.w, caixa.rect.h), (2, 3));
   });
 
   testWidgets('Apagar removes a wall and an item; Desfazer brings it back', (

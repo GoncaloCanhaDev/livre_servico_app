@@ -319,7 +319,8 @@ multi-tenant product.
   palette; paper in the light theme, a blueprint in the dark one); tests find points with
   `MapaScreen.debugCellToGlobal`. "Editar planta" (level 3+, `StoreAccess.canEditMapa`,
   app-side): Ver, Parede, Colocar (its ghost follows the mouse, or shows under the finger),
-  Mover (drag, ◢ corner to resize, Rodar, name), Apagar
+  Mover (drag, ◢ corner to resize, name), Rodar while placing or moving, mid-drag too (the
+  floating ↻, the R key, the right mouse button: `_rotateNow`), Apagar
   and Desfazer (this visit's changes). Items never overlap. Everyone opens an item with
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
   list view shows the items on a small phone. The first map's zones (collection

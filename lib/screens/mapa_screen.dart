@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -93,10 +94,15 @@ class _MapaScreenState extends State<MapaScreen> {
   Offset? _hoverAt;
   (int, int)? _dragFrom;
 
+  /// Quarter turns given to the item being moved, kept when it drops.
+  int _moveTurns = 0;
+
   @override
   void initState() {
     super.initState();
     MapaScreen.debugCellToGlobal = _cellToGlobal;
+    // The right button turns items: no browser menu over the plan.
+    if (kIsWeb) BrowserContextMenu.disableContextMenu();
     MapaService.instance.dropOldZones();
     _load();
     MapaService.instance.addListener(_load);
@@ -105,6 +111,7 @@ class _MapaScreenState extends State<MapaScreen> {
   @override
   void dispose() {
     MapaService.instance.removeListener(_load);
+    if (kIsWeb) BrowserContextMenu.enableContextMenu();
     if (MapaScreen.debugCellToGlobal == _cellToGlobal) {
       MapaScreen.debugCellToGlobal = null;
     }
@@ -235,7 +242,23 @@ class _MapaScreenState extends State<MapaScreen> {
     if (_placingMode && _hoverAt != null) _ghostAt(_hoverAt!);
   }
 
+  /// The mouse buttons held at the last event, to see the right one go
+  /// down mid-drag.
+  int _buttons = 0;
+
+  bool _rightGoesDown(PointerEvent e) =>
+      e.kind == PointerDeviceKind.mouse &&
+      e.buttons & kSecondaryMouseButton != 0 &&
+      _buttons & kSecondaryMouseButton == 0;
+
   void _onDown(PointerDownEvent e) {
+    final right = _rightGoesDown(e);
+    _buttons = e.buttons;
+    if (right) {
+      // The mouse's right button turns, it doesn't drag.
+      _rotateNow();
+      return;
+    }
     _pointers[e.pointer] = e.localPosition;
     if (_pointers.length == 1) {
       _downAt = _lastAt = e.localPosition;
@@ -260,6 +283,8 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   void _onMove(PointerMoveEvent e) {
+    if (_rightGoesDown(e)) _rotateNow();
+    _buttons = e.buttons;
     if (!_pointers.containsKey(e.pointer)) return;
     _pointers[e.pointer] = e.localPosition;
     if (_gesture == _Gesture.pinch) {
@@ -285,6 +310,7 @@ class _MapaScreenState extends State<MapaScreen> {
   }
 
   void _onUp(PointerEvent e) {
+    _buttons = 0;
     if (_pointers.remove(e.pointer) == null) return;
     if (_gesture == _Gesture.pinch) {
       if (_pointers.length == 1) {
@@ -368,11 +394,7 @@ class _MapaScreenState extends State<MapaScreen> {
           final (w, h) = _placingSize;
           _ghost = rectCentredOn(c.dx, c.dy, w, h);
         case _Gesture.move:
-          final sel = _selectedItem;
-          final from = _dragFrom;
-          if (sel == null || from == null) return;
-          final (x, y) = _cellOf(at);
-          _ghost = movedRect(sel.rect, x - from.$1, y - from.$2);
+          _moveGhostAt(at);
         case _Gesture.resize:
           final sel = _selectedItem;
           if (sel == null) return;
@@ -389,10 +411,51 @@ class _MapaScreenState extends State<MapaScreen> {
     _wallPreview = null;
     _ghost = null;
     _dragFrom = null;
+    _moveTurns = 0;
   });
+
+  /// The ghost of the item being moved, under [at], turned [_moveTurns].
+  void _moveGhostAt(Offset at) {
+    final sel = _selectedItem;
+    final from = _dragFrom;
+    if (sel == null || from == null) return;
+    var base = sel.rect;
+    for (var i = 0; i < _moveTurns; i++) {
+      base = turnedRect(base);
+    }
+    final (x, y) = _cellOf(at);
+    _ghost = movedRect(base, x - from.$1, y - from.$2);
+  }
+
+  /// Rodar (the ↻ button, the R key, the mouse's right button): turns the
+  /// item being placed or moved, even mid-drag, or the item picked.
+  void _rotateNow() {
+    if (!_editing) return;
+    if (_placingMode) {
+      setState(() {
+        _placingTurns = (_placingTurns + 1) % 4;
+        final at = _pointers.length == 1 ? _pointers.values.first : _hoverAt;
+        if (at != null) _ghostAt(at);
+      });
+    } else if (_tool == _Tool.mover) {
+      if (_gesture == _Gesture.move) {
+        setState(() {
+          _moveTurns = (_moveTurns + 1) % 4;
+          _moveGhostAt(_lastAt);
+        });
+      } else if (_gesture == null) {
+        if (_selectedItem case final sel?) _turn(sel);
+      }
+    }
+  }
+
+  bool get _canRotate =>
+      _editing &&
+      (_placingMode || (_tool == _Tool.mover && _selectedItem != null));
 
   Future<void> _endDrag() async {
     final gesture = _gesture, wall = _wallPreview, ghost = _ghost;
+    final turns = _moveTurns;
     final sel = _selectedItem;
     _cancelDrag();
     switch (gesture) {
@@ -401,8 +464,8 @@ class _MapaScreenState extends State<MapaScreen> {
       case _Gesture.place:
         if (ghost != null) await _place(ghost);
       case _Gesture.move || _Gesture.resize:
-        if (ghost != null && sel != null && ghost != sel.rect) {
-          await _change(sel, rect: ghost);
+        if (ghost != null && sel != null && (ghost != sel.rect || turns > 0)) {
+          await _change(sel, rect: ghost, turns: (sel.turns + turns) % 4);
         }
       case _Gesture.pan || _Gesture.pinch || null:
         break;
@@ -570,10 +633,12 @@ class _MapaScreenState extends State<MapaScreen> {
           'tem 50 cm).',
     _Tool.colocar =>
       'Escolha um item em baixo e toque na planta, ou arraste-o até ao '
-          'sítio.',
+          'sítio. ↻ roda-o, mesmo a meio (no computador: tecla R ou botão '
+          'direito).',
     _Tool.mover =>
       'Toque num item para o escolher; arraste-o para o mover, ou pelo '
-          'canto ◢ para mudar o tamanho.',
+          'canto ◢ para mudar o tamanho. ↻ roda-o, mesmo a meio (tecla R ou '
+          'botão direito).',
     _Tool.apagar => 'Toque numa parede ou num item para o apagar.',
   };
 
@@ -610,64 +675,71 @@ class _MapaScreenState extends State<MapaScreen> {
             ),
         ],
       ),
-      body: SafeArea(
-        child: items == null
-            ? const Center(child: CircularProgressIndicator())
-            : _asList
-            ? _ItemList(items: items, onOpen: _open)
-            : Column(
-                children: [
-                  if (_editing)
-                    _Toolbar(
-                      tool: _tool,
-                      canUndo: _undo.isNotEmpty,
-                      onTool: (t) => setState(() {
-                        _tool = t;
-                        if (t != _Tool.mover) _selected = null;
-                        _ghost = null;
-                        _refreshGhost();
-                      }),
-                      onUndo: _undoLast,
-                    ),
-                  if (_editing)
-                    _Hint(_hint)
-                  else if (items.isEmpty && _walls.isEmpty)
-                    _Hint(
-                      _canEdit
-                          ? 'A planta ainda está vazia: toque em ✎ para '
-                                'desenhar as paredes e colocar as gôndolas, '
-                                'arcas e caixas.'
-                          : 'A planta ainda está vazia: um chefe desenha-a '
-                                'em Editar planta.',
-                    ),
-                  Expanded(child: _plan(items, colors)),
-                  if (_editing && _tool == _Tool.colocar)
-                    _Palette(
-                      selected: _placing,
-                      turns: _placingTurns,
-                      colors: colors,
-                      onPick: (k) => setState(() {
-                        _placing = k;
-                        _placingTurns = 0;
-                        _refreshGhost();
-                      }),
-                      onTurn: () => setState(() {
-                        _placingTurns = (_placingTurns + 1) % 4;
-                        _refreshGhost();
-                      }),
-                    )
-                  else if (_editing && _tool == _Tool.mover)
-                    _SelectionBar(
-                      item: _selectedItem,
-                      onTurn: _turn,
-                      onRename: _rename,
-                      onOpen: _open,
-                      onDelete: _deleteItem,
-                    )
-                  else if (!_editing)
-                    _Summary(items: items),
-                ],
-              ),
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (_, e) {
+          if (e is KeyDownEvent &&
+              e.logicalKey == LogicalKeyboardKey.keyR &&
+              _canRotate) {
+            _rotateNow();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: SafeArea(
+          child: items == null
+              ? const Center(child: CircularProgressIndicator())
+              : _asList
+              ? _ItemList(items: items, onOpen: _open)
+              : Column(
+                  children: [
+                    if (_editing)
+                      _Toolbar(
+                        tool: _tool,
+                        canUndo: _undo.isNotEmpty,
+                        onTool: (t) => setState(() {
+                          _tool = t;
+                          if (t != _Tool.mover) _selected = null;
+                          _ghost = null;
+                          _refreshGhost();
+                        }),
+                        onUndo: _undoLast,
+                      ),
+                    if (_editing)
+                      _Hint(_hint)
+                    else if (items.isEmpty && _walls.isEmpty)
+                      _Hint(
+                        _canEdit
+                            ? 'A planta ainda está vazia: toque em ✎ para '
+                                  'desenhar as paredes e colocar as gôndolas, '
+                                  'arcas e caixas.'
+                            : 'A planta ainda está vazia: um chefe desenha-a '
+                                  'em Editar planta.',
+                      ),
+                    Expanded(child: _plan(items, colors)),
+                    if (_editing && _tool == _Tool.colocar)
+                      _Palette(
+                        selected: _placing,
+                        turns: _placingTurns,
+                        colors: colors,
+                        onPick: (k) => setState(() {
+                          _placing = k;
+                          _placingTurns = 0;
+                          _refreshGhost();
+                        }),
+                      )
+                    else if (_editing && _tool == _Tool.mover)
+                      _SelectionBar(
+                        item: _selectedItem,
+                        onRename: _rename,
+                        onOpen: _open,
+                        onDelete: _deleteItem,
+                      )
+                    else if (!_editing)
+                      _Summary(items: items),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -694,42 +766,67 @@ class _MapaScreenState extends State<MapaScreen> {
             : null;
         final ghost = _ghost;
         return ClipRect(
-          child: MouseRegion(
-            onExit: _onExit,
-            cursor: _placingMode
-                ? SystemMouseCursors.precise
-                : SystemMouseCursors.basic,
-            child: Listener(
-              key: _canvasKey,
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: _onDown,
-              onPointerMove: _onMove,
-              onPointerUp: _onUp,
-              onPointerCancel: _onUp,
-              onPointerSignal: _onSignal,
-              onPointerHover: _onHover,
-              child: CustomPaint(
-                key: const Key('mapaCanvas'),
-                size: size,
-                painter: _PlanPainter(
-                  items: items,
-                  walls: _walls,
-                  colors: colors,
-                  zoom: _zoom,
-                  pan: _pan,
-                  labelOf: _labelOf,
-                  selected: _editing && _tool == _Tool.mover ? _selected : null,
-                  hidden: moving ? _selected : null,
-                  ghost: ghost,
-                  ghostKind: ghostKind,
-                  ghostTurns: _placingMode ? _placingTurns : sel?.turns ?? 0,
-                  ghostOk:
-                      ghost == null ||
-                      !overlapsItem(ghost, items, except: moving ? sel : null),
-                  wallPreview: _wallPreview,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: MouseRegion(
+                  onExit: _onExit,
+                  cursor: _placingMode
+                      ? SystemMouseCursors.precise
+                      : SystemMouseCursors.basic,
+                  child: Listener(
+                    key: _canvasKey,
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: _onDown,
+                    onPointerMove: _onMove,
+                    onPointerUp: _onUp,
+                    onPointerCancel: _onUp,
+                    onPointerSignal: _onSignal,
+                    onPointerHover: _onHover,
+                    child: CustomPaint(
+                      key: const Key('mapaCanvas'),
+                      size: size,
+                      painter: _PlanPainter(
+                        items: items,
+                        walls: _walls,
+                        colors: colors,
+                        zoom: _zoom,
+                        pan: _pan,
+                        labelOf: _labelOf,
+                        selected: _editing && _tool == _Tool.mover
+                            ? _selected
+                            : null,
+                        hidden: moving ? _selected : null,
+                        ghost: ghost,
+                        ghostKind: ghostKind,
+                        ghostTurns: _placingMode
+                            ? _placingTurns
+                            : ((sel?.turns ?? 0) + _moveTurns) % 4,
+                        ghostOk:
+                            ghost == null ||
+                            !overlapsItem(
+                              ghost,
+                              items,
+                              except: moving ? sel : null,
+                            ),
+                        wallPreview: _wallPreview,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (_canRotate)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: FloatingActionButton.small(
+                    heroTag: null,
+                    tooltip: 'Rodar',
+                    onPressed: _rotateNow,
+                    child: const Icon(Icons.rotate_right),
+                  ),
+                ),
+            ],
           ),
         );
       },
