@@ -1,4 +1,5 @@
 import '../models/mapa.dart';
+import '../models/mapa_planograma.dart';
 import '../models/auto_mark.dart';
 import '../models/auto2_entry.dart';
 import '../models/aviso.dart';
@@ -22,6 +23,7 @@ import '../models/weekly_tasks.dart';
 import 'account_service.dart';
 import 'document_service.dart';
 import 'local_db.dart';
+import 'photo_store.dart';
 import 'simple_pdf.dart';
 import 'sync_meta.dart';
 
@@ -497,6 +499,7 @@ Future<String> seedDemo({DateTime? now}) async {
     ),
     item(MapaItemKind.gondola, (x: x + 1, y: 10, w: 1, h: 24), turns: 3),
   ];
+  final higiene = gondolas(26, 'Corredor 4 · Higiene', const []);
   final mapaItems = [
     item(
       MapaItemKind.mural,
@@ -522,7 +525,7 @@ Future<String> seedDemo({DateTime? now}) async {
     ...gondolas(20, 'Corredor 3 · Limpeza', [
       Planograma(name: 'Detergentes roupa'),
     ]),
-    ...gondolas(26, 'Corredor 4 · Higiene', const []),
+    ...higiene,
     ...gondolas(32, 'Corredor 5 · Pequeno-almoço', [
       feito('Cereais', 'Inês Rodrigues', 6),
     ]),
@@ -763,6 +766,37 @@ Future<String> seedDemo({DateTime? now}) async {
     await db.avisos.putAll([received, sent]);
     await db.avisoVistos.putAll(vistos);
   });
+
+  // A planograma in PDF over Corredor 4: two detail pages, then one page
+  // for the first side and two for the other; the first side done.
+  final pdf = simplePdfPages([
+    (
+      title: 'Planograma Higiene',
+      lines: const ['Exemplo da demonstração.', '', '# Corredor 4'],
+    ),
+    (
+      title: 'Lista de artigos',
+      lines: const ['Champôs, geles, desodorizantes'],
+    ),
+    (title: 'Gôndola 1', lines: const ['Champôs']),
+    (title: 'Gôndola 2 (1/2)', lines: const ['Geles de banho']),
+    (title: 'Gôndola 2 (2/2)', lines: const ['Desodorizantes']),
+  ]);
+  final planograma = MapaPlanograma()
+    ..name = 'Higiene'
+    ..pdfRef = await PhotoStore.instance.addPdf(pdf)
+    ..pageCount = 5
+    ..startPage = 3
+    ..createdAt = day(-5)
+    ..createdBy = 'Inês Rodrigues';
+  for (final i in higiene) {
+    toggleGondola(planograma, i.syncUuid);
+  }
+  setGondolaPages(planograma, higiene.last.syncUuid, 2);
+  markGondola(planograma, higiene.first.syncUuid, true, const [
+    'Inês Rodrigues',
+  ], day(-1, 11));
+  await db.mapaPlanogramas.put(stamped(planograma));
 
   AccountService.instance.store = (
     id: 'demo',

@@ -443,7 +443,7 @@ class _Features extends StatelessWidget {
       Icons.map_outlined,
       'Mapa da loja',
       'A planta da loja com gôndolas, murais e paletes, e os planogramas '
-          'feitos e por fazer.',
+          'em PDF: toque numa gôndola para ver a página dela.',
     ),
     (
       Icons.info_outline,

@@ -40,7 +40,7 @@ multi-tenant product.
   `lib/models/today.dart`, `lib/models/historico_search.dart`, `lib/models/store_access.dart`,
   `lib/models/auto_mark.dart` and `lib/models/task_window.dart`, `lib/models/diagnostic.dart`, `lib/models/stats.dart`, `lib/services/auto_mark_service.dart`
   (`test/auto_mark_service_test.dart`),
-  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/aviso.dart`, `lib/models/horario.dart` and
+  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/mapa_planograma.dart`, `lib/models/aviso.dart`, `lib/models/horario.dart` and
   `lib/models/horario_xlsx.dart` (on xlsx files built by `test/helpers/xlsx_fixture.dart`), `lib/models/release_notes.dart`, `lib/services/document_service.dart`,
   `lib/screens/widgets/browser_safe_area.dart` and `lib/theme.dart`, plus a
   few widget tests: `test/home_screen_test.dart` opens every screen and tab from Home,
@@ -48,7 +48,8 @@ multi-tenant product.
   `test/truck_form_screen_test.dart` saves a camião, `test/pedidos_screen_test.dart` creates
   and finalizes a pedido, `test/people_screen_test.dart` searches and removes people,
   `test/task_windows_screen_test.dart` changes a task's hours (through the time picker's
-  keyboard mode; 24 hours are forced in `main.dart`, so open screens in `LivreServicoApp`), `test/auto_mark_tasks_test.dart` reviews
+  keyboard mode; 24 hours are forced in `main.dart`, so open screens in `LivreServicoApp`), `test/planogramas_screen_test.dart`, `test/mapa_assign_test.dart` and
+  `test/planograma_pages_screen_test.dart` the PDF planogramas, `test/auto_mark_tasks_test.dart` reviews
   an automatic mark, fills a number later and edits the task hours, `test/horario_import_screen_test.dart`
   imports a horário and `test/horarios_screen_test.dart` shows it, `test/inventory_screen_test.dart` plans
   and marks done an inventory, `test/automaticas2_tab_test.dart` sends
@@ -342,6 +343,25 @@ multi-tenant product.
   `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
   list view shows the items on a small phone. The first map's zones (collection
   `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).
+- Planogramas em PDF (since 0.122.0, `lib/models/mapa_planograma.dart`,
+  `MapaPlanogramaService`): one synced `MapaPlanograma` per store PDF (detail pages, then one
+  page per gôndola, sometimes two). The PDF goes through `PhotoStore.addPdf` (`photo:<uuid>.pdf`,
+  the store's `photos` folder, uploaded as `application/pdf` by `storageContentType`); the row
+  keeps the page count, `startPage` (the first gôndola's page, typed: "Começa na página"), the
+  ordered `gondolas` (`PlanogramaGondola`: the `MapaItem` uuid and its pages, `pagesFor`
+  derives them), done as a whole or, while `partial`, per gôndola (`markWhole`, `markGondola`,
+  which turns whole once all are; `clearDone`), and `history` (`PlanogramaVersao`) of the PDFs
+  "Substituir PDF" replaced (`replacePdf`: gôndolas kept, back to por fazer). `needsReview`
+  ("Precisa de revisão") when the pages and gôndolas differ or an item is gone. Screens:
+  `PlanogramasScreen` (the Mapa's app bar; level 3+ adds, `canEditMapa`), `PlanogramaScreen`
+  (Feito, Por fazer, Parcialmente feito for everyone; Editar gôndolas, Substituir PDF, Apagar),
+  `MapaScreen(assigning:)` (tap the gôndolas in order, again to take one out; one in another
+  planograma asks "Passar para" / "Ficar nos dois", `saveAssignment(takeFrom:)`), and
+  `PlanogramaPagesScreen` (only a gôndola's pages, from `MapaItemScreen`'s "Planogramas em
+  PDF", or the whole PDF). The map colours items by them too (`itemState(pdf:)`,
+  `mapaSummary(pdf:)`). pdfrx doesn't run in tests: `PlanogramasScreen.debugPageCount` and
+  `PlanogramaPagesScreen.debugPages` stand in. The demo has one over Corredor 4
+  (`simplePdfPages`).
 - Erros e sugestões (`lib/screens/feedback_screen.dart`, a Home button, `feedbackDestination`,
   not in the demo; its app bar opens the inbox for the admin): `FeedbackScreen` has two tabs,
   Escrever and Todos (`feedbackPublicList`: everyone signed in reads the public messages and

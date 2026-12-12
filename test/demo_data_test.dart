@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+
 import 'package:livre_servico_app/models/aviso.dart';
+import 'package:livre_servico_app/models/mapa_planograma.dart';
 import 'package:livre_servico_app/models/opening_list.dart';
 import 'package:livre_servico_app/models/planning.dart';
 import 'package:livre_servico_app/models/teams.dart';
@@ -7,6 +10,8 @@ import 'package:livre_servico_app/services/account_service.dart';
 import 'package:livre_servico_app/services/demo_data.dart';
 import 'package:livre_servico_app/services/horario_service.dart';
 import 'package:livre_servico_app/services/local_db.dart';
+import 'package:livre_servico_app/services/mapa_planograma_service.dart';
+import 'package:livre_servico_app/services/simple_pdf.dart';
 
 import 'helpers/app_db.dart';
 
@@ -128,5 +133,28 @@ void main() {
       ),
       isNotEmpty,
     );
+  });
+
+  test('a PDF planograma over a corredor, partly done', () async {
+    await seedDemo(now: now);
+    final p = (await db().mapaPlanogramas.all()).single;
+    final items = {for (final i in await db().mapaItems.all()) i.syncUuid};
+    expect(needsReview(p, items), isFalse);
+    expect(planogramaState(p), PlanogramaState.parcial);
+    final pdf = await MapaPlanogramaService.instance.pdfBytes(p);
+    expect(latin1.decode(pdf!), contains('/Count ${p.pageCount}'));
+  });
+
+  test('a PDF of several pages', () {
+    final pdf = latin1.decode(
+      simplePdfPages([
+        (title: 'A', lines: const ['um']),
+        (title: 'B', lines: const []),
+        (title: 'C', lines: const []),
+      ]),
+    );
+    expect(pdf, startsWith('%PDF-'));
+    expect(pdf, contains('/Count 3'));
+    expect('/Type /Page '.allMatches(pdf), hasLength(3));
   });
 }

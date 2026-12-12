@@ -1644,6 +1644,60 @@ class _MapaDiagram extends StatelessWidget {
   }
 }
 
+class _PlanogramasDiagram extends StatelessWidget {
+  const _PlanogramasDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget gondola(String text, MaterialColor color, {int? marker}) => Expanded(
+      child: _Box(
+        marker: marker,
+        color: context.tint(color, 200),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+    return _Screen(
+      title: 'Gôndolas de Higiene',
+      children: [
+        const _Box(
+          marker: 1,
+          child: _Line(
+            'Novo planograma · Começa na página 3',
+            icon: Icons.upload_file,
+          ),
+        ),
+        _gap,
+        Row(
+          children: [
+            gondola('1\npág. 3', Colors.green, marker: 2),
+            const SizedBox(width: 6),
+            gondola('2\npág. 4–5', Colors.orange),
+            const SizedBox(width: 6),
+            gondola('Gôndola', Colors.grey),
+          ],
+        ),
+        _gap,
+        const _Box(
+          marker: 3,
+          child: _Line('Higiene · pág. 4–5', icon: Icons.description_outlined),
+        ),
+        _gap,
+        const _Box(
+          marker: 4,
+          child: _Line(
+            'Feito · Parcialmente feito · 1 de 2 gôndolas',
+            icon: Icons.check,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _HistoricoDiagram extends StatelessWidget {
   const _HistoricoDiagram();
 

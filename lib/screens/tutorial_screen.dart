@@ -473,7 +473,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'mapa',
     title: 'Mapa da loja',
-    version: 8,
+    version: 9,
     steps: [
       TutorialStep(
         icon: Icons.map_outlined,
@@ -510,6 +510,32 @@ const tutorialSections = [
             'o botão do meio do rato, em qualquer ferramenta) e afaste dois '
             'dedos para a aumentar; ⛶ mostra a planta toda e o botão de lista mostra '
             'os itens um por baixo do outro.',
+      ),
+      TutorialStep(
+        icon: Icons.description_outlined,
+        title: 'Planogramas em PDF',
+        intro:
+            'Os planogramas da loja em PDF, no botão Planogramas do Mapa da '
+            'loja: primeiro umas páginas de detalhes, depois uma página por '
+            'gôndola (às vezes duas).',
+        diagram: _PlanogramasDiagram(),
+        steps: [
+          'Os chefes carregam o PDF em Novo planograma e dizem em que página '
+              'começam as gôndolas.',
+          'No mapa, toquem nas gôndolas pela ordem do planograma: a '
+              'primeira fica com essa página, a seguinte com a próxima. '
+              'Tocar outra vez tira-a; em baixo, cada gôndola pode passar a '
+              'duas páginas.',
+          'Quem procura um artigo toca na gôndola no mapa e abre o '
+              'planograma: vê só a página dessa gôndola (Ver PDF completo '
+              'mostra tudo).',
+          'Marque o planograma como Feito, ou Parcialmente feito, gôndola a '
+              'gôndola. Quando muda, Substituir PDF mantém as gôndolas e volta '
+              'a pô-lo por fazer.',
+        ],
+        tip:
+            'Um planograma cujas páginas não batem certo com as gôndolas fica '
+            '"Precisa de revisão": abra-o e use Editar gôndolas.',
       ),
     ],
   ),
