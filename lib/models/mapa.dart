@@ -171,6 +171,7 @@ class MapaItem with SyncFields {
       ..paletes = intFromJson(j['paletes'])
       ..meiasPaletes = intFromJson(j['meiasPaletes'])
       ..notes = stringOrNull(j['notes'])
+      ..contents = stringOrNull(j['contents'])
       ..createdAt = dateFromJsonOr(j['createdAt'], noDate);
     syncFieldsFromJson(i, j);
     return i;
@@ -201,6 +202,10 @@ class MapaItem with SyncFields {
   int paletes = 0;
   int meiasPaletes = 0;
   String? notes;
+
+  /// What a palete or meia palete holds ("Águas Luso 1,5 L"), shown when
+  /// it is tapped on the plan.
+  String? contents;
   late DateTime createdAt;
 
   /// The name, or the kind when it has none.
@@ -229,7 +234,8 @@ class MapaItem with SyncFields {
       expositores.isNotEmpty ||
       paletes > 0 ||
       meiasPaletes > 0 ||
-      notes != null;
+      notes != null ||
+      contents != null;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -249,9 +255,15 @@ class MapaItem with SyncFields {
     'paletes': paletes,
     'meiasPaletes': meiasPaletes,
     'notes': notes,
+    'contents': contents,
     'createdAt': dateToJson(createdAt),
   };
 }
+
+/// Whether tapping [kind] on the plan shows what it holds
+/// ([MapaItem.contents]).
+bool holdsContents(MapaItemKind kind) =>
+    kind == MapaItemKind.palete || kind == MapaItemKind.meiaPalete;
 
 /// A straight wall on the grid lines, from point ([x1], [y1]) to ([x2],
 /// [y2]) (points run 0..[mapaCols] and 0..[mapaRows]), either horizontal

@@ -470,6 +470,7 @@ Future<String> seedDemo({DateTime? now}) async {
     List<String> expositores = const [],
     int paletes = 0,
     int meias = 0,
+    String? contents,
   }) => stamped(
     MapaItem()
       ..name = name
@@ -480,6 +481,7 @@ Future<String> seedDemo({DateTime? now}) async {
       ..expositores = [...expositores]
       ..paletes = paletes
       ..meiasPaletes = meias
+      ..contents = contents
       ..createdAt = day(-30),
   );
   Planograma feito(String name, String who, int daysAgo) => Planograma(
@@ -566,8 +568,17 @@ Future<String> seedDemo({DateTime? now}) async {
     item(MapaItemKind.porta, (x: 30, y: 44, w: 2, h: 2), turns: 2),
     item(MapaItemKind.porta, (x: 32, y: 44, w: 2, h: 2), turns: 2),
     item(MapaItemKind.porta, (x: 52, y: 12, w: 2, h: 2), turns: 2),
-    for (final x in const [50, 53, 56])
-      item(MapaItemKind.palete, (x: x, y: 4, w: 3, h: 2), paletes: 1),
+    for (final (x, what) in const [
+      (50, 'Águas 1,5 L'),
+      (53, 'Leite UHT meio-gordo'),
+      (56, 'Papel higiénico'),
+    ])
+      item(
+        MapaItemKind.palete,
+        (x: x, y: 4, w: 3, h: 2),
+        paletes: 1,
+        contents: what,
+      ),
   ];
   MapaParede wall(int x1, int y1, int x2, int y2) =>
       stamped(MapaParede.between((x1: x1, y1: y1, x2: x2, y2: y2)));

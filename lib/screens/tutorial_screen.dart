@@ -473,7 +473,7 @@ const tutorialSections = [
   TutorialSection(
     id: 'mapa',
     title: 'Mapa da loja',
-    version: 9,
+    version: 10,
     steps: [
       TutorialStep(
         icon: Icons.map_outlined,
@@ -499,9 +499,10 @@ const tutorialSections = [
               'Mover ou Apagar, arraste uma caixa num sítio vazio para '
               'escolher ou apagar vários itens de uma vez. Desfazer anula o '
               'último passo.',
-          'Toque num item para o abrir: marque os planogramas feitos (com '
-              'quem os fez), junte expositores e conte as paletes e meias '
-              'paletes.',
+          'Toque numa gôndola para abrir a página dela do planograma, o PDF '
+              'inteiro, marcar a parte dela como feita e ver as notas; numa '
+              'palete para ver o que tem. Mais detalhes (e tocar nos outros '
+              'itens) abre tudo: planogramas, expositores, paletes.',
           'As cores dizem como está cada item: laranja com planogramas por '
               'fazer, verde com tudo feito. Por baixo ficam os totais.',
         ],
@@ -524,11 +525,10 @@ const tutorialSections = [
               'começam as gôndolas.',
           'No mapa, toquem nas gôndolas pela ordem do planograma: a '
               'primeira fica com essa página, a seguinte com a próxima. '
-              'Tocar outra vez tira-a; em baixo, cada gôndola pode passar a '
-              'duas páginas.',
-          'Quem procura um artigo toca na gôndola no mapa e abre o '
-              'planograma: vê só a página dessa gôndola (Ver PDF completo '
-              'mostra tudo).',
+              'Tocar outra vez tira-a; em baixo, toque numa gôndola para '
+              'mudar quantas páginas tem.',
+          'Quem procura um artigo toca na gôndola no mapa e abre só a '
+              'página dessa gôndola (PDF inteiro mostra tudo).',
           'Marque o planograma como Feito, ou Parcialmente feito, gôndola a '
               'gôndola. Quando muda, Substituir PDF mantém as gôndolas e volta '
               'a pô-lo por fazer.',

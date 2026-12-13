@@ -40,7 +40,7 @@ enum _Gesture { pan, pinch, wall, place, move, resize, box, group }
 /// a grid of 50 cm cells: walls on the grid lines, items (gôndolas, arcas,
 /// caixas...) on the cells, coloured by their planogramas (orange with some
 /// to do, green with all done). Drag to move around, pinch (or the mouse
-/// wheel) to zoom; tap an item to open it ([MapaItemScreen]).
+/// wheel) to zoom; tap an item to open it ([openMapaItem]).
 ///
 /// Level 3+ draws it in "Editar planta", with tools like a building game:
 /// Parede (drag along the lines), Colocar (pick an item, drop it), Mover
@@ -948,9 +948,7 @@ class _MapaScreenState extends State<MapaScreen> {
     setState(() {});
   }
 
-  Future<void> _open(MapaItem item) => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => MapaItemScreen(uuid: item.syncUuid)),
-  );
+  Future<void> _open(MapaItem item) => openMapaItem(context, item);
 
   // ---- Picking a planograma's gôndolas ----
 

@@ -6,11 +6,14 @@ import '../models/mapa_planograma.dart';
 import '../services/account_service.dart';
 import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
+import '../services/server_clock.dart';
 import '../theme.dart';
 import 'planograma_pages_screen.dart';
 import 'planograma_screen.dart';
 import 'widgets/person_picker.dart';
 import 'widgets/wide_layout.dart';
+
+part 'mapa_item/sheet.dart';
 
 /// One item of the Mapa da loja (a gôndola, arca...): its planogramas
 /// (anyone marks them done, with who), expositores, paletes, meias paletes
@@ -173,6 +176,18 @@ class _MapaItemScreenState extends State<MapaItemScreen> {
     await _save();
   }
 
+  Future<void> _editContents() async {
+    final contents = await _askText(
+      'O que tem a ${_item!.kind.label.toLowerCase()}?',
+      'Conteúdo (ex.: Águas Luso 1,5 L)',
+      initial: _item!.contents ?? '',
+      multiline: true,
+    );
+    if (contents == null) return;
+    _item!.contents = contents.isEmpty ? null : contents;
+    await _save();
+  }
+
   Future<void> _editNotes() async {
     final notes = await _askText(
       'Notas',
@@ -223,6 +238,24 @@ class _MapaItemScreenState extends State<MapaItemScreen> {
                   style: TextStyle(color: context.muted),
                 ),
               ),
+              if (holdsContents(z.kind))
+                _Section(
+                  title: 'Conteúdo',
+                  action: TextButton.icon(
+                    onPressed: _editContents,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Editar'),
+                  ),
+                  children: [
+                    if (z.contents case final contents?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                        child: Text(contents),
+                      )
+                    else
+                      const _Empty('Ainda não foi dito o que tem.'),
+                  ],
+                ),
               if (_pdf.isNotEmpty)
                 _Section(
                   title: 'Planogramas em PDF',

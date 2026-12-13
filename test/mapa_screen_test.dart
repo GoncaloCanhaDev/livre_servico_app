@@ -97,6 +97,8 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Concluir'));
     await tester.tapAt(at(7.5, 7.5));
     await settle(tester);
+    expect(find.byType(MapaItemSheet), findsOneWidget);
+    await tapAndSettle(tester, find.text('Mais detalhes'));
     expect(find.byType(MapaItemScreen), findsOneWidget);
     await tapAndSettle(tester, find.text('Adicionar').first);
     await tester.enterText(find.byType(TextField), 'Águas');
@@ -629,5 +631,22 @@ void main() {
     expect(left.single.syncDeletedAt, isNotNull);
     expect(left.single.synced, isFalse);
     expect(left.single.toJson()['name'], 'Corredor 1');
+  });
+
+  testWidgets('tapping a palete shows what it holds', (tester) async {
+    await dbCall(tester, () async {
+      await MapaService.instance.saveItem(
+        MapaItem.placed(MapaItemKind.palete, 6, 7),
+      );
+    });
+    await openMap(tester);
+    await tester.tapAt(at(7.5, 8));
+    await settle(tester);
+    expect(find.text('Ainda não foi dito o que tem.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Editar'));
+    await tester.enterText(find.byType(TextField), 'Águas Luso 1,5 L');
+    await tapAndSettle(tester, find.text('Guardar'));
+    expect(find.text('Águas Luso 1,5 L'), findsOneWidget);
+    expect((await items(tester)).single.contents, 'Águas Luso 1,5 L');
   });
 }

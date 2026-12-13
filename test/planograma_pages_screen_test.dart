@@ -83,4 +83,34 @@ void main() {
     expect(find.byType(PlanogramaPagesScreen), findsOneWidget);
     expect(find.text('página 4'), findsOneWidget);
   });
+
+  testWidgets("a gôndola's sheet opens its pages and marks its part", (
+    tester,
+  ) async {
+    await seedItems(tester);
+    final p = await seed(tester, 'Bolachas');
+    await pumpApp(tester, MaterialApp(home: MapaItemSheet(uuid: b.syncUuid)));
+    expect(find.text('Bolachas'), findsOneWidget);
+    expect(find.text('Por fazer'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Abrir pág. 5–6'));
+    expect(find.text('página 5'), findsOneWidget);
+    expect(find.text('página 4'), findsNothing);
+    await tapAndSettle(tester, find.byType(BackButton));
+
+    await tapAndSettle(tester, find.text('PDF inteiro'));
+    expect(find.text('página 1'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton));
+
+    await tapAndSettle(tester, find.text('Marcar feito'));
+    await tapAndSettle(tester, find.text('Alguém'));
+    await tapAndSettle(tester, find.text('Confirmar (1)'));
+    expect(find.textContaining('Feito por Alguém'), findsOneWidget);
+    final saved = await dbCall(
+      tester,
+      () => MapaPlanogramaService.instance.byUuid(p.syncUuid),
+    );
+    expect(gondolaDone(saved!, b.syncUuid), isTrue);
+    expect(gondolaDone(saved, a.syncUuid), isFalse);
+  });
 }

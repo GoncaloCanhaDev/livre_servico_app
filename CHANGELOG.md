@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.0] — 2026-12-13
+
+### Added
+
+- Mapa da loja: tapping a gôndola (or any item in a PDF planograma) opens a short sheet (`MapaItemSheet`, `openMapaItem`): per planograma, "Abrir pág. N" (only its pages), "PDF inteiro", and Marcar feito / Pôr por fazer for its part (`markGondola`), then the notes; "Mais detalhes" opens `MapaItemScreen`. Other items open that page as before.
+- Mapa da loja: paletes and meias paletes keep what they hold (`MapaItem.contents`, "Conteúdo"), shown when tapped, on their page and in the list view; examples in the demo.
+
+### Fixed
+
+- Planogramas: a gôndola takes as many PDF pages as needed; tapping its chip while assigning opens a − / + picker (it only switched between 1 and 2).
+
 ## [0.122.1] — 2026-12-12
 
 ### Fixed

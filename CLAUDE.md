@@ -339,8 +339,12 @@ multi-tenant product.
   front, half under it (`snapToGondola`), at the snap point nearest along it (`gondolaSlots`: a
   palete in the middle of each 2 m, a meia palete of each metre, so two fit a gôndola); off the 50 cm grid, its drawing keeps `MapaItem.nudgeX`/`nudgeY` (cells
   from the middle of its own), cleared when it is moved, turned or resized by hand. "Ajustar à grelha" (`MapaItem.fitsGrid`, the
-  floating button beside ↻ or the S key) draws a real-size item filling its cells. Everyone opens an item with
-  `details` (`MapaItemScreen`) to mark planogramas, add expositores and count paletes. A
+  floating button beside ↻ or the S key) draws a real-size item filling its cells. Tapping an item
+  with `details` goes through `openMapaItem` (`lib/screens/mapa_item/sheet.dart`): a gôndola,
+  meia gôndola or any item in a PDF planograma gets `MapaItemSheet` (its pages, the whole PDF,
+  its part done, notes), a palete or meia palete the same sheet with what it holds
+  (`MapaItem.contents`, `holdsContents`); the rest, and "Mais detalhes", `MapaItemScreen`, where
+  everyone marks planogramas, adds expositores and counts paletes. A
   list view shows the items on a small phone. The first map's zones (collection
   `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).
 - Planogramas em PDF (since 0.122.0, `lib/models/mapa_planograma.dart`,
@@ -348,7 +352,7 @@ multi-tenant product.
   page per gôndola, sometimes two). The PDF goes through `PhotoStore.addPdf` (`photo:<uuid>.pdf`,
   the store's `photos` folder, uploaded as `application/pdf` by `storageContentType`); the row
   keeps the page count, `startPage` (the first gôndola's page, typed: "Começa na página"), the
-  ordered `gondolas` (`PlanogramaGondola`: the `MapaItem` uuid and its pages, `pagesFor`
+  ordered `gondolas` (`PlanogramaGondola`: the `MapaItem` uuid and its pages, any number, `pagesFor`
   derives them), done as a whole or, while `partial`, per gôndola (`markWhole`, `markGondola`,
   which turns whole once all are; `clearDone`), and `history` (`PlanogramaVersao`) of the PDFs
   "Substituir PDF" replaced (`replacePdf`: gôndolas kept, back to por fazer). `needsReview`

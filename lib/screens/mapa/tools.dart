@@ -484,6 +484,7 @@ class _ItemList extends StatelessWidget {
 /// "Gôndola · 2 por fazer · 3 paletes".
 String itemLine(MapaItem i) => [
   if (i.name.isNotEmpty) i.kind.label,
+  if (i.contents case final c?) c.split('\n').first,
   if (i.planogramas.isNotEmpty)
     i.planogramasPorFazer > 0
         ? '${i.planogramasPorFazer} por fazer'
@@ -561,9 +562,17 @@ class _AssignBar extends StatelessWidget {
                             '${items[g.item]?.title ?? 'Gôndola removida'} · '
                             '${g.pages} pág.',
                           ),
-                          onPressed: () =>
-                              onPages(g.item, g.pages == 1 ? 2 : 1),
-                          tooltip: 'Tocar para mudar entre 1 e 2 páginas',
+                          onPressed: () async {
+                            final pages = await showDialog<int>(
+                              context: context,
+                              builder: (_) => _PagesDialog(
+                                title: items[g.item]?.title ?? 'Gôndola',
+                                pages: g.pages,
+                              ),
+                            );
+                            if (pages != null) onPages(g.item, pages);
+                          },
+                          tooltip: 'Tocar para mudar as páginas',
                           onDeleted: () => onRemove(g.item),
                           deleteButtonTooltipMessage: 'Tirar',
                         ),
@@ -574,6 +583,61 @@ class _AssignBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// How many PDF pages one gôndola takes: − and +, from 1.
+class _PagesDialog extends StatefulWidget {
+  const _PagesDialog({required this.title, required this.pages});
+
+  final String title;
+  final int pages;
+
+  @override
+  State<_PagesDialog> createState() => _PagesDialogState();
+}
+
+class _PagesDialogState extends State<_PagesDialog> {
+  late int _pages = widget.pages;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Páginas de ${widget.title}'),
+      content: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton.outlined(
+            tooltip: 'Menos uma página',
+            onPressed: _pages > 1 ? () => setState(() => _pages--) : null,
+            icon: const Icon(Icons.remove),
+          ),
+          SizedBox(
+            width: 96,
+            child: Text(
+              '$_pages pág.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          IconButton.outlined(
+            tooltip: 'Mais uma página',
+            onPressed: () => setState(() => _pages++),
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_pages),
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }

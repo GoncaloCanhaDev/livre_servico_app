@@ -99,4 +99,24 @@ void main() {
     expect(all['A']!.gondolas.map((g) => g.item), [g1.syncUuid, g2.syncUuid]);
     expect(all['B']!.gondolas.map((g) => g.item), [g2.syncUuid]);
   });
+
+  testWidgets('a gôndola can take more than two pages', (tester) async {
+    await seedItems(tester);
+    final p = await seed(tester, 'A');
+    await open(tester, p);
+
+    await tapCell(tester, 1.5, 0.5);
+    await tapAndSettle(tester, find.text('G1 · 1 pág.'));
+    await tapAndSettle(tester, find.byTooltip('Mais uma página'));
+    await tapAndSettle(tester, find.byTooltip('Mais uma página'));
+    expect(find.text('3 pág.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.text('G1 · 3 pág.'), findsOneWidget);
+    expect(find.text('3 de 2 páginas atribuídas'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Guardar'));
+    final a = (await saved(tester))['A']!;
+    expect(a.gondolas.single.pages, 3);
+    expect(pagesFor(a, g1.syncUuid), [2, 3, 4]);
+  });
 }
