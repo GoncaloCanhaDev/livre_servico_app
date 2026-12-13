@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../models/person.dart';
 import '../models/auto_mark.dart';
 import '../models/custom_task.dart';
 import '../models/daily_tasks.dart';
@@ -131,19 +132,26 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
     bool due(({DateTime start, DateTime end}) span) =>
         !span.end.isAfter(now) && !span.end.isBefore(since!);
 
-    final people = await PersonService.instance.all();
     final horario = HorarioService.instance.index;
     final windows = TaskWindowService.instance;
     final customs = await CustomTaskService.instance.tasks();
-    final credits = await _credits(today, customs);
+    // The people and the credits are only read once a task is due: most
+    // runs (every minute) find nothing to mark.
+    List<Person>? people;
+    Map<String, Map<String, TaskCredit>>? credits;
     // The one person on shift whose turn it is; counted at once, so a
     // catch-up over several days keeps rotating.
     final someone = windows.autoMarkSomeone;
-    List<String> who(String key, ({DateTime start, DateTime end}) span) {
+    Future<List<String>> who(
+      String key,
+      ({DateTime start, DateTime end}) span,
+    ) async {
       if (someone) return const [someoneName];
-      final credited = credits.putIfAbsent(key, () => {});
+      people ??= await PersonService.instance.all();
+      credits ??= await _credits(today, customs);
+      final credited = credits!.putIfAbsent(key, () => {});
       final name = pickAutoMarkPerson(
-        autoMarkPeople(people, span, horario: horario),
+        autoMarkPeople(people!, span, horario: horario),
         credited,
       );
       if (name == null) return const [];
@@ -178,7 +186,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
           if (tickListTask(daily, key, sent).changed) dailyChanged = true;
           continue;
         }
-        final names = who(key, span);
+        final names = await who(key, span);
         if (names.isEmpty) continue;
         autoMarkDaily(daily, key, names, stampAt);
         dailyChanged = true;
@@ -196,7 +204,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
         final weekly =
             await _weekly(week) ?? (WeeklyTasks()..serviceWeek = week);
         if (weeklySettled(weekly, key)) continue;
-        final names = who(key, span);
+        final names = await who(key, span);
         if (names.isEmpty) continue;
         autoMarkWeekly(weekly, key, names, stampAt);
         await WeeklyTasksService.instance.save(weekly);
@@ -233,7 +241,7 @@ class AutoMarkService extends ChangeNotifier with WidgetsBindingObserver {
           periodKey,
         );
         if (entry != null && (entry.done || entry.notDone != null)) continue;
-        final names = who(task.syncUuid, span);
+        final names = await who(task.syncUuid, span);
         if (names.isEmpty) continue;
         await CustomTaskService.instance.autoComplete(
           taskUuid: task.syncUuid,

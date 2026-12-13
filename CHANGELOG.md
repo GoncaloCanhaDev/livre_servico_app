@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.6] — 2026-12-13
+
+### Changed
+
+- Startup: `LocalDb` no longer reads every row before the first screen. It asks SQLite only how many rows each collection has (and how many are pending, for the sync status and Diagnóstico); each collection reads its rows the first time it is used, and `preload` the rest after the first frame.
+- Sync: rows from the server are matched to local ones through an index by key (`_keyIndex`), kept up to date on writes, instead of decoding every row of the collection on each pull; the rows to push are found from the stored `synced` flag without building them; each saved row is encoded to JSON once instead of three times (`_encode` keeps its text for `_write`). The server's clock is measured at the first sync and then every 10 minutes, not on every sync.
+- Tarefas marcadas sozinhas: a run (every minute) reads the people and the rotation credits only once a task is due to be marked, instead of on every run.
+- Mapa da loja: panning and zooming only repaint the plan (the painter listens to `_viewTick`) instead of rebuilding the whole screen, bars, palette and totals, on every frame.
+- Estatísticas recounts once per burst of saves or a sync (`Reloader`) instead of once per save.
+
 ## [0.123.5] — 2026-12-13
 
 ### Changed

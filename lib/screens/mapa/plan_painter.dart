@@ -250,12 +250,12 @@ class _LabelCache {
 
 class _PlanPainter extends CustomPainter {
   _PlanPainter({
+    required this.view,
+    super.repaint,
     required this.labels,
     required this.items,
     required this.walls,
     required this.colors,
-    required this.zoom,
-    required this.pan,
     required this.labelOf,
     required this.pdfOf,
     this.selected,
@@ -288,8 +288,13 @@ class _PlanPainter extends CustomPainter {
 
   /// The PDF planogramas an item is in, for its colour.
   final List<MapaPlanograma> Function(String uuid) pdfOf;
-  final double zoom;
-  final Offset pan;
+  /// The zoom and pan now, read at each paint: [repaint] ticks when only
+  /// they change, without a new painter.
+  final ({double zoom, Offset pan}) Function() view;
+
+  /// [view]'s, for the paint under way.
+  double zoom = 1;
+  Offset pan = Offset.zero;
   final String? Function(MapaItem) labelOf;
 
   /// The item picked with Mover: outlined, with its corner handle.
@@ -432,6 +437,9 @@ class _PlanPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final now = view();
+    zoom = now.zoom;
+    pan = now.pan;
     canvas.drawRect(Offset.zero & size, Paint()..color = colors.outside);
     canvas
       ..save()

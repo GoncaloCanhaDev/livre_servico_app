@@ -114,6 +114,15 @@ class _MapaScreenState extends State<MapaScreen> {
   final _canvasKey = GlobalKey();
   double _zoom = 1;
   Offset _pan = Offset.zero;
+
+  /// Ticks when only [_zoom] or [_pan] changed: the plan repaints without
+  /// rebuilding the screen around it (bars, palette, totals) on every
+  /// frame of a pan or a pinch.
+  final _viewTick = ValueNotifier<int>(0);
+
+  void _viewChanged() => _viewTick.value++;
+
+  ({double zoom, Offset pan}) _view() => (zoom: _zoom, pan: _pan);
   Size _viewSize = Size.zero;
   bool _fitted = false;
 
@@ -167,6 +176,7 @@ class _MapaScreenState extends State<MapaScreen> {
     MapaService.instance.removeListener(_load);
     MapaPlanogramaService.instance.removeListener(_load);
     _labels.dispose();
+    _viewTick.dispose();
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
     if (MapaScreen.debugCellToGlobal == _cellToGlobal) {
       MapaScreen.debugCellToGlobal = null;
@@ -411,13 +421,12 @@ class _MapaScreenState extends State<MapaScreen> {
       if (_pointers.length < 2) return;
       final pts = _pointers.values.take(2).toList();
       final centre = (pts[0] + pts[1]) / 2;
-      setState(() {
-        _zoom = (_pinchZoom * (pts[0] - pts[1]).distance / _pinchDistance)
-            .clamp(_minZoom, _maxZoom);
-        _pan = centre - _pinchPlan * _zoom;
-        _viewTouched = true;
-        _clampPan();
-      });
+      _zoom = (_pinchZoom * (pts[0] - pts[1]).distance / _pinchDistance)
+          .clamp(_minZoom, _maxZoom);
+      _pan = centre - _pinchPlan * _zoom;
+      _viewTouched = true;
+      _clampPan();
+      _viewChanged();
       return;
     }
     if (_pointers.length != 1) return;
@@ -461,12 +470,8 @@ class _MapaScreenState extends State<MapaScreen> {
 
   void _onSignal(PointerSignalEvent e) {
     if (e is PointerScrollEvent) {
-      setState(
-        () => _zoomAround(
-          e.localPosition,
-          _zoom * math.exp(-e.scrollDelta.dy / 400),
-        ),
-      );
+      _zoomAround(e.localPosition, _zoom * math.exp(-e.scrollDelta.dy / 400));
+      _viewChanged();
     }
   }
 
@@ -550,13 +555,18 @@ class _MapaScreenState extends State<MapaScreen> {
       _placingTurns.isOdd ? (_placing.d, _placing.w) : (_placing.w, _placing.d);
 
   void _updateDrag(Offset at) {
+    if (_gesture == _Gesture.pan) {
+      _pan += at - _lastAt;
+      _viewTouched = true;
+      _clampPan();
+      _viewChanged();
+      return;
+    }
     final c = _toCells(at);
     setState(() {
       switch (_gesture) {
         case _Gesture.pan:
-          _pan += at - _lastAt;
-          _viewTouched = true;
-          _clampPan();
+          break;
         case _Gesture.wall:
           _wallPreview = snapWall(_wallFrom!, c.dx, c.dy);
         case _Gesture.place:
@@ -1265,8 +1275,8 @@ class _MapaScreenState extends State<MapaScreen> {
                         items: items,
                         walls: _walls,
                         colors: colors,
-                        zoom: _zoom,
-                        pan: _pan,
+                        view: _view,
+                        repaint: _viewTick,
                         labelOf: _labelOf,
                         labels: _labels,
                         pdfOf: _pdfOf,

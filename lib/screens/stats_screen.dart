@@ -8,6 +8,7 @@ import '../models/auto2_entry.dart';
 import '../models/stats.dart';
 import '../models/visual_list.dart';
 import '../services/local_db.dart';
+import '../services/reloader.dart';
 import '../services/stats_service.dart';
 import '../services/whatsapp_service.dart';
 import '../theme.dart';
@@ -43,7 +44,7 @@ class _StatsScreenState extends State<StatsScreen> {
     _writes = LocalDb.localWrites.listen((c) {
       if (statsCollections.contains(c)) _load();
     });
-    _remote = LocalDb.listenRemote(statsCollections, _load);
+    _remote = LocalDb.listenRemote(statsCollections, _load.call);
     _load();
   }
 
@@ -54,7 +55,10 @@ class _StatsScreenState extends State<StatsScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// A burst of saves (or a sync) recounts once, not once per save.
+  late final _load = Reloader(_read);
+
+  Future<void> _read() async {
     final input = await loadStatsInput();
     if (!mounted) return;
     setState(() {

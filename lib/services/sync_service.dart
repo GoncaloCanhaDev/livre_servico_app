@@ -140,15 +140,26 @@ class SyncService extends ChangeNotifier with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) syncNow();
   }
 
-  /// How far this phone's clock is from the server's ([ServerClock]),
-  /// once per sync; kept for when it is offline. Never stops a sync.
+  /// How often [_measureClock] asks the server: a clock barely drifts in
+  /// that time, and every sync asking costs a round trip.
+  static const _clockEvery = Duration(minutes: 10);
+  DateTime? _clockMeasuredAt;
+
+  /// How far this phone's clock is from the server's ([ServerClock]), at
+  /// the first sync of a connection and then every [_clockEvery]; kept for
+  /// when it is offline. Never stops a sync.
   Future<void> _measureClock(SyncRemote remote) async {
     if (remote is! ServerTimeSource) return;
+    final last = _clockMeasuredAt;
+    if (last != null && DateTime.now().difference(last).abs() < _clockEvery) {
+      return;
+    }
     try {
       final sent = DateTime.now();
       final server = await (remote as ServerTimeSource).serverNow();
       final offset = ServerClock.measure(sent, server, DateTime.now());
       ServerClock.offset = offset;
+      _clockMeasuredAt = DateTime.now();
       await SettingsService.instance.setServerClockOffset(offset);
     } catch (_) {
       // Offline, or a server without `server_now` yet: keep the last one.
@@ -167,6 +178,7 @@ class SyncService extends ChangeNotifier with WidgetsBindingObserver {
     _timer = null;
     _soon = null;
     _engine = null;
+    _clockMeasuredAt = null;
     _pendingPhotos = 0;
     notifyListeners();
   }

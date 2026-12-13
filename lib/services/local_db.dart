@@ -274,21 +274,36 @@ class LocalDb {
     }
   }
 
-  /// Reads every row as text; each collection decodes its own when first
-  /// read ([LocalCollection._ensure]). Decoding is most of the time a start
-  /// takes, and most rows are history nothing reads at once.
+  /// Forgets what memory holds and asks SQLite only how many rows each
+  /// collection has (for [LocalCollection.count] and
+  /// [LocalCollection.pendingCount]); each collection reads its rows when
+  /// first used ([LocalCollection._ensure]), and [preload] the rest after
+  /// the first frame. Most rows are history nothing reads at once, and the
+  /// app shows nothing until this ends.
   Future<void> _load() async {
-    final byName = {for (final c in collections) c.name: <int, String>{}};
     final rows = await _db
-        .customSelect('SELECT collection, id, data FROM local_rows')
+        .customSelect(
+          'SELECT collection, COUNT(*) AS total, '
+          // As [LocalCollection.count] reads the text: not tombstoned.
+          'SUM(CASE WHEN instr(data, \'"syncDeletedAt":\') = 0 '
+          'OR instr(data, \'"syncDeletedAt":null\') > 0 '
+          'THEN 1 ELSE 0 END) AS visible, '
+          'SUM(CASE WHEN instr(data, \'"synced":false\') > 0 '
+          'THEN 1 ELSE 0 END) AS pending, '
+          'MAX(id) AS last_id '
+          'FROM local_rows GROUP BY collection',
+        )
         .get();
-    for (final r in rows) {
-      byName[r.read<String>('collection')]?[r.read<int>('id')] = r.read<String>(
-        'data',
-      );
-    }
+    final stats = {
+      for (final r in rows)
+        r.read<String>('collection'): (
+          visible: r.read<int>('visible'),
+          pending: r.read<int>('pending'),
+          lastId: r.read<int>('last_id'),
+        ),
+    };
     for (final c in collections) {
-      c._setRaw(byName[c.name]!);
+      c._setUnread(stats[c.name] ?? (visible: 0, pending: 0, lastId: 0));
     }
   }
 
@@ -428,6 +443,42 @@ class LocalCollection<T extends SyncedRow> {
   Map<int, String>? _raw;
   Future<void>? _decoding;
 
+  /// Not read from SQLite yet ([LocalDb._load]): [_ensure] reads it, and
+  /// until then [count] and [pendingCount] are SQLite's ([_unreadStats]).
+  bool _unread = false;
+  ({int visible, int pending, int lastId}) _unreadStats = (
+    visible: 0,
+    pending: 0,
+    lastId: 0,
+  );
+  Future<void>? _reading;
+
+  void _setUnread(({int visible, int pending, int lastId}) stats) {
+    _setRaw(const {});
+    _unread = true;
+    _unreadStats = stats;
+    _lastId = stats.lastId;
+  }
+
+  /// Reads this collection's rows from SQLite as text, into [_raw].
+  Future<void> _readRaw(int generation) async {
+    try {
+      final rows = await _db
+          .customSelect(
+            'SELECT id, data FROM local_rows WHERE collection = ?',
+            variables: [Variable.withString(name)],
+          )
+          .get();
+      // Read anew meanwhile ([LocalDb._load]): that read counts.
+      if (generation != _generation) return;
+      _setRaw({
+        for (final r in rows) r.read<int>('id'): r.read<String>('data'),
+      });
+    } finally {
+      if (generation == _generation) _reading = null;
+    }
+  }
+
   /// Bumped each time [_raw] is replaced or dropped, so a decode of an
   /// older copy (the database read again) leaves memory alone.
   int _generation = 0;
@@ -441,6 +492,8 @@ class LocalCollection<T extends SyncedRow> {
     _clearMemory();
     _generation++;
     _decoding = null;
+    _reading = null;
+    _unread = false;
     _raw = raw.isEmpty ? null : raw;
     for (final id in raw.keys) {
       if (id > _lastId) _lastId = id;
@@ -451,8 +504,14 @@ class LocalCollection<T extends SyncedRow> {
   /// write awaits it first.
   Future<void> _ensure() async {
     // Again if the database was read anew meanwhile (a new [_raw]).
-    for (var raw = _raw; raw != null; raw = _raw) {
-      await (_decoding ??= _decodeRaw(raw, _generation));
+    while (true) {
+      if (_raw case final raw?) {
+        await (_decoding ??= _decodeRaw(raw, _generation));
+      } else if (_unread) {
+        await (_reading ??= _readRaw(_generation));
+      } else {
+        return;
+      }
     }
   }
 
@@ -496,12 +555,14 @@ class LocalCollection<T extends SyncedRow> {
   void _clearMemory() {
     _rows.clear();
     _decoded.clear();
+    _dropKeyIndex();
     _lastId = 0;
   }
 
   void _remember(int id, Map<String, dynamic> data) {
     _rows[id] = data;
     _decoded.remove(id);
+    _dropKeyIndex();
     if (id > _lastId) _lastId = id;
   }
 
@@ -593,10 +654,22 @@ class LocalCollection<T extends SyncedRow> {
       if (row.id > _lastId) _lastId = row.id;
       // Encoded and decoded, so memory never shares a list with [row].
       final json = jsonEncode(row.toJson()..['id'] = row.id);
-      encoded[row.id] = jsonDecode(json) as Map<String, dynamic>;
+      final data = jsonDecode(json) as Map<String, dynamic>;
+      _textOf[data] = json;
+      encoded[row.id] = data;
     }
     return encoded;
   }
+
+  /// The text [_encode] made each row's map from, so [_write] and the
+  /// comparisons in [applyRemote] don't encode it again. Only for maps
+  /// nothing changes afterwards (every map in memory is replaced, never
+  /// changed in place).
+  static final _textOf = Expando<String>('localRowText');
+
+  /// [data] as stored in SQLite.
+  static String _text(Map<String, dynamic> data) =>
+      _textOf[data] ?? jsonEncode(data);
 
   Future<void> _write(Map<int, Map<String, dynamic>> pending) async {
     if (pending.isEmpty) return;
@@ -605,12 +678,58 @@ class LocalCollection<T extends SyncedRow> {
         await _db.customStatement(
           'INSERT OR REPLACE INTO local_rows (collection, id, data) '
           'VALUES (?, ?, ?)',
-          [name, e.key, jsonEncode(e.value)],
+          [name, e.key, _text(e.value)],
         );
       }
     });
     _rows.addAll(pending);
     pending.keys.forEach(_decoded.remove);
+    _reindex(pending.keys);
+  }
+
+  // ---- The rows by their key online ([syncKeyOf]), for applyRemote ----
+  // Built once, then kept up to date on writes, instead of decoding every
+  // row of the collection on each pull.
+
+  Map<String, int>? _byKey;
+  Map<int, String>? _keyOfId;
+
+  Map<String, int> _keyIndex() {
+    if (_byKey case final byKey?) return byKey;
+    final byKey = <String, int>{};
+    final keyOf = <int, String>{};
+    for (final id in _rows.keys) {
+      final key = syncKeyOf(_cached(id));
+      byKey[key] = id;
+      keyOf[id] = key;
+    }
+    _keyOfId = keyOf;
+    return _byKey = byKey;
+  }
+
+  void _dropKeyIndex() {
+    _byKey = null;
+    _keyOfId = null;
+  }
+
+  /// After [ids] were written: a new row joins the index; a row whose key
+  /// changed, or that shares its key with another row (from before keys
+  /// existed), drops it, to be built again as before.
+  void _reindex(Iterable<int> ids) {
+    final byKey = _byKey;
+    final keyOf = _keyOfId;
+    if (byKey == null || keyOf == null) return;
+    for (final id in ids) {
+      final key = syncKeyOf(_cached(id));
+      final old = keyOf[id];
+      if (old == key) continue;
+      if (old != null || (byKey[key] ?? id) != id) {
+        _dropKeyIndex();
+        return;
+      }
+      byKey[key] = id;
+      keyOf[id] = key;
+    }
   }
 
   /// Tombstones the row with [id] (see [SyncMeta.softDelete]); false when
@@ -660,6 +779,7 @@ class LocalCollection<T extends SyncedRow> {
       _rows.remove(id);
       _decoded.remove(id);
     }
+    _dropKeyIndex();
   }
 
   /// Every row (tombstones included) as JSON, for a backup, as its model
@@ -688,25 +808,30 @@ class LocalCollection<T extends SyncedRow> {
     ..remove('synced');
 
   /// How many rows are kept here, not counting the deleted ones.
-  int get count => switch (_raw) {
-    // Not decoded yet: from the text, which `_write` encoded (compact, the
-    // sync fields only at the top).
-    final raw? =>
-      raw.values
-          .where(
-            (t) =>
-                !t.contains('"syncDeletedAt":') ||
-                t.contains('"syncDeletedAt":null'),
-          )
-          .length,
-    null => _rows.values.where((r) => _visible(r, false)).length,
-  };
+  int get count => _unread
+      ? _unreadStats.visible
+      : switch (_raw) {
+          // Not decoded yet: from the text, which `_write` encoded (compact, the
+          // sync fields only at the top).
+          final raw? =>
+            raw.values
+                .where(
+                  (t) =>
+                      !t.contains('"syncDeletedAt":') ||
+                      t.contains('"syncDeletedAt":null'),
+                )
+                .length,
+          null => _rows.values.where((r) => _visible(r, false)).length,
+        };
 
   /// How many rows (deletes included) are saved here and not yet pushed.
-  int get pendingCount => switch (_raw) {
-    final raw? => raw.values.where((t) => t.contains('"synced":false')).length,
-    null => _rows.values.where((r) => r['synced'] == false).length,
-  };
+  int get pendingCount => _unread
+      ? _unreadStats.pending
+      : switch (_raw) {
+          final raw? =>
+            raw.values.where((t) => t.contains('"synced":false')).length,
+          null => _rows.values.where((r) => r['synced'] == false).length,
+        };
 
   /// The rows to push, tombstones included: those pending, or with [all]
   /// every row (the first sync with a store).
@@ -714,7 +839,10 @@ class LocalCollection<T extends SyncedRow> {
     await _ensure();
     return [
       for (final e in _rows.entries)
-        if (all || !_cached(e.key).synced) _read(e.key, e.value),
+        // The stored flag, as [SyncFields] reads it: no row is built to
+        // look at it.
+        if (all || !boolFromJson(e.value['synced'], fallback: true))
+          _read(e.key, e.value),
     ];
   }
 
@@ -780,7 +908,7 @@ class LocalCollection<T extends SyncedRow> {
     }
     row.id = id;
     final encoded = _encode([row])[id]!;
-    return jsonEncode(encoded) == jsonEncode(current) ? const {} : encoded;
+    return _text(encoded) == jsonEncode(current) ? const {} : encoded;
   }
 
   /// Saves rows from the server ([data] as [syncData] wrote it, under their
@@ -795,9 +923,8 @@ class LocalCollection<T extends SyncedRow> {
   }) async {
     if (rows.isEmpty) return 0;
     await _ensure();
-    final byKey = <String, int>{
-      for (final id in _rows.keys) syncKeyOf(_cached(id)): id,
-    };
+    // A copy: it takes the new rows' ids before they are written.
+    final byKey = {..._keyIndex()};
     final staged = <int, Map<String, dynamic>>{};
     for (final r in rows) {
       final id = byKey[r.key];
@@ -826,7 +953,7 @@ class LocalCollection<T extends SyncedRow> {
       final encoded = _encode([row]);
       // The same row again (every pull overlaps the last): nothing changed.
       if (id != null &&
-          jsonEncode(encoded[id]) == jsonEncode(staged[id] ?? _rows[id])) {
+          _text(encoded[id]!) == jsonEncode(staged[id] ?? _rows[id])) {
         byKey[r.key] = id;
         continue;
       }

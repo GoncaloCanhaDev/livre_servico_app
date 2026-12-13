@@ -77,10 +77,11 @@ multi-tenant product.
   matching the versions in `pubspec.lock`: replace them when those packages are upgraded).
   There is no Drift code generation: one table, `local_rows` (collection, id, data), made
   with plain SQL, holds every row as a JSON document, like the online `records`. Each collection (`LocalDb.instance.persons`, `.dailyTasks`...) is read
-  into memory at startup as text and decoded the first time it is read (`_ensure`: every
-  read and write awaits it; in an isolate from 1 MB of text); `LocalDb.preload`, after the
-  first frame, decodes the rest. A synchronous read of a collection (`count`,
-  `pendingCount`) must work on the text too. Collections are queried in Dart with
+  from SQLite as text and decoded the first time it is used (`_ensure`: every read and write
+  awaits it; decoded in an isolate from 1 MB of text); at startup `LocalDb._load` only asks
+  SQLite how many rows each has, and `LocalDb.preload`, after the first frame, reads and
+  decodes the rest. A synchronous read of a collection (`count`, `pendingCount`) must work
+  unread (SQLite's numbers), on the text and decoded. Collections are queried in Dart with
   `all`, `where`, `firstWhere` and `get`; every read builds new objects, so a row changes
   nothing until it is `put`. Each row is also kept decoded once (`_decoded`, dropped on
   write): `where`/`firstWhere` tests run on those, so a test must never change the row it
@@ -407,7 +408,9 @@ multi-tenant product.
   private-constructor singleton (`Foo._()`, `static final instance = Foo._()`).
   Feature services extending `ChangeNotifier` call `notifyListeners()` after mutations; screens
   subscribe via `addListener`/`removeListener` in `initState`/`dispose` rather than a state
-  management package — there is no Provider/Riverpod/Bloc in this codebase.
+  management package — there is no Provider/Riverpod/Bloc in this codebase. A screen
+  listening to several services (one sync tells them all) reloads through a `Reloader`
+  (`lib/services/reloader.dart`: one run at a time, one more for any calls meanwhile).
 - `SettingsService` wraps `shared_preferences` for simple user prefs and is initialized
   in `main()` before the app runs. There are no phone notifications or reminders; avisos (below)
   live inside the app.
@@ -582,7 +585,7 @@ files, WhatsApp links, hosting).
   in `test/sync_engine_test.dart`): pushes each collection's pending rows (every row on the
   first sync with a store), marks them synced unless saved again meanwhile, then pulls pages
   from the cursor kept in shared preferences (`syncCursor:<storeId>`). Rows from the server go
-  through `LocalCollection.applyRemote`, which keeps a local row saved at the same time or later
+  through `LocalCollection.applyRemote` (rows matched by key through `_keyIndex`, kept up to date on writes), which keeps a local row saved at the same time or later
   (for `Person`, `replaceSynced`: a row with nothing pending takes the server's copy, so a
   redacted copy replaces one kept whole), and `LocalDb.remoteChanges` then tells the services (each subscribes with
   `LocalDb.listenRemote` in its constructor, so its screens reload). A row there is one of per

@@ -241,7 +241,7 @@ void main() {
       );
     });
 
-    test('collections decode when first read; counts before match', () async {
+    test('collections are read when first used; counts before match', () async {
       final dir = await Directory.systemTemp.createTemp('local_db_test');
       addTearDown(() => dir.delete(recursive: true));
       final file = File('${dir.path}/db.sqlite');
@@ -268,10 +268,12 @@ void main() {
 
       await LocalDb.init(executor: NativeDatabase(file));
       final again = LocalDb.instance;
-      // Not decoded yet: counted from the text.
+      // Not read yet: counted by SQLite.
       expect(again.persons.count, count);
       expect(again.persons.pendingCount, pending);
       expect(again.truckReceptions.count, 1);
+      expect(again.pedidos.count, 0);
+      expect(again.pedidos.pendingCount, 0);
       // A write before any read takes the next id.
       expect(
         await again.truckReceptions.put(
@@ -362,6 +364,45 @@ void main() {
       await db.persons.put(ana());
       await db.backfillSync();
       expect((await db.persons.get(1))!.syncUuid, isNotEmpty);
+    });
+  });
+
+  group('rows from the server', () {
+    ({String key, Map<String, dynamic> data, DateTime updatedAt}) remote(
+      String uuid,
+      String name,
+      DateTime at,
+    ) {
+      final p = ana()
+        ..fullName = name
+        ..syncUuid = uuid
+        ..syncUpdatedAt = at;
+      return (key: uuid, data: LocalDb.instance.persons.syncData(p), updatedAt: at);
+    }
+
+    test('a key seen before updates its row, on every pull', () async {
+      final db = LocalDb.instance;
+      final t = DateTime.utc(2026, 12, 1);
+      expect(await db.persons.applyRemote([remote('a', 'Ana', t)]), 1);
+      expect(await db.persons.applyRemote([remote('b', 'Bia', t)]), 1);
+      // The same rows again change nothing.
+      expect(await db.persons.applyRemote([remote('a', 'Ana', t)]), 0);
+      final later = t.add(const Duration(hours: 1));
+      expect(await db.persons.applyRemote([remote('a', 'Ana Maria', later)]), 1);
+      // Saved here: still one row per key.
+      final b = (await db.persons.where((p) => p.syncUuid == 'b')).single;
+      SyncMeta.stamp(b..fullName = 'Bia Costa');
+      await db.persons.put(b);
+      expect(
+        await db.persons.applyRemote([
+          remote('b', 'Bia', t),
+          remote('c', 'Carla', later),
+        ]),
+        1,
+      );
+      final names = [for (final p in await db.persons.all()) p.fullName]
+        ..sort();
+      expect(names, ['Ana Maria', 'Bia Costa', 'Carla']);
     });
   });
 }
