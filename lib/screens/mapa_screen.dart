@@ -72,6 +72,12 @@ class _MapaScreenState extends State<MapaScreen> {
   /// The PDF planogramas ([MapaPlanograma]), for the items' colours.
   List<MapaPlanograma> _planogramas = const [];
 
+  /// [_planogramas] by item ([planogramasByItem]), for [_pdfOf].
+  Map<String, List<MapaPlanograma>> _pdfByItem = const {};
+
+  /// The labels' laid-out text, kept between frames.
+  final _labels = _LabelCache();
+
   /// The planograma whose gôndolas are being picked ([MapaScreen.assigning]),
   /// a copy saved by Guardar.
   MapaPlanograma? _assign;
@@ -160,6 +166,7 @@ class _MapaScreenState extends State<MapaScreen> {
   void dispose() {
     MapaService.instance.removeListener(_load);
     MapaPlanogramaService.instance.removeListener(_load);
+    _labels.dispose();
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
     if (MapaScreen.debugCellToGlobal == _cellToGlobal) {
       MapaScreen.debugCellToGlobal = null;
@@ -179,6 +186,7 @@ class _MapaScreenState extends State<MapaScreen> {
       _items = items;
       _walls = walls;
       _planogramas = planogramas;
+      _pdfByItem = planogramasByItem(planogramas);
       _assign = assign;
       if (_selected != null && !items.any((i) => i.syncUuid == _selected)) {
         _selected = null;
@@ -196,7 +204,7 @@ class _MapaScreenState extends State<MapaScreen> {
   bool get _canEdit => AccountService.instance.access.canEditMapa;
 
   /// The PDF planogramas the item [uuid] is in.
-  List<MapaPlanograma> _pdfOf(String uuid) => planogramasOf(uuid, _planogramas);
+  List<MapaPlanograma> _pdfOf(String uuid) => _pdfByItem[uuid] ?? const [];
 
   List<MapaItem> get _itemsNow => _items ?? const [];
 
@@ -1260,6 +1268,7 @@ class _MapaScreenState extends State<MapaScreen> {
                         zoom: _zoom,
                         pan: _pan,
                         labelOf: _labelOf,
+                        labels: _labels,
                         pdfOf: _pdfOf,
                         assigned: {
                           for (final g in _assign?.gondolas ?? const []) g.item,

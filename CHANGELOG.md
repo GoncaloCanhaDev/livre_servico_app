@@ -7,6 +7,13 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.5] — 2026-12-13
+
+### Changed
+
+- Mapa da loja: panning and zooming draw less. Only the items on screen (with a margin) are painted; the labels are laid out once and kept between frames (`_LabelCache`) instead of one `TextPainter` per item on every frame; and each item's PDF planogramas come from an index built when the rows load (`planogramasByItem`) instead of scanning every planograma's gôndolas for every item on every frame.
+- Home's Hoje card and the automatic-marks card and page read their rows once per burst of changes (`Reloader`: a call during a run asks for one more run): a sync touching several collections no longer starts one full read per service at the same time. Histórico's open tab likewise reloads once per burst (queued on a microtask) instead of once per service that changed.
+
 ## [0.123.4] — 2026-12-13
 
 ### Fixed

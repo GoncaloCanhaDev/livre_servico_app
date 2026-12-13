@@ -209,8 +209,48 @@ void _drawSymbol(
   }
 }
 
+/// The items' labels laid out once and kept between frames: panning and
+/// zooming repaint every frame, and a label's layout only depends on its
+/// text, size and colour, never on the zoom.
+class _LabelCache {
+  final _painters = <(String, double, int, double), TextPainter>{};
+
+  /// More than any plan shows at once; past it the cache starts afresh.
+  static const _limit = 600;
+
+  TextPainter get(String text, double size, Color color, double maxWidth) {
+    final key = (text, size, color.toARGB32(), maxWidth);
+    final found = _painters[key];
+    if (found != null) return found;
+    if (_painters.length >= _limit) dispose();
+    return _painters[key] = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: size,
+          height: 1.1,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: maxWidth);
+  }
+
+  void dispose() {
+    for (final tp in _painters.values) {
+      tp.dispose();
+    }
+    _painters.clear();
+  }
+}
+
 class _PlanPainter extends CustomPainter {
   _PlanPainter({
+    required this.labels,
     required this.items,
     required this.walls,
     required this.colors,
@@ -241,6 +281,7 @@ class _PlanPainter extends CustomPainter {
   final List<MapaItem> items;
   final List<MapaParede> walls;
   final _PlanColors colors;
+  final _LabelCache labels;
 
   /// The gôndolas picked for a planograma, outlined like a group.
   final Set<String> assigned;
@@ -370,21 +411,7 @@ class _PlanPainter extends CustomPainter {
     final size = (short * 0.6).clamp(5.0, 9.0);
     // Too small to read at this zoom.
     if (size * zoom < 7) return;
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          height: 1.1,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: math.max(1, long - 4));
+    final tp = labels.get(text, size, color, math.max(1, long - 4));
     final vertical = r.height > r.width * 1.3;
     canvas
       ..save()
@@ -401,7 +428,6 @@ class _PlanPainter extends CustomPainter {
     );
     tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
     canvas.restore();
-    tp.dispose();
   }
 
   @override
@@ -462,9 +488,15 @@ class _PlanPainter extends CustomPainter {
 
     final stroke = math.max(1.2, hair);
     final moving = {for (final (i, _) in groupGhosts) i.syncUuid};
+    // Only what is on screen (with a margin for a nudged drawing and the
+    // outlines): a large plan zoomed in draws a handful, not all of it.
+    final onScreen = visible.inflate(_cell * 4);
     final shown = [
       for (final i in drawOrder(items))
-        if (i.syncUuid != hidden && !moving.contains(i.syncUuid)) i,
+        if (i.syncUuid != hidden &&
+            !moving.contains(i.syncUuid) &&
+            _rect(i.rect).overlaps(onScreen))
+          i,
     ];
     final badFill = colors.bad.withValues(alpha: 0.3);
     for (final i in shown) {

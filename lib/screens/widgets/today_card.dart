@@ -17,6 +17,7 @@ import '../../services/daily_tasks_service.dart';
 import '../../services/horario_service.dart';
 import '../../services/pedido_service.dart';
 import '../../services/person_service.dart';
+import '../../services/reloader.dart';
 import '../../services/truck_service.dart';
 import '../../services/visivel2_service.dart';
 import '../../theme.dart';
@@ -89,6 +90,7 @@ class _TodayCardState extends State<TodayCard> {
   _TodayData? _data;
   _DayRows? _rows;
   Timer? _clock;
+  late final _reload = Reloader(_read);
 
   List<Listenable> get _sources => [
     PersonService.instance,
@@ -104,7 +106,7 @@ class _TodayCardState extends State<TodayCard> {
   void initState() {
     super.initState();
     for (final s in _sources) {
-      s.addListener(_reload);
+      s.addListener(_reload.call);
     }
     // Shifts start and end and validades windows open while the card shows:
     // recount from the rows already read, unless a new service day began.
@@ -121,14 +123,14 @@ class _TodayCardState extends State<TodayCard> {
   @override
   void dispose() {
     for (final s in _sources) {
-      s.removeListener(_reload);
+      s.removeListener(_reload.call);
     }
     _clock?.cancel();
     super.dispose();
   }
 
   /// Reads today's rows, then [_recount]s.
-  Future<void> _reload() async {
+  Future<void> _read() async {
     final day = currentServiceDay();
     final rows = _DayRows(
       day: day,

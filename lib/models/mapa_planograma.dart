@@ -194,6 +194,21 @@ List<MapaPlanograma> planogramasOf(
     if (p.gondolas.any((g) => g.item == itemUuid)) p,
 ];
 
+/// [planogramasOf] for every gôndola at once, by item uuid, in [all]'s
+/// order: the map looks its items up here instead of scanning [all] for
+/// each one on every frame.
+Map<String, List<MapaPlanograma>> planogramasByItem(
+  Iterable<MapaPlanograma> all,
+) {
+  final by = <String, List<MapaPlanograma>>{};
+  for (final p in all) {
+    for (final item in {for (final g in p.gondolas) g.item}) {
+      (by[item] ??= []).add(p);
+    }
+  }
+  return by;
+}
+
 /// Whether the gôndola [itemUuid]'s part of [p] is done.
 bool gondolaDone(MapaPlanograma p, String itemUuid) =>
     p.done ||

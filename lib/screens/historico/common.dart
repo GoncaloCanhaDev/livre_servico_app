@@ -109,12 +109,21 @@ mixin _ReloadWhenOpen<T extends StatefulWidget> on State<T> {
       _tabs == null ||
       _tabs!.index == _HistoricoQuery.tabsOf(context).indexOf(tab);
 
+  bool _reloadQueued = false;
+
+  /// Several services often change together (a sync, a save touching more
+  /// than one): the open tab reloads once for all of them.
   void _changed() {
-    if (_isOpen) {
-      _reload();
-    } else {
+    if (!_isOpen) {
       _stale = true;
+      return;
     }
+    if (_reloadQueued) return;
+    _reloadQueued = true;
+    scheduleMicrotask(() {
+      _reloadQueued = false;
+      if (mounted) _reload();
+    });
   }
 
   void _tabChanged() {

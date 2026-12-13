@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../services/account_service.dart';
 import '../services/auto_mark_service.dart';
+import '../services/reloader.dart';
 import '../services/custom_task_service.dart';
 import '../services/daily_tasks_service.dart';
 import '../services/weekly_tasks_service.dart';
@@ -23,12 +24,13 @@ class AutoMarksScreen extends StatefulWidget {
 
 class _AutoMarksScreenState extends State<AutoMarksScreen> {
   List<UnconfirmedMark>? _marks;
+  late final _load = Reloader(_read);
 
   @override
   void initState() {
     super.initState();
     for (final l in _sources) {
-      l.addListener(_load);
+      l.addListener(_load.call);
     }
     _load();
   }
@@ -36,7 +38,7 @@ class _AutoMarksScreenState extends State<AutoMarksScreen> {
   @override
   void dispose() {
     for (final l in _sources) {
-      l.removeListener(_load);
+      l.removeListener(_load.call);
     }
     super.dispose();
   }
@@ -48,7 +50,7 @@ class _AutoMarksScreenState extends State<AutoMarksScreen> {
     CustomTaskService.instance,
   ];
 
-  Future<void> _load() async {
+  Future<void> _read() async {
     final marks = await AutoMarkService.instance.unconfirmedMarks();
     if (mounted) setState(() => _marks = marks);
   }
@@ -190,7 +192,7 @@ class _AutoMarksCardState extends State<AutoMarksCard> {
   void initState() {
     super.initState();
     for (final l in _sources) {
-      l.addListener(_load);
+      l.addListener(_load.call);
     }
     _load();
   }
@@ -198,12 +200,14 @@ class _AutoMarksCardState extends State<AutoMarksCard> {
   @override
   void dispose() {
     for (final l in _sources) {
-      l.removeListener(_load);
+      l.removeListener(_load.call);
     }
     super.dispose();
   }
 
-  Future<void> _load() async {
+  late final _load = Reloader(_read);
+
+  Future<void> _read() async {
     final count = await AutoMarkService.instance.unconfirmed();
     if (mounted && count != _count) setState(() => _count = count);
   }

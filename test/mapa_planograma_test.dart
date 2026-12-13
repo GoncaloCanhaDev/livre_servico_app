@@ -121,6 +121,17 @@ void main() {
     expect(planogramasOf('x', [a, b, c]), isEmpty);
   });
 
+  test('planogramasByItem answers planogramasOf for every gôndola', () {
+    final a = _p(gondolas: const [('c', 1), ('c', 1), ('e', 1)]);
+    final b = _p(gondolas: const [('c', 1), ('d', 1)]);
+    final c = _p(gondolas: const [('d', 1)]);
+    final by = planogramasByItem([a, b, c]);
+    for (final uuid in ['c', 'd', 'e']) {
+      expect(by[uuid], planogramasOf(uuid, [a, b, c]));
+    }
+    expect(by['x'], isNull);
+  });
+
   test('JSON round trip, and defaults for missing fields', () {
     final p = _p();
     markGondola(p, 'a', true, ['Ana'], _at);
