@@ -147,8 +147,8 @@ class _PlanogramaPagesScreenState extends State<PlanogramaPagesScreen> {
   }
 }
 
-/// [pages] of [pdf]: a gôndola's, fitting the screen (pinch to zoom), or
-/// the whole PDF in pdfrx's viewer.
+/// [pages] of [pdf] in pdfrx's viewer, sharp at any zoom: a gôndola's, each
+/// fitting the screen, or the whole PDF.
 class _PdfPages extends StatefulWidget {
   const _PdfPages({
     required this.pdfRef,
@@ -166,7 +166,13 @@ class _PdfPages extends StatefulWidget {
 }
 
 class _PdfPagesState extends State<_PdfPages> {
+  /// What the viewer shows: the shared document, or for a gôndola a
+  /// document made of its pages only ([_own]).
   PdfDocument? _doc;
+
+  /// The gôndola's pages, made here and closed with the screen. Its pages
+  /// still read from the shared document, held meanwhile.
+  PdfDocument? _own;
   Object? _error;
 
   @override
@@ -184,7 +190,25 @@ class _PdfPagesState extends State<_PdfPages> {
         widget.pdfRef,
         widget.pdf,
       );
-      if (mounted) setState(() => _doc = doc);
+      final shown = [
+        for (final n in widget.pages)
+          if (n <= doc.pages.length) n,
+      ];
+      var view = doc;
+      if (shown.length < doc.pages.length) {
+        // Only the gôndola's pages, still in the viewer, which redraws them
+        // sharp at every zoom (a page drawn once as an image blurs).
+        final own = await PdfDocument.createNew(
+          sourceName: '${widget.pdfRef}#${shown.join(',')}',
+        );
+        own.pages = [for (final n in shown) doc.pages[n - 1]];
+        if (!mounted) {
+          await own.dispose();
+          return;
+        }
+        _own = view = own;
+      }
+      if (mounted) setState(() => _doc = view);
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -192,6 +216,7 @@ class _PdfPagesState extends State<_PdfPages> {
 
   @override
   void dispose() {
+    _own?.dispose();
     PlanogramaPdfs.instance.release(widget.pdfRef);
     super.dispose();
   }
@@ -203,31 +228,17 @@ class _PdfPagesState extends State<_PdfPages> {
       return const Center(child: Text('Não foi possível abrir o PDF.'));
     }
     if (doc == null) return const Center(child: CircularProgressIndicator());
-    final shown = [
-      for (final n in widget.pages)
-        if (n <= doc.pages.length) n,
-    ];
-    if (shown.length == doc.pages.length) {
-      // The whole PDF: pdfrx's viewer scrolls and zooms it.
-      // The document already open, not parsed again.
-      return PdfViewer(
-        PdfDocumentRefDirect(doc, autoDispose: false),
-        params: PdfViewerParams(backgroundColor: context.backdrop),
-      );
-    }
-    // A gôndola's page or two, fitting the screen; pinch to zoom.
-    return InteractiveViewer(
-      maxScale: 6,
-      child: Column(
-        children: [
-          for (final n in shown)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: PdfPageView(document: doc, pageNumber: n),
-              ),
-            ),
-        ],
+    // pdfrx's viewer scrolls and zooms, drawing the pages again at each
+    // zoom, as sharp as the PDF. Already open, not parsed again. A
+    // gôndola's page or two each fit the screen; the whole PDF fits the
+    // width.
+    return PdfViewer(
+      PdfDocumentRefDirect(doc, autoDispose: false),
+      params: PdfViewerParams(
+        backgroundColor: context.backdrop,
+        layoutStrategy: identical(doc, _own)
+            ? const SequentialPagesLayout(fitMode: PdfFitMode.fit)
+            : const SequentialPagesLayout(),
       ),
     );
   }

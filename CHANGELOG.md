@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.4] — 2026-12-13
+
+### Fixed
+
+- Planogramas: a gôndola's pages stay sharp when zoomed. They were drawn once as an image (`PdfPageView`) and magnified by an `InteractiveViewer`; now they are a document of their own (`PdfDocument.createNew`, its pages taken from the shared one) in pdfrx's `PdfViewer`, which redraws at every zoom, each page fitting the screen (`SequentialPagesLayout(fitMode: PdfFitMode.fit)`).
+
 ## [0.123.3] — 2026-12-13
 
 ### Changed
