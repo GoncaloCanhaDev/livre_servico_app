@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.3] — 2026-12-13
+
+### Changed
+
+- Planogramas: PDFs open faster. `PlanogramaPdfs` keeps the last three PDFs read and the pdfrx documents opened from them (one document shared by a gôndola's pages and the whole PDF, which no longer parses the file again; screens `hold`/`release` it so it's never closed under them), names the source so pdfrx no longer hashes the whole file, and `warm`s a PDF as soon as a gôndola's sheet or the planograma's page opens.
+
 ## [0.123.2] — 2026-12-13
 
 ### Fixed

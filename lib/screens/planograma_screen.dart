@@ -6,6 +6,7 @@ import '../models/mapa_planograma.dart';
 import '../services/account_service.dart';
 import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
+import '../services/planograma_pdfs.dart';
 import '../services/server_clock.dart';
 import '../theme.dart';
 import 'mapa_screen.dart';
@@ -70,6 +71,8 @@ class _PlanogramaScreenState extends State<PlanogramaScreen> {
 
   Future<void> _load() async {
     final p = await _service.byUuid(widget.uuid);
+    // Ready by the time its pages are opened.
+    if (p != null) PlanogramaPdfs.instance.warm(p);
     final items = await MapaService.instance.items();
     if (!mounted) return;
     setState(() {

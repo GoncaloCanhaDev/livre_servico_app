@@ -8,6 +8,7 @@ import 'package:livre_servico_app/screens/mapa_item_screen.dart';
 import 'package:livre_servico_app/screens/planograma_pages_screen.dart';
 import 'package:livre_servico_app/services/mapa_planograma_service.dart';
 import 'package:livre_servico_app/services/mapa_service.dart';
+import 'package:livre_servico_app/services/planograma_pdfs.dart';
 
 import 'helpers/app_db.dart';
 import 'helpers/pump.dart';
@@ -15,7 +16,8 @@ import 'helpers/pump.dart';
 void main() {
   setUp(() async {
     await openAppDb();
-    PlanogramaPagesScreen.debugPages = (pdf, pages) =>
+    PlanogramaPdfs.enabled = false;
+    PlanogramaPagesScreen.debugPages = (p, pdf, pages) =>
         ListView(children: [for (final n in pages) Text('página $n')]);
   });
   tearDown(closeAppDb);

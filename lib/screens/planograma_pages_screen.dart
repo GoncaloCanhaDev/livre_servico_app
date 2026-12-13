@@ -5,6 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../models/mapa_planograma.dart';
 import '../services/mapa_planograma_service.dart';
 import '../services/mapa_service.dart';
+import '../services/planograma_pdfs.dart';
 import '../theme.dart';
 
 /// A planograma's PDF pages: with [itemUuid] only that gôndola's (one or
@@ -17,8 +18,9 @@ class PlanogramaPagesScreen extends StatefulWidget {
 
   /// Shows [pages] of [pdf]; tests replace it (pdfrx doesn't run there).
   @visibleForTesting
-  static Widget Function(Uint8List pdf, List<int> pages) debugPages =
-      (pdf, pages) => _PdfPages(pdf: pdf, pages: pages);
+  static Widget Function(MapaPlanograma p, Uint8List pdf, List<int> pages)
+  debugPages = (p, pdf, pages) =>
+      _PdfPages(pdfRef: p.pdfRef, pdf: pdf, pages: pages);
 
   @override
   State<PlanogramaPagesScreen> createState() => _PlanogramaPagesScreenState();
@@ -39,12 +41,12 @@ class _PlanogramaPagesScreenState extends State<PlanogramaPagesScreen> {
   Future<void> _load() async {
     setState(() => _loaded = false);
     final p = await MapaPlanogramaService.instance.byUuid(widget.uuid);
+    // Usually read already (the gôndola's sheet warms it).
+    final pdfFuture = p == null ? null : PlanogramaPdfs.instance.bytes(p);
     final item = widget.itemUuid == null
         ? null
         : await MapaService.instance.byUuid(widget.itemUuid!);
-    final pdf = p == null
-        ? null
-        : await MapaPlanogramaService.instance.pdfBytes(p);
+    final pdf = await pdfFuture;
     if (!mounted) return;
     setState(() {
       _p = p;
@@ -141,15 +143,21 @@ class _PlanogramaPagesScreenState extends State<PlanogramaPagesScreen> {
         ),
       );
     }
-    return PlanogramaPagesScreen.debugPages(pdf, pages);
+    return PlanogramaPagesScreen.debugPages(p, pdf, pages);
   }
 }
 
 /// [pages] of [pdf]: a gôndola's, fitting the screen (pinch to zoom), or
 /// the whole PDF in pdfrx's viewer.
 class _PdfPages extends StatefulWidget {
-  const _PdfPages({required this.pdf, required this.pages});
+  const _PdfPages({
+    required this.pdfRef,
+    required this.pdf,
+    required this.pages,
+  });
 
+  /// The PDF's `photo:` reference, which [PlanogramaPdfs] keeps it by.
+  final String pdfRef;
   final Uint8List pdf;
   final List<int> pages;
 
@@ -168,15 +176,15 @@ class _PdfPagesState extends State<_PdfPages> {
   }
 
   Future<void> _open() async {
+    // Shared with the other screens showing it, and kept open a while
+    // after: never disposed here.
+    PlanogramaPdfs.instance.hold(widget.pdfRef);
     try {
-      // pdfrx sets up its engine only here (its viewers do it themselves).
-      await pdfrxFlutterInitialize();
-      final doc = await PdfDocument.openData(widget.pdf);
-      if (!mounted) {
-        await doc.dispose();
-        return;
-      }
-      setState(() => _doc = doc);
+      final doc = await PlanogramaPdfs.instance.document(
+        widget.pdfRef,
+        widget.pdf,
+      );
+      if (mounted) setState(() => _doc = doc);
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -184,7 +192,7 @@ class _PdfPagesState extends State<_PdfPages> {
 
   @override
   void dispose() {
-    _doc?.dispose();
+    PlanogramaPdfs.instance.release(widget.pdfRef);
     super.dispose();
   }
 
@@ -201,10 +209,9 @@ class _PdfPagesState extends State<_PdfPages> {
     ];
     if (shown.length == doc.pages.length) {
       // The whole PDF: pdfrx's viewer scrolls and zooms it.
-      return PdfViewer.data(
-        widget.pdf,
-        sourceName: 'planograma.pdf',
-        useProgressiveLoading: false,
+      // The document already open, not parsed again.
+      return PdfViewer(
+        PdfDocumentRefDirect(doc, autoDispose: false),
         params: PdfViewerParams(backgroundColor: context.backdrop),
       );
     }

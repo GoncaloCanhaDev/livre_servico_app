@@ -362,7 +362,10 @@ multi-tenant product.
   `MapaScreen(assigning:)` (tap the gôndolas in order, again to take one out; one in another
   planograma asks "Passar para" / "Ficar nos dois", `saveAssignment(takeFrom:)`), and
   `PlanogramaPagesScreen` (only a gôndola's pages, from `MapaItemScreen`'s "Planogramas em
-  PDF", or the whole PDF). The map colours items by them too (`itemState(pdf:)`,
+  PDF", or the whole PDF). Open PDFs go through `PlanogramaPdfs` (`lib/services/planograma_pdfs.dart`:
+  the last few files and pdfrx documents kept in memory, shared between screens, `warm`ed when
+  a gôndola's sheet or a planograma's page opens; call `pdfrxFlutterInitialize()` before any
+  bare `PdfDocument.openData`, as it does; `PlanogramaPdfs.enabled = false` in tests). The map colours items by them too (`itemState(pdf:)`,
   `mapaSummary(pdf:)`). pdfrx doesn't run in tests: `PlanogramasScreen.debugPageCount` and
   `PlanogramaPagesScreen.debugPages` stand in. The demo has one over Corredor 4
   (`simplePdfPages`).

@@ -69,6 +69,10 @@ class _MapaItemSheetState extends State<MapaItemSheet> {
       widget.uuid,
       await MapaPlanogramaService.instance.all(),
     );
+    // Read and opened while the sheet is up: the buttons open it at once.
+    for (final p in pdf) {
+      PlanogramaPdfs.instance.warm(p);
+    }
     if (!mounted) return;
     setState(() {
       _item = z;
