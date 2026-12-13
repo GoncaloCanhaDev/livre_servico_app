@@ -11,7 +11,7 @@ const releaseNotes = <ReleaseNote>[
     items: [
       'Mapa da loja: tocar numa gôndola mostra só o essencial: abrir a '
           'página dela do planograma, o PDF inteiro, marcar a parte dela '
-          'como feita e as notas. Mais detalhes abre o resto.',
+          'como feita e as notas.',
       'Mapa da loja: tocar numa palete ou meia palete mostra o que tem, e '
           'qualquer um o pode escrever.',
       'Planogramas: uma gôndola pode ter as páginas que forem precisas, '

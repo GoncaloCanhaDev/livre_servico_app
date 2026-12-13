@@ -98,8 +98,13 @@ void main() {
     await tester.tapAt(at(7.5, 7.5));
     await settle(tester);
     expect(find.byType(MapaItemSheet), findsOneWidget);
-    await tapAndSettle(tester, find.text('Mais detalhes'));
-    expect(find.byType(MapaItemScreen), findsOneWidget);
+    expect(find.text('Mais detalhes'), findsNothing);
+
+    // Its full page: planogramas and paletes.
+    await pumpApp(
+      tester,
+      MaterialApp(home: MapaItemScreen(uuid: item.syncUuid)),
+    );
     await tapAndSettle(tester, find.text('Adicionar').first);
     await tester.enterText(find.byType(TextField), 'Águas');
     await tapAndSettle(tester, find.text('Guardar'));

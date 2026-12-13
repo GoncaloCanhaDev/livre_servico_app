@@ -343,7 +343,7 @@ multi-tenant product.
   with `details` goes through `openMapaItem` (`lib/screens/mapa_item/sheet.dart`): a gôndola,
   meia gôndola or any item in a PDF planograma gets `MapaItemSheet` (its pages, the whole PDF,
   its part done, notes), a palete or meia palete the same sheet with what it holds
-  (`MapaItem.contents`, `holdsContents`); the rest, and "Mais detalhes", `MapaItemScreen`, where
+  (`MapaItem.contents`, `holdsContents`) and "Mais detalhes"; the rest `MapaItemScreen`, where
   everyone marks planogramas, adds expositores and counts paletes. A
   list view shows the items on a small phone. The first map's zones (collection
   `MapaZona`) are only read as `OldMapaZona` to be deleted (`MapaService.dropOldZones`).

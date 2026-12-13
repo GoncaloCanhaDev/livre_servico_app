@@ -501,8 +501,8 @@ const tutorialSections = [
               'último passo.',
           'Toque numa gôndola para abrir a página dela do planograma, o PDF '
               'inteiro, marcar a parte dela como feita e ver as notas; numa '
-              'palete para ver o que tem. Mais detalhes (e tocar nos outros '
-              'itens) abre tudo: planogramas, expositores, paletes.',
+              'palete para ver o que tem. Os outros itens abrem tudo: '
+              'planogramas, expositores, paletes.',
           'As cores dizem como está cada item: laranja com planogramas por '
               'fazer, verde com tudo feito. Por baixo ficam os totais.',
         ],

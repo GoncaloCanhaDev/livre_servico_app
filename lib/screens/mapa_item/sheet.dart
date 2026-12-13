@@ -159,13 +159,14 @@ class _MapaItemSheetState extends State<MapaItemSheet> {
             _notes(z),
           ],
           const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => _push(MapaItemScreen(uuid: z.syncUuid)),
-              child: const Text('Mais detalhes'),
+          if (holdsContents(z.kind))
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _push(MapaItemScreen(uuid: z.syncUuid)),
+                child: const Text('Mais detalhes'),
+              ),
             ),
-          ),
         ],
       );
     }
