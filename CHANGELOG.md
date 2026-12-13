@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.123.2] — 2026-12-13
+
+### Fixed
+
+- Planogramas: a gôndola's pages, the whole PDF and the page count of a new PDF said "Não foi possível abrir o PDF" unless a PDF viewer had already run: pdfrx 3 only sets up its engine in `pdfrxFlutterInitialize()`, which its viewer widgets call but a bare `PdfDocument.openData` doesn't. Both calls now initialise it first.
+
 ## [0.123.1] — 2026-12-13
 
 ### Changed

@@ -18,6 +18,8 @@ const _maxBytes = 50 * 1024 * 1024;
 
 /// The pages in [pdf] (pdfrx).
 Future<int> _pdfPages(Uint8List pdf) async {
+  // pdfrx sets up its engine only here (its viewers do it themselves).
+  await pdfrxFlutterInitialize();
   final doc = await PdfDocument.openData(pdf);
   try {
     return doc.pages.length;

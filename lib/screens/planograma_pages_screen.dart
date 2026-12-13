@@ -169,6 +169,8 @@ class _PdfPagesState extends State<_PdfPages> {
 
   Future<void> _open() async {
     try {
+      // pdfrx sets up its engine only here (its viewers do it themselves).
+      await pdfrxFlutterInitialize();
       final doc = await PdfDocument.openData(widget.pdf);
       if (!mounted) {
         await doc.dispose();
