@@ -11,6 +11,7 @@ import '../services/browser_stub.dart'
 import '../services/etiqueta_service.dart';
 import '../theme.dart';
 import 'claim_person_screen.dart' show myPerson;
+import 'widgets/counter_row.dart';
 import 'widgets/wide_layout.dart';
 
 /// The labels to make: "Por fazer" (added by scanning or typing an artigo's
@@ -464,7 +465,7 @@ class _EtiquetaFormState extends State<_EtiquetaForm> {
               },
             ),
             const SizedBox(height: 12),
-            _Counter(
+            CounterRow(
               label: 'Normais',
               value: _normal,
               onChanged: (v) => setState(() {
@@ -472,7 +473,7 @@ class _EtiquetaFormState extends State<_EtiquetaForm> {
                 _error = null;
               }),
             ),
-            _Counter(
+            CounterRow(
               label: 'Promoção',
               value: _promo,
               onChanged: (v) => setState(() {
@@ -523,51 +524,6 @@ class _EtiquetaFormState extends State<_EtiquetaForm> {
           child: const Text('Cancelar'),
         ),
         FilledButton(onPressed: _save, child: const Text('Guardar')),
-      ],
-    );
-  }
-}
-
-/// A count with − and + buttons.
-class _Counter extends StatelessWidget {
-  const _Counter({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Menos $label',
-          onPressed: value > 0 ? () => onChanged(value - 1) : null,
-          icon: const Icon(Icons.remove_circle_outline),
-        ),
-        SizedBox(
-          width: 36,
-          child: Text(
-            '$value',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-        ),
-        IconButton(
-          tooltip: 'Mais $label',
-          onPressed: value < 999 ? () => onChanged(value + 1) : null,
-          icon: const Icon(Icons.add_circle_outline),
-        ),
       ],
     );
   }

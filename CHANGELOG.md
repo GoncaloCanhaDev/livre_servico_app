@@ -7,6 +7,17 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.125.0] — 2026-12-14
+
+### Added
+
+- Reposição (Home button, after Camiões): who restocked what. Registar asks for the departamento (the Camiões list, `truckDepartments`), how many paletes, meias paletes and carrinhos and an optional note, then who did it (`pickPeople`, one or more). Hoje shows the totals per departamento beside the paletes that day's camiões brought (`palletsArrivedByDepartment`), the totals per person (everyone on a record is credited with all of it) and each record, which opens to correct or remove it; Dias anteriores shows the last 30 days, a card per service day. New synced collection `Reposicao` (`lib/models/reposicao.dart`, `ReposicaoService`).
+- Tutorial: new section Reposição; the demo has example records.
+
+### Changed
+
+- The − / + count row is now a shared widget (`widgets/counter_row.dart`), used by Etiquetas and Reposição.
+
 ## [0.124.0] — 2026-12-14
 
 ### Added

@@ -17,6 +17,7 @@ import 'loja_screen.dart';
 import 'pedidos_screen.dart';
 import 'people_screen.dart';
 import 'replenishment_lists_screen.dart';
+import 'reposicao_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasks_screen.dart';
@@ -44,6 +45,7 @@ class Destination {
 /// sugestões is left out of the demo, which sends nothing online.
 List<Destination> get homeDestinations => [
   Destination(Icons.local_shipping, 'Camiões', () => const TruckFormScreen()),
+  Destination(Icons.shelves, 'Reposição', () => const ReposicaoScreen()),
   Destination(Icons.checklist, 'Listas 2.0', () => const Listas2Screen()),
   Destination(Icons.assignment, 'Inventários', () => const InventoryScreen()),
   Destination(Icons.sell_outlined, 'Etiquetas', () => const EtiquetasScreen()),

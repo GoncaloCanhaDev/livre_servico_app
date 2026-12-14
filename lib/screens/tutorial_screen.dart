@@ -329,6 +329,30 @@ const tutorialSections = [
     ],
   ),
   TutorialSection(
+    id: 'reposicao',
+    title: 'Reposição',
+    version: 1,
+    steps: [
+      TutorialStep(
+        icon: Icons.shelves,
+        title: 'Reposição',
+        intro:
+            'Quem repôs o quê: paletes, meias paletes e carrinhos de cada '
+            'departamento.',
+        diagram: _ReposicaoDiagram(),
+        steps: [
+          'Reposição → Registar: escolha o departamento e quantas paletes, '
+              'meias paletes e carrinhos; toque em Continuar e escolha quem '
+              'repôs.',
+          'Hoje mostra o total de cada departamento, ao lado das paletes que '
+              'os camiões trouxeram, e o de cada pessoa.',
+          'Toque num registo para o corrigir ou remover. Dias anteriores '
+              'mostra os últimos 30 dias.',
+        ],
+      ),
+    ],
+  ),
+  TutorialSection(
     id: 'etiquetas',
     title: 'Etiquetas',
     version: 1,

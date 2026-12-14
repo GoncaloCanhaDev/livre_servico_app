@@ -10,6 +10,7 @@ import '../models/fornecedores.dart';
 import '../models/info_contacts.dart';
 import '../models/info_entry.dart';
 import '../models/etiqueta.dart';
+import '../models/reposicao.dart';
 import '../models/inventory.dart';
 import '../models/local_row.dart';
 import '../models/not_done.dart';
@@ -465,6 +466,35 @@ Future<String> seedDemo({DateTime? now}) async {
         ..doneBy = 'Inês Rodrigues',
     ),
   ];
+  Reposicao reposicao(
+    DateTime at,
+    List<String> names,
+    String department, {
+    int paletes = 0,
+    int meias = 0,
+    int carrinhos = 0,
+  }) => stamped(
+    Reposicao()
+      ..at = at
+      ..names = names
+      ..department = department
+      ..paletes = paletes
+      ..meiasPaletes = meias
+      ..carrinhos = carrinhos,
+  );
+  final reposicoes = [
+    reposicao(day(-1, 7, 30), ['João Pereira'], 'mercearia', paletes: 5),
+    reposicao(
+      day(-1, 9),
+      ['Inês Rodrigues', 'João Pereira'],
+      'bebidas',
+      paletes: 4,
+      carrinhos: 1,
+    ),
+    reposicao(day(-1, 10, 15), [me.fullName], 'dph', paletes: 2, meias: 1),
+    reposicao(day(0, 6, 40), ['João Pereira'], 'mercearia', carrinhos: 3),
+    reposicao(day(0, 8, 10), ['Inês Rodrigues'], 'bazar', meias: 2),
+  ];
   final pedidos = [
     stamped(
       Pedido()
@@ -800,6 +830,7 @@ Future<String> seedDemo({DateTime? now}) async {
     await db.truckReceptions.putAll(trucks);
     await db.inventories.putAll(inventories);
     await db.etiquetas.putAll(etiquetas);
+    await db.reposicoes.putAll(reposicoes);
     await db.pedidos.putAll(pedidos);
     await db.mapaItems.putAll(mapaItems);
     await db.mapaParedes.putAll(mapaParedes);

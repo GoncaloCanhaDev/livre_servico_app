@@ -24,6 +24,7 @@ import '../models/opening_list.dart';
 import '../models/pedido.dart';
 import '../models/person.dart';
 import '../models/report_list.dart';
+import '../models/reposicao.dart';
 import '../models/task_merge.dart';
 import '../models/task_window.dart';
 import '../models/truck_reception.dart';
@@ -114,6 +115,10 @@ class LocalDb {
     Inventory.fromJson,
   );
   final etiquetas = LocalCollection<Etiqueta>._('Etiqueta', Etiqueta.fromJson);
+  final reposicoes = LocalCollection<Reposicao>._(
+    'Reposicao',
+    Reposicao.fromJson,
+  );
   final infoEntries = LocalCollection<InfoEntry>._(
     'InfoEntry',
     InfoEntry.fromJson,
@@ -168,6 +173,7 @@ class LocalDb {
     weeklyTasks,
     inventories,
     etiquetas,
+    reposicoes,
     infoEntries,
     pedidos,
     persons,

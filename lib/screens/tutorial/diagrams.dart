@@ -1117,6 +1117,44 @@ class _InventoryToDoDiagram extends StatelessWidget {
   }
 }
 
+class _ReposicaoDiagram extends StatelessWidget {
+  const _ReposicaoDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Screen(
+      title: 'Reposição',
+      children: [
+        const _Tabs(['Hoje', 'Dias anteriores']),
+        const _Box(
+          marker: 2,
+          child: _Line(
+            'Mercearia · 5 paletes',
+            icon: Icons.shelves,
+            bold: true,
+          ),
+        ),
+        _gap,
+        const _Box(
+          marker: 3,
+          child: _Line(
+            'João Pereira · 5 paletes · 3 carrinhos',
+            icon: Icons.person,
+          ),
+        ),
+        _gap,
+        const Row(
+          children: [
+            Expanded(child: _Button('Registar', icon: Icons.add, filled: true)),
+            SizedBox(width: 6),
+            _Marker(1),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _EtiquetasDiagram extends StatelessWidget {
   const _EtiquetasDiagram();
 

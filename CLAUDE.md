@@ -41,7 +41,7 @@ multi-tenant product.
   `lib/models/today.dart`, `lib/models/historico_search.dart`, `lib/models/store_access.dart`,
   `lib/models/auto_mark.dart` and `lib/models/task_window.dart`, `lib/models/diagnostic.dart`, `lib/models/stats.dart`, `lib/services/auto_mark_service.dart`
   (`test/auto_mark_service_test.dart`),
-  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/mapa_planograma.dart`, `lib/models/aviso.dart`, `lib/models/etiqueta.dart`, `lib/models/horario.dart` and
+  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/mapa_planograma.dart`, `lib/models/aviso.dart`, `lib/models/etiqueta.dart`, `lib/models/reposicao.dart`, `lib/models/horario.dart` and
   `lib/models/horario_xlsx.dart` (on xlsx files built by `test/helpers/xlsx_fixture.dart`), `lib/models/release_notes.dart`, `lib/services/document_service.dart`,
   `lib/screens/widgets/browser_safe_area.dart` and `lib/theme.dart`, plus a
   few widget tests: `test/home_screen_test.dart` opens every screen and tab from Home,
@@ -53,7 +53,7 @@ multi-tenant product.
   `test/planograma_pages_screen_test.dart` the PDF planogramas, `test/auto_mark_tasks_test.dart` reviews
   an automatic mark, fills a number later and edits the task hours, `test/horario_import_screen_test.dart`
   imports a horário and `test/horarios_screen_test.dart` shows it, `test/inventory_screen_test.dart` plans
-  and marks done an inventory, `test/etiquetas_screen_test.dart` adds, sums and marks done etiquetas, `test/automaticas2_tab_test.dart` sends
+  and marks done an inventory, `test/etiquetas_screen_test.dart` adds, sums and marks done etiquetas, `test/reposicao_screen_test.dart` records a reposição, `test/automaticas2_tab_test.dart` sends
   Listas 2.0 items, `test/visivel2_tab_test.dart` saves a Visível,
   `test/validades_noite_mark_test.dart` marks the Validades · Noite while a sync reloads the day, `test/daily_lists2_test.dart` the Diárias from them, `test/claim_person_screen_test.dart`
   picks a person to join a store as and `test/abertura_tab_test.dart` sends the
@@ -149,6 +149,11 @@ multi-tenant product.
   People keep no phone number and no year of birth: a trigger on `records`
   (`person_without_removed_fields`) strips `phoneNumber` and turns an old `dateOfBirth` into
   the birthday, and `Person.fromJson` does the same for rows saved before 0.67.0.
+- Reposição (`lib/models/reposicao.dart`, `ReposicaoService`, `ReposicaoScreen`): one
+  `Reposicao` per restock (`at`, `names`, a `truckDepartments` id, paletes, meias paletes,
+  carrinhos, note). Totals through `reposicaoByDepartment` / `reposicaoByPerson` (everyone on
+  a record gets all of it) and `ReposicaoTotals`; Hoje sets them beside the camiões' paletes
+  (`palletsArrivedByDepartment`). Not in Histórico or Estatísticas yet.
 - Etiquetas (`lib/models/etiqueta.dart`, `EtiquetaService`, `EtiquetasScreen`): an artigo's
   code with how many normal and promoção labels to make, por fazer until `doneAt`
   (`markDone`, `undo`); `add` sums into the one por fazer with the same code. Anyone adds and
