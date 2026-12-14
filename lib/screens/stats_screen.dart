@@ -476,11 +476,16 @@ class _ValidadesCard extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label)),
-          Text(
-            '$count artigos · $left por fazer',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: left > 0 ? context.warningText : null,
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 2,
+            child: Text(
+              '$count artigos · $left por fazer',
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: left > 0 ? context.warningText : null,
+              ),
             ),
           ),
         ],
@@ -525,9 +530,14 @@ class _ListasCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(i.label)),
-                  Text(
-                    '${i.sends}× · ${i.value} art. · ${i.porTratar} p/ tratar',
-                    style: muted,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      '${i.sends}× · ${i.value} art. · ${i.porTratar} p/ tratar',
+                      textAlign: TextAlign.end,
+                      style: muted,
+                    ),
                   ),
                 ],
               ),

@@ -269,9 +269,70 @@ class StatsInput {
   final List<Inventory> inventories;
   final List<Pedido> pedidos;
 
+  /// What [computeStats] works out from the whole history, whatever the
+  /// period: built on first use and kept, so changing the period only costs
+  /// the period's days. The rows never change ([loadStatsInput] builds a new
+  /// input when they do).
+  late final _StatsIndex _index = _StatsIndex(this);
+
   /// Each task's hours (`TaskWindowService.windowFor`): a task counts as
   /// left unmarked only once they are over.
   final TaskWindow Function(String key) windowFor;
+}
+
+/// [computeStats]' lookups over the whole history (see
+/// [StatsInput._index]).
+class _StatsIndex {
+  _StatsIndex(StatsInput input) {
+    for (final t in input.daily) {
+      final d = currentServiceDay(t.serviceDay);
+      dailyByDay[d] = t;
+      for (final key in fixedDailyTaskKeys) {
+        if (dailySettled(t, key)) _earliest(dailySince, key, d);
+      }
+    }
+    // The days with a Listas 2.0 send, which tick the lists: such a day
+    // counts as done even if the phone that sent it didn't tick it, and the
+    // send already credits its people (Visível, Automáticas 2.0).
+    listSends['lista_visivel'] = {
+      for (final v in input.visivel) currentServiceDay(v.serviceDay),
+    };
+    listSends['lista_automatica'] = groupByServiceDay(
+      input.auto2,
+      (e) => e.createdAt,
+    ).keys.toSet();
+    for (final MapEntry(:key, value: sendDays) in listSends.entries) {
+      for (final d in sendDays) {
+        _earliest(dailySince, key, d);
+      }
+    }
+    for (final t in input.weekly) {
+      final w = currentServiceWeek(t.serviceWeek);
+      weeklyByWeek[w] = t;
+      for (final key in fixedWeeklyTaskKeys) {
+        if (weeklySettled(t, key)) _earliest(weeklySince, key, w);
+      }
+    }
+    for (final e in input.customEntries) {
+      customEntries['${e.taskUuid}|${e.periodKey.millisecondsSinceEpoch}'] = e;
+    }
+  }
+
+  final dailyByDay = <DateTime, DailyTasks>{};
+  final listSends = <String, Set<DateTime>>{};
+
+  /// The first day each daily task was ever marked (or sent).
+  final dailySince = <String, DateTime>{};
+  final weeklyByWeek = <DateTime, WeeklyTasks>{};
+
+  /// The first week each weekly task was ever marked.
+  final weeklySince = <String, DateTime>{};
+  final customEntries = <String, CustomTaskEntry>{};
+
+  static void _earliest(Map<String, DateTime> since, String key, DateTime d) {
+    final was = since[key];
+    if (was == null || d.isBefore(was)) since[key] = d;
+  }
 }
 
 /// Works out [StoreStats] for [period] from [input], as it stands at [now]
@@ -295,37 +356,10 @@ StoreStats computeStats(
       !windowSpan(input.windowFor(key), day).end.isAfter(now);
 
   // ---- Diárias ----
-  final dailyByDay = {
-    for (final t in input.daily) currentServiceDay(t.serviceDay): t,
-  };
-  // The days with a Listas 2.0 send, which tick the lists: such a day
-  // counts as done even if the phone that sent it didn't tick it, and the
-  // send already credits its people (Visível, Automáticas 2.0).
-  final listSends = <String, Set<DateTime>>{
-    'lista_visivel': {
-      for (final v in input.visivel) currentServiceDay(v.serviceDay),
-    },
-    'lista_automatica': groupByServiceDay(
-      input.auto2,
-      (e) => e.createdAt,
-    ).keys.toSet(),
-  };
-  // From the first day each task was ever marked.
-  final dailySince = <String, DateTime>{};
-  for (final t in input.daily) {
-    for (final key in fixedDailyTaskKeys) {
-      if (!dailySettled(t, key)) continue;
-      final d = currentServiceDay(t.serviceDay);
-      final was = dailySince[key];
-      if (was == null || d.isBefore(was)) dailySince[key] = d;
-    }
-  }
-  for (final MapEntry(:key, value: sendDays) in listSends.entries) {
-    for (final d in sendDays) {
-      final was = dailySince[key];
-      if (was == null || d.isBefore(was)) dailySince[key] = d;
-    }
-  }
+  final index = input._index;
+  final dailyByDay = index.dailyByDay;
+  final listSends = index.listSends;
+  final dailySince = index.dailySince;
   for (final key in fixedDailyTaskKeys) {
     final stat = TaskStat(key, fixedTaskLabels[key] ?? key);
     final since = dailySince[key];
@@ -389,18 +423,8 @@ StoreStats computeStats(
   }
 
   // ---- Semanais, on their weekday ----
-  final weeklyByWeek = {
-    for (final t in input.weekly) currentServiceWeek(t.serviceWeek): t,
-  };
-  final weeklySince = <String, DateTime>{};
-  for (final t in input.weekly) {
-    for (final key in fixedWeeklyTaskKeys) {
-      if (!weeklySettled(t, key)) continue;
-      final w = currentServiceWeek(t.serviceWeek);
-      final was = weeklySince[key];
-      if (was == null || w.isBefore(was)) weeklySince[key] = w;
-    }
-  }
+  final weeklyByWeek = index.weeklyByWeek;
+  final weeklySince = index.weeklySince;
   for (final key in fixedWeeklyTaskKeys) {
     final stat = TaskStat(key, fixedTaskLabels[key] ?? key);
     final since = weeklySince[key];
@@ -435,10 +459,7 @@ StoreStats computeStats(
   }
 
   // ---- Custom tasks: daily ones each day, weekly ones on Sunday ----
-  final entries = <String, CustomTaskEntry>{
-    for (final e in input.customEntries)
-      '${e.taskUuid}|${e.periodKey.millisecondsSinceEpoch}': e,
-  };
+  final entries = index.customEntries;
   for (final task in input.customTasks) {
     if (task.frequency == CustomTaskFrequency.oneOff) continue;
     final stat = TaskStat(task.syncUuid, task.title);

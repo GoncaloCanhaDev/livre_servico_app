@@ -7,6 +7,16 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.125.1] — 2026-12-14
+
+### Changed
+
+- Estatísticas: the lookups over the whole history (Diárias by day, the days with Listas 2.0 sends, the first day or week each task was marked, Semanais by week, custom task entries) are built once per load (`_StatsIndex`, kept on `StatsInput`) instead of on every `computeStats`. With a year of data, changing the period went from 34–52 ms to under 2 ms, and opening the page from about 52 ms to 16 ms.
+
+### Fixed
+
+- Estatísticas: the Validades and Listas 2.0 rows no longer overflow on a phone once the numbers grow (the value wraps).
+
 ## [0.125.0] — 2026-12-14
 
 ### Added
