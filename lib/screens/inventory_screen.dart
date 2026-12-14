@@ -283,9 +283,10 @@ class _InventoryScreenState extends State<InventoryScreen> {
             builder: (context, box) {
               final columns = (box.maxWidth / 360).floor().clamp(1, 3);
               if (columns > 1) {
-                return SingleChildScrollView(
+                // Lazy: only the rows on screen are built.
+                return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  child: GridRows(
+                  children: gridRowWidgets(
                     columns: columns,
                     children: [
                       for (final inv in items)

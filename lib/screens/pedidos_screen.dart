@@ -90,21 +90,19 @@ class _PedidosScreenState extends State<PedidosScreen> {
             final overdueCount = items.where((p) => p.isOverdue).length;
             final columns = columnsFor(context, 360, max: 3);
             if (columns > 1) {
-              return SingleChildScrollView(
+              // Lazy: only the rows on screen are built.
+              return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (overdueCount > 0) _OverdueBanner(count: overdueCount),
-                    GridRows(
-                      columns: columns,
-                      children: [
-                        for (final p in items)
-                          _PedidoCard(pedido: p, onTap: () => _open(p)),
-                      ],
-                    ),
-                  ],
-                ),
+                children: [
+                  if (overdueCount > 0) _OverdueBanner(count: overdueCount),
+                  ...gridRowWidgets(
+                    columns: columns,
+                    children: [
+                      for (final p in items)
+                        _PedidoCard(pedido: p, onTap: () => _open(p)),
+                    ],
+                  ),
+                ],
               );
             }
             return ListView.builder(

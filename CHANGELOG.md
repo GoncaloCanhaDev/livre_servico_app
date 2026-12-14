@@ -7,6 +7,12 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.125.3] — 2026-12-14
+
+### Changed
+
+- On a computer's width, Pedidos, Inventários (Feitos) and Pessoas lay out only the rows on screen: their columns come from `gridRowWidgets` (`widgets/wide_layout.dart`, `GridRows`' rows as a list) inside a lazy `ListView`, instead of `GridRows` laying out every row (each an `IntrinsicHeight`) at once. Measured in a profile build with a year of data: opening Pedidos went from a 225 ms frame to 17–23 ms, Pessoas from 26 ms to 18 ms.
+
 ## [0.125.2] — 2026-12-14
 
 ### Changed

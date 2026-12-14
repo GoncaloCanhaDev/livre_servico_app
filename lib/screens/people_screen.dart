@@ -312,8 +312,9 @@ class _PeopleList extends StatelessWidget {
             onTap: onToggle == null ? null : () => onToggle!(section),
           ),
           if (isOpen(section))
-            // In columns on a computer.
-            GridRows(
+            // In columns on a computer; each row its own child of the list,
+            // so only those on screen are built.
+            ...gridRowWidgets(
               columns: columns,
               spacing: 0,
               divided: true,

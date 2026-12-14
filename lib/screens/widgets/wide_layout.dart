@@ -38,7 +38,9 @@ class ReadableWidth extends StatelessWidget {
 
 /// [children] in rows of [columns], each the same width, [spacing] apart;
 /// a short last row keeps that width. One column is just [children] in a
-/// column.
+/// column. Every row is laid out at once: for a long list, put
+/// [gridRowWidgets] in a `ListView` instead, which lays out only the rows
+/// on screen.
 class GridRows extends StatelessWidget {
   const GridRows({
     super.key,
@@ -57,31 +59,47 @@ class GridRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += columns) {
-      if (i > 0 && divided) rows.add(const Divider(height: 1));
-      final row = children.sublist(i, (i + columns).clamp(0, children.length));
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var j = 0; j < columns; j++) ...[
-                if (j > 0) SizedBox(width: spacing),
-                Expanded(
-                  child: j < row.length ? row[j] : const SizedBox.shrink(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
+      children: gridRowWidgets(
+        columns: columns,
+        children: children,
+        spacing: spacing,
+        divided: divided,
+      ),
     );
   }
+}
+
+/// [GridRows]' rows (and dividers) as a list, for the children of a lazy
+/// `ListView`: a long history in columns then builds only what shows.
+List<Widget> gridRowWidgets({
+  required int columns,
+  required List<Widget> children,
+  double spacing = 8,
+  bool divided = false,
+}) {
+  final rows = <Widget>[];
+  for (var i = 0; i < children.length; i += columns) {
+    if (i > 0 && divided) rows.add(const Divider(height: 1));
+    final row = children.sublist(i, (i + columns).clamp(0, children.length));
+    rows.add(
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var j = 0; j < columns; j++) ...[
+              if (j > 0) SizedBox(width: spacing),
+              Expanded(
+                child: j < row.length ? row[j] : const SizedBox.shrink(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+  return rows;
 }
 
 /// A screen with tabs, as tabs on a phone and side by side on a computer
