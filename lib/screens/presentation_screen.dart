@@ -425,6 +425,18 @@ class _Features extends StatelessWidget {
       'Paletes por departamento, expositores e vasilhame a devolver.',
     ),
     (
+      Icons.shelves,
+      'Reposição',
+      'Quem repôs o quê: paletes, meias paletes e carrinhos por '
+          'departamento, ao lado do que os camiões trouxeram.',
+    ),
+    (
+      Icons.sell_outlined,
+      'Etiquetas',
+      'Leia o código de barras com a câmara e a etiqueta fica por fazer '
+          'até alguém a fazer.',
+    ),
+    (
       Icons.assignment,
       'Inventários e pedidos',
       'O valor de cada inventário e os pedidos que estão para chegar.',

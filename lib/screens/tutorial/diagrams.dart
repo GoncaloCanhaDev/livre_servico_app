@@ -451,8 +451,10 @@ class _HomeDiagram extends StatelessWidget {
   Widget build(BuildContext context) {
     const buttons = [
       (Icons.local_shipping, 'Camiões'),
+      (Icons.shelves, 'Reposição'),
       (Icons.checklist, 'Listas 2.0'),
       (Icons.assignment, 'Inventários'),
+      (Icons.sell_outlined, 'Etiquetas'),
       (Icons.task_alt, 'Tarefas'),
       (Icons.receipt_long, 'Pedidos'),
       (Icons.history, 'Histórico'),

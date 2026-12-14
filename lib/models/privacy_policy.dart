@@ -4,7 +4,7 @@
 library;
 
 /// The date of this text; saved with each new account (`privacy_policy`).
-const privacyPolicyVersion = '2026-11-18';
+const privacyPolicyVersion = '2026-12-14';
 
 /// One part of the policy: a heading and its paragraphs.
 typedef PolicySection = ({String title, List<String> paragraphs});
@@ -47,8 +47,14 @@ const privacyPolicy = <PolicySection>[
           'ou o motivo de não trabalhar (folga, férias, ausência, licença '
           'parental), como está no ficheiro.',
       'Registos de trabalho: o que é feito na aplicação (listas, tarefas, '
-          'camiões, inventários, pedidos, informações da loja e contactos '
-          'úteis), com quem o fez e quando.',
+          'camiões, reposição, etiquetas, inventários, pedidos, informações da '
+          'loja e contactos úteis), com quem o fez e quando. Na reposição, '
+          'isso inclui quantas paletes, meias paletes e carrinhos cada pessoa '
+          'repôs.',
+      'Câmara: serve para tirar fotografias e para ler o código de barras de '
+          'um artigo nas Etiquetas. Ao ler um código, a imagem da câmara é '
+          'tratada só no aparelho e não é guardada nem enviada: fica apenas o '
+          'código lido.',
       'Avisos: o texto, quem o enviou, a quem e quando, e quem o viu e '
           'quando.',
       'Erros e sugestões: o que escrever em "Erros e sugestões", '
@@ -80,7 +86,8 @@ const privacyPolicy = <PolicySection>[
     paragraphs: [
       'Toda a gente da sua loja vê o nome, a fotografia, o género, o '
           'aniversário (dia e mês), a equipa e a função de cada pessoa, os '
-          'registos de trabalho e o horário da loja (os turnos, as folgas, '
+          'registos de trabalho (com os totais de reposição de cada pessoa) e '
+          'o horário da loja (os turnos, as folgas, '
           'as férias e as ausências de cada dia, como no ficheiro importado).',
       'O resto do perfil vê-o só a própria pessoa, a chefia da sua equipa '
           '(o chefe de secção da equipa; os gestores de área e a secretária de '

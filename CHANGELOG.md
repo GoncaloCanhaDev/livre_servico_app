@@ -7,6 +7,14 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.125.4] — 2026-12-14
+
+### Changed
+
+- Tutorial: the Início section (version 8) lists Reposição and Etiquetas among Home's buttons and the etiquetas card among the cards, and its Home sketch shows the two buttons.
+- Política de Privacidade (version 2026-12-14): the work records name reposição (with how much each person restocked, seen by the whole store, like the other records) and etiquetas; a new paragraph says the camera reads barcodes on the device and keeps only the code, never the image.
+- The website's presentation page lists Reposição and Etiquetas among the features.
+
 ## [0.125.3] — 2026-12-14
 
 ### Changed
