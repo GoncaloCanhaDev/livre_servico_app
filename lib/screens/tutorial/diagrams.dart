@@ -1117,6 +1117,47 @@ class _InventoryToDoDiagram extends StatelessWidget {
   }
 }
 
+class _EtiquetasDiagram extends StatelessWidget {
+  const _EtiquetasDiagram();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Screen(
+      title: 'Etiquetas',
+      children: [
+        const _Tabs(['Por fazer', 'Feitas']),
+        _Box(
+          marker: 2,
+          child: _Line(
+            '5601234567890',
+            icon: Icons.sell_outlined,
+            trailing: _Tag('2 promoção', Colors.deepOrange),
+          ),
+        ),
+        _gap,
+        const _Box(
+          marker: 3,
+          child: _Line(
+            '5609876543210 · 3 normais',
+            icon: Icons.sell_outlined,
+            trailing: _Button('Feita', filled: true),
+          ),
+        ),
+        _gap,
+        const Row(
+          children: [
+            Expanded(
+              child: _Button('Adicionar', icon: Icons.add, filled: true),
+            ),
+            SizedBox(width: 6),
+            _Marker(1),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _InventoryDiagram extends StatelessWidget {
   const _InventoryDiagram();
 

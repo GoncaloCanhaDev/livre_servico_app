@@ -7,6 +7,18 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.124.0] — 2026-12-14
+
+### Added
+
+- Etiquetas (Home button, after Inventários): reminders of shelf labels to make. Adicionar opens the camera (`BarcodeScanScreen`, `mobile_scanner`; EAN-13/8, UPC-A/E, Code 128, ITF-14) and then the form: the artigo's code (typed when there's no camera or it's closed), how many normal and how many promoção labels, and an optional note. Adding a code already por fazer adds to its counts. Each one is marked Feita (or all at once with Todas feitas, or put back with undo); Feitas keeps the last 30 days. Who added and made them is kept by name. New synced collection `Etiqueta` (`lib/models/etiqueta.dart`, `EtiquetaService`).
+- Home's `EtiquetasCard` says how many artigos have labels por fazer, while any do.
+- Tutorial: new section Etiquetas; the demo has example etiquetas.
+
+### Changed
+
+- Android now declares the CAMERA permission (from `mobile_scanner`): `image_picker` asks for it the first time a photo is taken with the camera. In the browser the scanner uses only the browser's own `BarcodeDetector` (Chrome on Android, Safari 17+), never a library from a CDN; without it, codes are typed.
+
 ## [0.123.6] — 2026-12-13
 
 ### Changed

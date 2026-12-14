@@ -14,6 +14,7 @@ import '../models/auto2_entry.dart';
 import '../models/auto_list.dart';
 import '../models/aviso.dart';
 import '../models/custom_task.dart';
+import '../models/etiqueta.dart';
 import '../models/daily_tasks.dart';
 import '../models/horario.dart';
 import '../models/info_entry.dart';
@@ -112,6 +113,7 @@ class LocalDb {
     'Inventory',
     Inventory.fromJson,
   );
+  final etiquetas = LocalCollection<Etiqueta>._('Etiqueta', Etiqueta.fromJson);
   final infoEntries = LocalCollection<InfoEntry>._(
     'InfoEntry',
     InfoEntry.fromJson,
@@ -165,6 +167,7 @@ class LocalDb {
     dailyTasks,
     weeklyTasks,
     inventories,
+    etiquetas,
     infoEntries,
     pedidos,
     persons,

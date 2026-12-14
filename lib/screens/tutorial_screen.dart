@@ -329,6 +329,30 @@ const tutorialSections = [
     ],
   ),
   TutorialSection(
+    id: 'etiquetas',
+    title: 'Etiquetas',
+    version: 1,
+    steps: [
+      TutorialStep(
+        icon: Icons.sell_outlined,
+        title: 'Etiquetas por fazer',
+        intro:
+            'Um lembrete das etiquetas a fazer: leia o código de barras do '
+            'artigo e diga quantas são precisas.',
+        diagram: _EtiquetasDiagram(),
+        steps: [
+          'Etiquetas → Adicionar: a câmara abre; aponte para o código de '
+              'barras (ou feche-a e escreva o código).',
+          'Diga quantas etiquetas normais e quantas de promoção são precisas '
+              'e toque em Guardar. O mesmo artigo outra vez soma às que já '
+              'estavam.',
+          'Depois de as fazer, toque em Feita (ou em Todas feitas). Enquanto '
+              'houver etiquetas por fazer, o Início mostra quantas.',
+        ],
+      ),
+    ],
+  ),
+  TutorialSection(
     id: 'horarios',
     title: 'Horários',
     version: 3,

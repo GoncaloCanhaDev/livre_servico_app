@@ -18,6 +18,7 @@ import 'widgets/app_frame.dart';
 import 'widgets/admin_card.dart';
 import 'widgets/avisos_card.dart';
 import 'widgets/beta_badge.dart';
+import 'widgets/etiquetas_card.dart';
 import 'widgets/join_requests_card.dart';
 import 'widgets/profile_request_card.dart';
 import 'widgets/release_notes_dialog.dart';
@@ -140,6 +141,7 @@ const _cards = [
   AdminCard(),
   JoinRequestsCard(),
   AutoMarksCard(),
+  EtiquetasCard(),
   TutorialCard(),
   MyHorarioCard(),
   TodayCard(),

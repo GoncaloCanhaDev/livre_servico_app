@@ -8,7 +8,8 @@ Livre Serviço Companion — a Flutter app for recording inventories (name, code
 truck receptions, opening/report/visual/auto checklists, daily/weekly/custom tasks, "pedidos"
 (order headers: number, supplier, expected date), the monthly horários (imported from the
 store's Excel file), and the store's people, grouped into fixed teams with chefes, used at a
-single site. There is no product catalogue, no barcode scanning and no points system. UI text
+single site. There is no product catalogue and no points system; the only barcode scanning is
+Etiquetas' (an artigo's code, see below). UI text
 and user-facing strings are in Portuguese (pt_PT locale). The app is fully offline/local: all
 data lives in an on-device SQLite database (Drift), and optionally syncs with an online
 Supabase database once signed in (Definições → Conta e Sincronização; see "Online database"
@@ -40,7 +41,7 @@ multi-tenant product.
   `lib/models/today.dart`, `lib/models/historico_search.dart`, `lib/models/store_access.dart`,
   `lib/models/auto_mark.dart` and `lib/models/task_window.dart`, `lib/models/diagnostic.dart`, `lib/models/stats.dart`, `lib/services/auto_mark_service.dart`
   (`test/auto_mark_service_test.dart`),
-  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/mapa_planograma.dart`, `lib/models/aviso.dart`, `lib/models/horario.dart` and
+  `lib/models/teams.dart`, `lib/models/mapa.dart`, `lib/models/mapa_planograma.dart`, `lib/models/aviso.dart`, `lib/models/etiqueta.dart`, `lib/models/horario.dart` and
   `lib/models/horario_xlsx.dart` (on xlsx files built by `test/helpers/xlsx_fixture.dart`), `lib/models/release_notes.dart`, `lib/services/document_service.dart`,
   `lib/screens/widgets/browser_safe_area.dart` and `lib/theme.dart`, plus a
   few widget tests: `test/home_screen_test.dart` opens every screen and tab from Home,
@@ -52,7 +53,7 @@ multi-tenant product.
   `test/planograma_pages_screen_test.dart` the PDF planogramas, `test/auto_mark_tasks_test.dart` reviews
   an automatic mark, fills a number later and edits the task hours, `test/horario_import_screen_test.dart`
   imports a horário and `test/horarios_screen_test.dart` shows it, `test/inventory_screen_test.dart` plans
-  and marks done an inventory, `test/automaticas2_tab_test.dart` sends
+  and marks done an inventory, `test/etiquetas_screen_test.dart` adds, sums and marks done etiquetas, `test/automaticas2_tab_test.dart` sends
   Listas 2.0 items, `test/visivel2_tab_test.dart` saves a Visível,
   `test/validades_noite_mark_test.dart` marks the Validades · Noite while a sync reloads the day, `test/daily_lists2_test.dart` the Diárias from them, `test/claim_person_screen_test.dart`
   picks a person to join a store as and `test/abertura_tab_test.dart` sends the
@@ -148,6 +149,10 @@ multi-tenant product.
   People keep no phone number and no year of birth: a trigger on `records`
   (`person_without_removed_fields`) strips `phoneNumber` and turns an old `dateOfBirth` into
   the birthday, and `Person.fromJson` does the same for rows saved before 0.67.0.
+- Etiquetas (`lib/models/etiqueta.dart`, `EtiquetaService`, `EtiquetasScreen`): an artigo's
+  code with how many normal and promoção labels to make, por fazer until `doneAt`
+  (`markDone`, `undo`); `add` sums into the one por fazer with the same code. Anyone adds and
+  marks them; Feitas shows 30 days. Home's `EtiquetasCard` shows the count while any wait.
 - Inventários: an `Inventory` planned by level 3+ (`plannedAt`, `plannedBy`, optional
   `dueDate`; `StoreAccess.canPlanInventories`, app-side only) is `isToDo` ("Por fazer" tab,
   `InventoryService.toDo`) until `markDone`; `history()` leaves those out.
@@ -536,9 +541,12 @@ new startup steps inside that same try/catch if they must run before `HomeScreen
   the backup file's top-level `"vasilhame"` array of `{"name", "code"?, "ean"?}`: export, edit,
   import. Until a non-empty list is imported, it is `defaultVasilhame` (the Jerónimo Martins
   "Acessórios Transporte" sheet: SAP code as `code`, EAN as `ean`). `barcode_widget` is only used to show a vasilhame item's `ean` as a barcode.
-- `image_picker` (person photos, Informações photos) is the only camera use; Android declares
-  no CAMERA permission on purpose (declaring it would require a runtime grant before the camera
-  intent works). Photos are kept by `PhotoStore` (`lib/services/photo_store.dart`): rows hold a
+- `image_picker` (person photos, Informações photos) and Etiquetas' `BarcodeScanScreen`
+  (`mobile_scanner`) use the camera. `mobile_scanner` declares Android's CAMERA permission, so
+  `image_picker` asks for it before its camera intent (it does so itself when the permission is
+  declared). In a browser the scanner is offered only where `browserHasBarcodeDetector()` (the
+  browser's own `BarcodeDetector`) and is forced to that reader: never its zxing fallback, which
+  loads a script from a CDN; elsewhere the code is typed (`canScanBarcodes`). Photos are kept by `PhotoStore` (`lib/services/photo_store.dart`): rows hold a
   `photo:<name>` reference (`Person.photoPath`, `InfoEntry.photoPaths`), the bytes live in the
   local database's `local_photos` table (so they work in the browser too) and, while a store is
   connected, in its folder of the `photos` bucket in Supabase Storage (uploaded with each sync,

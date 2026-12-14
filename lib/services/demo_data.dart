@@ -9,6 +9,7 @@ import '../models/horario.dart';
 import '../models/fornecedores.dart';
 import '../models/info_contacts.dart';
 import '../models/info_entry.dart';
+import '../models/etiqueta.dart';
 import '../models/inventory.dart';
 import '../models/local_row.dart';
 import '../models/not_done.dart';
@@ -436,6 +437,34 @@ Future<String> seedDemo({DateTime? now}) async {
         ..dueDate = day(3, 0),
     ),
   ];
+  final etiquetas = [
+    stamped(
+      Etiqueta()
+        ..code = '5601312045127'
+        ..normalCount = 0
+        ..promoCount = 4
+        ..note = 'Azeite 75 cl, topo do corredor 3'
+        ..createdAt = day(0, 7, 40)
+        ..createdBy = me.fullName,
+    ),
+    stamped(
+      Etiqueta()
+        ..code = '5600380887215'
+        ..normalCount = 2
+        ..promoCount = 2
+        ..createdAt = day(0, 9, 15)
+        ..createdBy = 'Inês Rodrigues',
+    ),
+    stamped(
+      Etiqueta()
+        ..code = '5601009971134'
+        ..normalCount = 3
+        ..createdAt = day(-1, 16)
+        ..createdBy = me.fullName
+        ..doneAt = day(-1, 18)
+        ..doneBy = 'Inês Rodrigues',
+    ),
+  ];
   final pedidos = [
     stamped(
       Pedido()
@@ -770,6 +799,7 @@ Future<String> seedDemo({DateTime? now}) async {
     await db.customTasks.put(customTask);
     await db.truckReceptions.putAll(trucks);
     await db.inventories.putAll(inventories);
+    await db.etiquetas.putAll(etiquetas);
     await db.pedidos.putAll(pedidos);
     await db.mapaItems.putAll(mapaItems);
     await db.mapaParedes.putAll(mapaParedes);

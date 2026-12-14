@@ -1,7 +1,7 @@
 name: livre_servico_app
 description: "Livre Serviço Companion - work tracking app."
 publish_to: 'none'
-version: 0.123.6+300
+version: 0.124.0+301
 
 environment:
   sdk: ^3.11.5
@@ -29,6 +29,7 @@ dependencies:
   pdfrx: ^3.0.0
   archive: ^4.0.0
   xml: ^7.1.0
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

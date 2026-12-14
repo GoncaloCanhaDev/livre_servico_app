@@ -5,6 +5,7 @@ import '../services/account_service.dart';
 import '../services/demo_mode.dart';
 import 'dia_loja_screen.dart';
 import 'documents_screen.dart';
+import 'etiquetas_screen.dart';
 import 'feedback_screen.dart';
 import 'historico_screen.dart';
 import 'horarios_screen.dart';
@@ -45,6 +46,7 @@ List<Destination> get homeDestinations => [
   Destination(Icons.local_shipping, 'Camiões', () => const TruckFormScreen()),
   Destination(Icons.checklist, 'Listas 2.0', () => const Listas2Screen()),
   Destination(Icons.assignment, 'Inventários', () => const InventoryScreen()),
+  Destination(Icons.sell_outlined, 'Etiquetas', () => const EtiquetasScreen()),
   Destination(Icons.task_alt, 'Tarefas', () => const TasksScreen()),
   Destination(Icons.receipt_long, 'Pedidos', () => const PedidosScreen()),
   Destination(Icons.history, 'Histórico', () => const HistoricoScreen()),

@@ -162,3 +162,14 @@ void keepBrowserStorage() {
 
 /// Loads the page again.
 void reloadPage() => web.window.location.reload();
+
+/// Whether the browser reads barcodes itself (`BarcodeDetector`: Chrome on
+/// Android, Safari 17+). The scanner uses only that, never a library
+/// fetched from elsewhere, so without it codes are typed.
+bool browserHasBarcodeDetector() {
+  try {
+    return globalContext.has('BarcodeDetector');
+  } catch (_) {
+    return false;
+  }
+}

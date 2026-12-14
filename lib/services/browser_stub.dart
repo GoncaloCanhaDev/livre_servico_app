@@ -18,3 +18,5 @@ Future<void> holdDatabaseTab() async {}
 void keepBrowserStorage() {}
 
 void reloadPage() {}
+
+bool browserHasBarcodeDetector() => false;
