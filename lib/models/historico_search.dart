@@ -14,18 +14,29 @@ import 'visual_list.dart';
 
 /// Whether every word of [query] appears in [text], ignoring case and
 /// accents. An empty query matches everything.
-bool matchesQuery(String text, String query) {
-  final folded = foldText(text);
-  return foldText(
-    query,
-  ).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(folded.contains);
-}
+bool matchesQuery(String text, String query) =>
+    matchesWords(foldText(text), queryWords(query));
+
+/// [query]'s words, folded (see [foldText]): work them out once per search,
+/// then test each item with [matchesWords].
+List<String> queryWords(String query) =>
+    foldText(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+
+/// Whether [folded] (text already through [foldText]) has every one of
+/// [words] (from [queryWords]).
+bool matchesWords(String folded, List<String> words) =>
+    words.every(folded.contains);
+
+final _dateWordsFormat = DateFormat("EEEE, d 'de' MMMM 'de' y", 'pt_PT');
+final _dateWordsByDay = <int, String>{};
 
 /// [d] as the Histórico search finds it: "8/10/2026" and "quinta-feira, 8
-/// de outubro de 2026".
-String dateWords(DateTime d) =>
-    '${d.day}/${d.month}/${d.year} '
-    '${DateFormat("EEEE, d 'de' MMMM 'de' y", 'pt_PT').format(d)}';
+/// de outubro de 2026". Each day is formatted once: a year of history
+/// searches the same few hundred days over and over.
+String dateWords(DateTime d) => _dateWordsByDay.putIfAbsent(
+  d.year * 10000 + d.month * 100 + d.day,
+  () => '${d.day}/${d.month}/${d.year} ${_dateWordsFormat.format(d)}',
+);
 
 String _join(Iterable<Object?> parts) =>
     parts.where((p) => p != null && '$p'.isNotEmpty).join(' ');

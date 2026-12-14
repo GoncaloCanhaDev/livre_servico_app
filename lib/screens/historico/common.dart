@@ -81,13 +81,23 @@ class _HistoricoQuery extends InheritedNotifier<ValueNotifier<String>> {
 }
 
 /// [items] whose [text] matches [query] (see [matchesQuery]).
-List<T> _searched<T>(String query, List<T> items, String Function(T) text) =>
-    query.trim().isEmpty
-    ? items
-    : [
-        for (final e in items)
-          if (matchesQuery(text(e), query)) e,
-      ];
+List<T> _searched<T extends Object>(
+  String query,
+  List<T> items,
+  String Function(T) text,
+) {
+  final words = queryWords(query);
+  if (words.isEmpty) return items;
+  return [
+    for (final e in items)
+      if (matchesWords(_foldedText[e] ??= foldText(text(e)), words)) e,
+  ];
+}
+
+/// Each row's search text, folded, worked out on the first search and kept
+/// while the row is: typing more letters only tests it again. Rows are
+/// rebuilt on every reload, so a changed row is never searched stale.
+final _foldedText = Expando<String>('historicoSearchText');
 
 /// [msg] when nothing is saved, "Sem resultados." while searching.
 Widget _emptyOr(String query, String msg) =>

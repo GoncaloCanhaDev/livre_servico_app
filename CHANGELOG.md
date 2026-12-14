@@ -7,6 +7,13 @@ History was renumbered on 2026-10-07 so that every commit has its own version; t
 v0.2.0–v0.4.0 release tags no longer exist (old 0.4.0 is now 0.27.1). Entries up to 0.27.0 were
 written from the commit history.
 
+## [0.125.2] — 2026-12-14
+
+### Changed
+
+- Histórico search: `dateWords` formats each day once with one shared `DateFormat` (it built a new one per row: 73 ms → 1 ms for 5 000 rows); `_searched` folds the query once per search and keeps each row's folded text (`_foldedText`, an `Expando`), so typing more letters only tests the rows again. With a year of data, a keystroke went from 80–130 ms to 27–68 ms, most of it now redrawing the list.
+- Histórico's Tudo reads the database's shared copies (`allReadOnly`, which takes `includeDeleted` now) instead of building every row anew (reads 22 ms → 5 ms), and lets a frame through between kinds while it loads.
+
 ## [0.125.1] — 2026-12-14
 
 ### Changed

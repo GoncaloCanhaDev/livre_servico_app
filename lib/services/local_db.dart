@@ -601,12 +601,13 @@ class LocalCollection<T extends SyncedRow> {
 
   /// Every row like [all], but the copies decoded once and shared with the
   /// next reads, so a long history isn't built anew each time: only for
-  /// code that never changes them nor saves them (Estatísticas).
-  Future<List<T>> allReadOnly() async {
+  /// code that never changes them nor saves them (Estatísticas, Histórico's
+  /// Tudo). With [includeDeleted], the tombstones too.
+  Future<List<T>> allReadOnly({bool includeDeleted = false}) async {
     await _ensure();
     return [
       for (final e in _rows.entries)
-        if (_visible(e.value, false)) _cached(e.key),
+        if (_visible(e.value, includeDeleted)) _cached(e.key),
     ];
   }
 

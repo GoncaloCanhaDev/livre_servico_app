@@ -77,11 +77,21 @@ class _AllTabState extends State<_AllTab>
     });
   }
 
+  /// Every record, deleted ones included, as lines grouped by day. The rows
+  /// are the database's shared copies ([LocalCollection.allReadOnly]): only
+  /// read here to build the lines, never changed. Between kinds it lets a
+  /// frame through, so a year of history doesn't hold the screen still.
   Future<Map<DateTime, List<_DayItem>>> _load() async {
+    final db = LocalDb.instance;
+    Future<List<T>> read<T extends SyncedRow>(LocalCollection<T> c) async {
+      await Future<void>.delayed(Duration.zero);
+      return c.allReadOnly(includeDeleted: true);
+    }
+
     final items = <_DayItem>[];
 
     // Trucks
-    final trucks = await TruckService.instance.all(includeDeleted: true);
+    final trucks = await read(db.truckReceptions);
     for (final t in trucks) {
       final parts = <String>[
         if (t.licensePlate != null) t.licensePlate!,
@@ -102,9 +112,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Opening lists (only finalized)
-    final openings = await OpeningListService.instance.history(
-      includeDeleted: true,
-    );
+    final openings = await read(db.openingLists);
     for (final o in openings) {
       if (!o.isFinalized) continue;
       items.add(
@@ -121,7 +129,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Auto lists
-    final autos = await AutoListService.instance.history(includeDeleted: true);
+    final autos = await read(db.autoLists);
     for (final a in autos) {
       items.add(
         _DayItem(
@@ -137,7 +145,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Automáticas 2.0, one line per item sent
-    final autos2 = await Auto2Service.instance.history(includeDeleted: true);
+    final autos2 = await read(db.auto2Entries);
     for (final a in autos2) {
       items.add(
         _DayItem(
@@ -152,9 +160,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Reports (only finalized)
-    final reports = await ReportListService.instance.history(
-      includeDeleted: true,
-    );
+    final reports = await read(db.reportLists);
     for (final r in reports) {
       if (!r.isFinalized) continue;
       items.add(
@@ -171,7 +177,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Visual lists
-    final visuals = await VisualListService.instance.all(includeDeleted: true);
+    final visuals = await read(db.visualLists);
     for (final v in visuals) {
       items.add(
         _DayItem(
@@ -186,9 +192,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Visível 2.0
-    final visiveis = await Visivel2Service.instance.history(
-      includeDeleted: true,
-    );
+    final visiveis = await read(db.visivel2Entries);
     for (final v in visiveis) {
       items.add(
         _DayItem(
@@ -203,9 +207,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Tasks (same counting as the Tarefas tab)
-    final tasks = await DailyTasksService.instance.history(
-      includeDeleted: true,
-    );
+    final tasks = await read(db.dailyTasks);
     final lists2 = await _Listas2ByDay.load();
     for (final t in tasks) {
       final flags = <bool>[
@@ -238,8 +240,9 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Inventories
-    final invs = await InventoryService.instance.history(includeDeleted: true);
+    final invs = await read(db.inventories);
     for (final inv in invs) {
+      if (inv.isToDo) continue; // planned, not done: not history yet
       items.add(
         _DayItem(
           type: _ItemType.inventory,
@@ -254,7 +257,7 @@ class _AllTabState extends State<_AllTab>
     }
 
     // Pedidos
-    final pedidos = await PedidoService.instance.history(includeDeleted: true);
+    final pedidos = await read(db.pedidos);
     for (final p in pedidos) {
       items.add(
         _DayItem(
